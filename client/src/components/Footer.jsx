@@ -88,8 +88,11 @@ export default function Footer() {
           <div className="lg:col-span-5 space-y-4">
             <Link to="/" className="inline-block group">
               <img 
-                src="/images/RK%20Nutrition%20Logo.png" 
-                alt="RK Nutrition" 
+                src="/images/rk-nutrition-logo.webp" 
+                alt="RK Nutrition"
+                width="240"
+                height="158"
+                loading="lazy"
                 className="h-10 sm:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
               />
             </Link>

@@ -131,10 +131,13 @@ function HeroProduct3DComponent({ className = '' }) {
         aria-label="RK Nutrition Pure Whey Isolate Supplement Container"
       >
         <img
-          src="/images/hero-tub.webp"
+          src="/images/hero-tub-mobile.webp"
+          srcSet="/images/hero-tub-mobile.webp 320w, /images/hero-tub.webp 690w"
+          sizes="(max-width: 639px) 112px, 320px"
           fetchPriority="high"
-          width="600"
-          height="750"
+          decoding="async"
+          width="320"
+          height="400"
           alt="RK Nutrition Pure Whey Isolate"
           onError={() => setUseFallback(true)}
           className="w-full h-full object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)] drop-shadow-[0_4px_14px_rgba(225,29,46,0.22)] select-none pointer-events-none"

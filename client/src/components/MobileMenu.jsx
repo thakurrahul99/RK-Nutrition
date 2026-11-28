@@ -95,8 +95,10 @@ export default function MobileMenu({
         <div className="shrink-0 p-4 min-[360px]:p-5 pb-4 border-b border-[#262626] flex items-center justify-between">
           <Link to="/" onClick={onClose} className="flex items-center">
             <img 
-              src="/images/RK%20Nutrition%20Logo.png" 
-              alt="RK Nutrition" 
+              src="/images/rk-nutrition-logo.webp" 
+              alt="RK Nutrition"
+              width="240"
+              height="158"
               className="h-8 min-[360px]:h-9 w-auto object-contain" 
             />
           </Link>

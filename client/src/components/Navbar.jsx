@@ -78,8 +78,10 @@ export default function Navbar({
             aria-label={`${name} Home`}
           >
             <img 
-              src="/images/RK%20Nutrition%20Logo.png" 
-              alt={name} 
+              src="/images/rk-nutrition-logo.webp" 
+              alt={name}
+              width="240"
+              height="158"
               className="h-8 min-[360px]:h-9 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
             />
           </Link>

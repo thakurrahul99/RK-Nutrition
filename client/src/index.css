@@ -277,27 +277,35 @@
     animation: ambientBreath 8s ease-in-out infinite;
   }
 
-  /* Hero Staggered Reveal Classes */
+  /* Hero Staggered Reveal Classes (keep opacity: 1 so LCP paints immediately) */
+  @keyframes heroSlideReveal {
+    from {
+      transform: translate3d(0, 10px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
   .hero-anim-pill {
-    animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+    animation: heroSlideReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .hero-anim-line-1 {
-    animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.10s both;
+    animation: heroSlideReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .hero-anim-line-2 {
-    animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+    animation: heroSlideReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
   }
   .hero-anim-line-3 {
-    animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
+    animation: heroSlideReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
   }
   .hero-anim-desc {
-    animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
+    animation: heroSlideReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
   }
   .hero-anim-cta {
-    animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+    animation: heroSlideReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
   }
   .hero-anim-footer {
-    animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.50s both;
+    animation: heroSlideReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
   }
 
   /* Scroll Reveal System */
@@ -341,9 +349,9 @@
     background: #E11D2E;
   }
 
-  /* Route View Smooth Fade-In */
+  /* Route View Smooth Transition (keep opacity: 1 so initial LCP never waits) */
   .route-fade-enter {
-    animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: heroSlideReveal 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* Infinite Kinetic Marquee */
