@@ -22,13 +22,26 @@
     <meta name="twitter:description" content="Whey protein, mass gainers, creatine, and pre-workouts in India with clear ingredient labels and an independent supplement guide." />
     <meta name="twitter:image" content="/images/og-rk-nutrition.png" />
 
-    <!-- Preload Hero Tub WebP Image -->
-    <link rel="preload" as="image" href="/images/hero-tub.webp" type="image/webp" fetchpriority="high" />
+    <!-- Preload Hero Tub WebP Image (Mobile/Tablet Hero LCP) -->
+    <link rel="preload" as="image" href="/images/hero-tub.webp" type="image/webp" media="(max-width: 1023px)" fetchpriority="high" />
 
-    <!-- Google Fonts: Oswald 500/600/700, Bebas Neue, Plus Jakarta Sans 400/500/600/700 with display=swap -->
+    <!-- Google Fonts: non-blocking load with noscript fallback -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    </noscript>
   </head>
   <body class="bg-[#0B0B0B] text-[#F5F4F2] font-body selection:bg-[#E11D2E] selection:text-[#F5F4F2] antialiased min-h-screen overflow-x-hidden">
     <div id="root"></div>

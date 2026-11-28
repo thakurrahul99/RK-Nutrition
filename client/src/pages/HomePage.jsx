@@ -1,18 +1,21 @@
+import { lazy, Suspense } from 'react';
 import HeroSection from '../components/HeroSection';
 import InfiniteMarqueeStrip from '../components/home/InfiniteMarqueeStrip';
 import BrandPillarsStrip from '../components/home/BrandPillarsStrip';
 import TrustStrip from '../components/home/TrustStrip';
-import FeaturedProductsSection from '../components/home/FeaturedProductsSection';
-import CategoryShowcaseSection from '../components/CategoryShowcaseSection';
-import BrandIntroSection from '../components/BrandIntroSection';
-import WhyRKComparisonSection from '../components/home/WhyRKComparisonSection';
-import SupplementEducationSection from '../components/home/SupplementEducationSection';
-import SocialProofBand from '../components/home/SocialProofBand';
-import ClosingCtaBand from '../components/home/ClosingCtaBand';
-import VisualFeatureSection from '../components/VisualFeatureSection';
-import BrandValuesSection from '../components/BrandValuesSection';
-import InformationalBanner from '../components/home/InformationalBanner';
 import { useContent } from '../context/ContentContext';
+
+// Lazy-load below-the-fold homepage sections to reduce initial JS parse/TBT
+const FeaturedProductsSection = lazy(() => import('../components/home/FeaturedProductsSection'));
+const CategoryShowcaseSection = lazy(() => import('../components/CategoryShowcaseSection'));
+const BrandIntroSection = lazy(() => import('../components/BrandIntroSection'));
+const WhyRKComparisonSection = lazy(() => import('../components/home/WhyRKComparisonSection'));
+const SupplementEducationSection = lazy(() => import('../components/home/SupplementEducationSection'));
+const SocialProofBand = lazy(() => import('../components/home/SocialProofBand'));
+const ClosingCtaBand = lazy(() => import('../components/home/ClosingCtaBand'));
+const VisualFeatureSection = lazy(() => import('../components/VisualFeatureSection'));
+const BrandValuesSection = lazy(() => import('../components/BrandValuesSection'));
+const InformationalBanner = lazy(() => import('../components/home/InformationalBanner'));
 
 const SECTION_COMPONENTS = {
   hero: HeroSection,
@@ -98,7 +101,11 @@ export default function HomePage() {
         const Component = SECTION_COMPONENTS[key];
         if (!Component) return null;
 
-        return <Component key={key} />;
+        return (
+          <Suspense key={key} fallback={null}>
+            <Component />
+          </Suspense>
+        );
       })}
     </>
   );
