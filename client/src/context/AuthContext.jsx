@@ -4,16 +4,51 @@ import { apiRequest, setAuthToken, getAuthToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
+const isPrivilegedRole = (role) => role === 'CLIENT_ADMIN' || role === 'SUPER_ADMIN';
+
+const readInitialUser = () => {
+  try {
+    const sessionSaved = sessionStorage.getItem('rk_auth_user');
+    if (sessionSaved) {
+      return JSON.parse(sessionSaved);
+    }
+    const localSaved = localStorage.getItem('rk_auth_user');
+    if (localSaved) {
+      const parsed = JSON.parse(localSaved);
+      // Never auto-restore Admin/Super Admin sessions from persistent localStorage
+      if (isPrivilegedRole(parsed?.role)) {
+        localStorage.removeItem('rk_auth_user');
+        localStorage.removeItem('rk_auth_token');
+        return null;
+      }
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+const persistUserSession = (userObj, authToken) => {
+  try {
+    const privileged = isPrivilegedRole(userObj?.role);
+    if (privileged) {
+      sessionStorage.setItem('rk_auth_user', JSON.stringify(userObj));
+      localStorage.removeItem('rk_auth_user');
+      if (authToken) setAuthToken(authToken, true);
+    } else {
+      localStorage.setItem('rk_auth_user', JSON.stringify(userObj));
+      sessionStorage.removeItem('rk_auth_user');
+      if (authToken) setAuthToken(authToken, false);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+};
+
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => getAuthToken());
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('rk_auth_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(() => readInitialUser());
   const [isLoading, setIsLoading] = useState(true);
 
   const [recentActivity, setRecentActivity] = useState(() => {
@@ -62,16 +97,27 @@ export function AuthProvider({ children }) {
         return;
       }
 
+      const hasSessionToken = Boolean(sessionStorage.getItem('rk_auth_token'));
       const res = await apiRequest('/auth/me');
       if (res.success && res.user) {
-        setUser(res.user);
-        localStorage.setItem('rk_auth_user', JSON.stringify(res.user));
+        // Require explicit active tab/session token for Admin & Super Admin consoles
+        if (isPrivilegedRole(res.user.role) && !hasSessionToken) {
+          setAuthToken(null);
+          setToken(null);
+          setUser(null);
+          localStorage.removeItem('rk_auth_user');
+          sessionStorage.removeItem('rk_auth_user');
+        } else {
+          setUser(res.user);
+          persistUserSession(res.user, existingToken);
+        }
       } else {
         // Token expired or invalid
         setAuthToken(null);
         setToken(null);
         setUser(null);
         localStorage.removeItem('rk_auth_user');
+        sessionStorage.removeItem('rk_auth_user');
       }
       setIsLoading(false);
     };
@@ -86,10 +132,9 @@ export function AuthProvider({ children }) {
     });
 
     if (res.success && res.token && res.user) {
-      setAuthToken(res.token);
+      persistUserSession(res.user, res.token);
       setToken(res.token);
       setUser(res.user);
-      localStorage.setItem('rk_auth_user', JSON.stringify(res.user));
       logActivity(`Signed in to ${res.user.role} console as ${res.user.email}`, 'auth');
       return { success: true, user: res.user };
     }
@@ -128,6 +173,8 @@ export function AuthProvider({ children }) {
     try {
       localStorage.removeItem('rk_auth_user');
       localStorage.removeItem('rk_auth_token');
+      sessionStorage.removeItem('rk_auth_user');
+      sessionStorage.removeItem('rk_auth_token');
     } catch {
       // Ignore storage errors
     }
@@ -142,7 +189,7 @@ export function AuthProvider({ children }) {
 
     if (res.success && res.user) {
       setUser(res.user);
-      localStorage.setItem('rk_auth_user', JSON.stringify(res.user));
+      persistUserSession(res.user, token);
       logActivity('User profile details updated', 'settings');
       return { success: true, user: res.user };
     }
@@ -168,7 +215,7 @@ export function AuthProvider({ children }) {
     const res = await apiRequest('/auth/me');
     if (res.success && res.user) {
       setUser(res.user);
-      localStorage.setItem('rk_auth_user', JSON.stringify(res.user));
+      persistUserSession(res.user, token);
       return { success: true, user: res.user };
     }
     return { success: false };

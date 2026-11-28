@@ -23,14 +23,29 @@ const getNormalizedApiBase = () => {
 const API_BASE = getNormalizedApiBase();
 
 export const getAuthToken = () => {
-  return localStorage.getItem('rk_auth_token') || '';
+  try {
+    return sessionStorage.getItem('rk_auth_token') || localStorage.getItem('rk_auth_token') || '';
+  } catch {
+    return '';
+  }
 };
 
-export const setAuthToken = (token) => {
-  if (token) {
-    localStorage.setItem('rk_auth_token', token);
-  } else {
-    localStorage.removeItem('rk_auth_token');
+export const setAuthToken = (token, useSessionOnly = false) => {
+  try {
+    if (!token) {
+      sessionStorage.removeItem('rk_auth_token');
+      localStorage.removeItem('rk_auth_token');
+      return;
+    }
+    if (useSessionOnly) {
+      sessionStorage.setItem('rk_auth_token', token);
+      localStorage.removeItem('rk_auth_token');
+    } else {
+      localStorage.setItem('rk_auth_token', token);
+      sessionStorage.removeItem('rk_auth_token');
+    }
+  } catch {
+    // Ignore storage errors
   }
 };
 
