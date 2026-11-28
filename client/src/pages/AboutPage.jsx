@@ -10,7 +10,10 @@ export default function AboutPage() {
   const about = content?.pages?.about || {};
   const revealContainerRef = useScrollReveal();
 
-  const heroHeadline = about.headline || 'STRAIGHTFORWARD SPORTS NUTRITION.';
+  const heroHeadline = about.headline || 'ABOUT RK NUTRITION.';
+  const headlineWords = heroHeadline.trim().split(/\s+/);
+  const headlineLead = headlineWords.slice(0, -1).join(' ');
+  const headlineAccent = headlineWords[headlineWords.length - 1] || '';
   const heroSubheadline = about.subheadline || 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.';
   const storyText = about.story || 'We believe most people do not need complicated stacks or exaggerated claims. Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.';
   const missionText = about.mission || 'Our focus is keeping the catalogue focused on four everyday categories—whey protein, mass gainers, creatine, and pre-workouts—with readable nutrition panels and direct support from our Delhi office.';
@@ -62,11 +65,12 @@ export default function AboutPage() {
             THE RK NUTRITION STORY
           </div>
 
-          <h1 className="font-heading text-4xl sm:text-6xl md:text-7xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-6">
-            {heroHeadline}
+          <h1 className="font-heading text-4xl sm:text-6xl md:text-7xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-4">
+            {headlineLead && <>{headlineLead} </>}
+            <span className="text-[#E11D2E]">{headlineAccent}</span>
           </h1>
 
-          <p className="max-w-3xl text-base sm:text-lg text-[#8C8C8C] leading-relaxed font-body">
+          <p className="max-w-2xl text-base sm:text-lg text-[#8C8C8C] leading-relaxed font-body">
             {heroSubheadline}
           </p>
         </div>

@@ -35,7 +35,7 @@ export default function SuperAdminPagesPage() {
 
   // About Form
   const [aboutForm, setAboutForm] = useState({
-    headline: 'STRAIGHTFORWARD SPORTS NUTRITION.',
+    headline: 'ABOUT RK NUTRITION.',
     subheadline: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
     story: 'We believe most people do not need complicated stacks or exaggerated claims. Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',
     mission: 'Our focus is keeping the catalogue focused on four everyday categories—whey protein, mass gainers, creatine, and pre-workouts—with readable nutrition panels and direct support from our Delhi office.',

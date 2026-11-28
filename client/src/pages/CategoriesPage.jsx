@@ -189,7 +189,7 @@ export default function CategoriesPage() {
 
                 {/* Bottom Direct Route Link */}
                 <div className="mt-8 pt-4 border-t border-[#242424] flex items-center justify-between text-xs font-mono text-[#8C8C8C] relative z-10">
-                  <span>ROUTE: /categories/{category.slug}</span>
+                  <span>{category.productCount || 0} {category.productCount === 1 ? 'Product' : 'Products'} Available</span>
                   <Link
                     to={`/categories/${category.slug}`}
                     className="text-[#E11D2E] hover:text-[#F5F4F2] transition-colors flex items-center gap-1.5 font-semibold group/link"

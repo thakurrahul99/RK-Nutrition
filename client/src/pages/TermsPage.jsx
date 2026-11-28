@@ -29,13 +29,13 @@ export default function TermsPage() {
         <div className="pb-8 border-b border-[#222222] mb-10">
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-[0.25em] text-[#E11D2E] font-bold mb-3">
             <FileText className="w-4 h-4" />
-            TERMS & CONDITIONS // STATUTORY
+            TERMS &amp; CONDITIONS
           </div>
           <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-4">
             {title}
           </h1>
           <p className="text-xs font-mono text-[#8C8C8C] uppercase tracking-wider">
-            LAST REVISED: {lastUpdated} // LEGAL CONDITIONS OF USE
+            LAST UPDATED: {lastUpdated}
           </p>
         </div>
 

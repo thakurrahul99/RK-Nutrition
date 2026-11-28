@@ -26,7 +26,7 @@ export default function NotFoundPage() {
         {/* Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#161616] border border-[#2E2E2E] text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold">
           <span className="w-1.5 h-1.5 bg-[#E11D2E] animate-pulse" />
-          <span>ERROR 404 • ROUTE NOT LOCATED</span>
+          <span>404 • PAGE NOT FOUND</span>
         </div>
 
         {/* Large 404 Headline */}

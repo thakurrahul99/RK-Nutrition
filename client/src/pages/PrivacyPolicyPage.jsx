@@ -29,13 +29,13 @@ export default function PrivacyPolicyPage() {
         <div className="pb-8 border-b border-[#222222] mb-10">
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-[0.25em] text-[#E11D2E] font-bold mb-3">
             <Shield className="w-4 h-4" />
-            LEGAL ARCHITECTURE // COMPLIANCE
+            PRIVACY &amp; DATA PROTECTION
           </div>
           <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-4">
             {title}
           </h1>
           <p className="text-xs font-mono text-[#8C8C8C] uppercase tracking-wider">
-            LAST REVISED: {lastUpdated} // OFFICIAL RK NUTRITION DISCLOSURE
+            LAST UPDATED: {lastUpdated}
           </p>
         </div>
 

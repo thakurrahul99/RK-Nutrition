@@ -80,8 +80,8 @@ const DEFAULT_CONTENT = {
   },
   pages: {
     about: {
-      heroBadge: 'ABOUT RK NUTRITION',
-      heroTitle: 'STRAIGHTFORWARD SPORTS NUTRITION.',
+      heroBadge: 'THE RK NUTRITION STORY',
+      heroTitle: 'ABOUT RK NUTRITION.',
       heroSubtitle: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
       missionHeading: 'Simple Nutrition Without the Guesswork',
       missionP1: 'Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',

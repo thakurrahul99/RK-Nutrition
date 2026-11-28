@@ -407,8 +407,8 @@ export const getInitialSeed = () => {
       },
       pages: {
         about: {
-          heroBadge: 'ABOUT RK NUTRITION',
-          heroTitle: 'STRAIGHTFORWARD SPORTS NUTRITION.',
+          heroBadge: 'THE RK NUTRITION STORY',
+          heroTitle: 'ABOUT RK NUTRITION.',
           heroSubtitle: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
           missionHeading: 'Simple Nutrition Without the Guesswork',
           missionP1: 'Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',
@@ -809,6 +809,7 @@ const seedMongooseIfEmpty = async () => {
           'OUR STORY & QUALITY STANDARDS',
           'PURE SPORTS NUTRITION. BACKED BY SCIENCE.',
           'HONEST SPORTS NUTRITION. CLEAR LABELS.',
+          'STRAIGHTFORWARD SPORTS NUTRITION.',
           'FOR ATHLETES WHO DEMAND EXCELLENCE.',
           'Crafted without compromises for peak physiological adaptation.'
         ]);
