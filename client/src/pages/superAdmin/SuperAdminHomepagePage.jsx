@@ -33,6 +33,7 @@ export default function SuperAdminHomepagePage() {
     badge: 'RK NUTRITION • INDIA',
     headlineWhite: 'EVERYDAY',
     headlineRed: 'TRAINING',
+    headingLine3: 'NUTRITION.',
     subtext: 'Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.',
     primaryCtaText: 'SHOP SUPPLEMENTS',
     primaryCtaLink: '/products',
@@ -79,6 +80,7 @@ export default function SuperAdminHomepagePage() {
           ...h,
           headlineWhite: h.headlineWhite || h.headingLine1 || prev.headlineWhite,
           headlineRed: h.headlineRed || h.headingLine2 || prev.headlineRed,
+          headingLine3: h.headingLine3 ?? prev.headingLine3,
           primaryCtaText: h.primaryCtaText || prev.primaryCtaText,
           primaryCtaLink: h.primaryCtaLink || h.primaryCtaHref || prev.primaryCtaLink,
           secondaryCtaText: h.secondaryCtaText || prev.secondaryCtaText,
@@ -127,6 +129,7 @@ export default function SuperAdminHomepagePage() {
       ...heroForm,
       headingLine1: heroForm.headlineWhite,
       headingLine2: heroForm.headlineRed,
+      headingLine3: heroForm.headingLine3,
       primaryCtaHref: heroForm.primaryCtaLink,
       secondaryCtaHref: heroForm.secondaryCtaLink
     };
@@ -240,6 +243,16 @@ export default function SuperAdminHomepagePage() {
                 value={heroForm.headlineRed}
                 onChange={(e) => setHeroForm({ ...heroForm, headlineRed: e.target.value })}
                 className="w-full bg-[#0F172A] border border-[#1E293B] focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F1F5F9] focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs uppercase text-[#94A3B8] mb-1">Headline Line 3 (White)</label>
+              <input
+                type="text"
+                value={heroForm.headingLine3}
+                onChange={(e) => setHeroForm({ ...heroForm, headingLine3: e.target.value })}
+                className="w-full bg-[#0F172A] border border-[#1E293B] focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F5F4F2] focus:outline-none"
               />
             </div>
 
