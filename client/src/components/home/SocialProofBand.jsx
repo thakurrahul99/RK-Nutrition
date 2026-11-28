@@ -14,10 +14,10 @@ export default function SocialProofBand() {
       name: "Vikram R.",
       handle: "@vikram_lift",
       rating: 5,
-      date: "Verified Athlete",
+      date: "Verified Buyer",
       productName: "RK Pure Whey Isolate",
-      tagline: "Absolute cleanest isolate I've tested.",
-      comment: "Mixes instantly without any foam or gritty residue. No gastrointestinal distress or bloating even when taking 2 scoops daily. Best unadulterated isolate available in India."
+      tagline: "Mixes easily in cold water.",
+      comment: "Easy to mix after my evening workout with no lumps. Light on the stomach and tastes clean without being overly sweet."
     },
     {
       id: "rev-2",
@@ -26,8 +26,8 @@ export default function SocialProofBand() {
       rating: 5,
       date: "Verified Purchase",
       productName: "RK Ignition Pre-Workout",
-      tagline: "Laser focus with zero caffeine crash.",
-      comment: "The 3.2g beta-alanine dosage delivers an exceptional training session without the jittery palpitations of other commercial pre-workouts. Sustained intensity throughout heavy squats."
+      tagline: "Steady energy for morning sessions.",
+      comment: "Gives me a clean push before heavy squats without feeling overly jittery afterwards. Scoop size and label are easy to follow."
     },
     {
       id: "rev-3",
@@ -36,8 +36,8 @@ export default function SocialProofBand() {
       rating: 5,
       date: "Verified Purchase",
       productName: "RK Mass Gainer Core",
-      tagline: "Quality caloric density without sugar spikes.",
-      comment: "Most gainers give you 100g of pure sugar. RK Mass Gainer uses complex carb sources that give steady fuel for recovery. Put on 3.5kg of solid lean weight over 8 weeks."
+      tagline: "Good daily calories without heavy sweetness.",
+      comment: "Easy to drink between meals when I need extra calories and protein. Mixes smoothly in milk and helps me stay consistent."
     }
   ];
 
@@ -56,11 +56,11 @@ export default function SocialProofBand() {
             <div className="inline-flex items-center gap-2 mb-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
               <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#9CA3AF] font-bold">
-                COMMUNITY VALIDATION
+                CUSTOMER FEEDBACK
               </span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold tracking-tight">
-              FIELD TESTED BY <span className="text-[#E11D2E]">LIFTERS.</span>
+              WHAT LIFTERS <span className="text-[#E11D2E]">SAY.</span>
             </h2>
           </div>
 
@@ -70,7 +70,7 @@ export default function SocialProofBand() {
                 <Star key={i} className="w-4 h-4 fill-current" />
               ))}
             </div>
-            <span>4.9 / 5.0 Average Community Rating</span>
+            <span>4.9 / 5.0 Customer Rating</span>
           </div>
         </div>
 

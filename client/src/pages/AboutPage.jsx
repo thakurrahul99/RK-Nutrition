@@ -10,30 +10,30 @@ export default function AboutPage() {
   const about = content?.pages?.about || {};
   const revealContainerRef = useScrollReveal();
 
-  const heroHeadline = about.headline || 'PURE SPORTS NUTRITION. BACKED BY SCIENCE.';
-  const heroSubheadline = about.subheadline || 'RK Nutrition was established to eliminate deceptive marketing, proprietary filler blends, and amino spiking from sports supplements.';
-  const storyText = about.story || 'At RK Nutrition, we believe nutrition is the bedrock of athletic vitality. Whether you are aiming to hit daily protein macros, support post-training recovery, or optimize nutritional intake, you deserve supplements made with integrity.';
-  const missionText = about.mission || 'We started with a straightforward realization: the sports nutrition industry is filled with exaggerated claims, proprietary filler blends, and superficial promises. We believe dedicated athletes deserve honest formulations built with verified ingredients and total label transparency.';
-  const visionText = about.vision || `"${tagline}" — This is not merely a slogan; it is the non-negotiable standard applied to our formulations, our ingredient purity, and our commitment to every athlete who trusts RK Nutrition.`;
+  const heroHeadline = about.headline || 'HONEST SPORTS NUTRITION. CLEAR LABELS.';
+  const heroSubheadline = about.subheadline || 'RK Nutrition was started to offer straightforward supplements without confusing blends or exaggerated claims.';
+  const storyText = about.story || 'At RK Nutrition, we believe real fitness starts with regular training, good sleep, and everyday home food. Supplements are just there to make hitting your daily nutrition goals easier.';
+  const missionText = about.mission || 'We started with a simple observation: too many supplement labels are hard to read, full of hype, and padded with unnecessary extras. We wanted to make everyday supplements with clear ingredient amounts and honest pricing.';
+  const visionText = about.vision || `"${tagline}" — That is the basic standard we follow for our ingredients, our packaging, and how we support every customer.`;
 
   const mindsetCards = [
     {
       number: '01',
       title: 'CONSISTENCY',
       description: 'Small steps repeated over time. Progress starts with showing up.',
-      detail: 'The foundation of real physical adaptation is the work done when motivation fades. Day in, day out—honoring the daily schedule.'
+      detail: 'Real results come from the days you still show up to train and eat well, even when motivation is low.'
     },
     {
       number: '02',
       title: 'COMMITMENT',
-      description: 'Stay dedicated to the goals you set and the standards you choose to uphold.',
-      detail: 'Rejecting shortcuts and quick fixes. Holding yourself accountable to uncompromising standards in training, nutrition, and recovery.'
+      description: 'Stay dedicated to the goals you set and the habits you build.',
+      detail: 'Skipping shortcuts and quick fixes, and staying patient with your training, food, and rest.'
     },
     {
       number: '03',
       title: 'PROGRESS',
       description: 'Focus on your own journey and keep moving forward at your own pace.',
-      detail: 'Personal excellence measured against who you were yesterday. Comparison is distraction; deliberate progress is victory.'
+      detail: 'Measuring yourself against where you started, one workout and one week at a time.'
     }
   ];
 
@@ -59,7 +59,7 @@ export default function AboutPage() {
 
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-[0.25em] text-[#E11D2E] font-bold mb-4">
             <span className="w-6 h-[2px] bg-[#E11D2E]" />
-            THE RK NUTRITION MINDSET
+            THE RK NUTRITION STORY
           </div>
 
           <h1 className="font-heading text-4xl sm:text-6xl md:text-7xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-6">
@@ -112,7 +112,7 @@ export default function AboutPage() {
               
               <div className="space-y-6">
                 <span className="text-xs font-mono uppercase tracking-widest text-[#E11D2E] block">
-                  STANDARDS OF EXCELLENCE
+                  WHAT WE STAND FOR
                 </span>
 
                 <div className="space-y-4">
@@ -120,10 +120,10 @@ export default function AboutPage() {
                     <CheckCircle2 className="w-5 h-5 text-[#E11D2E] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-heading text-lg text-[#F5F4F2] uppercase block">
-                        Transparent Macro Profiles
+                        Clear Nutrition Facts
                       </span>
                       <p className="text-xs text-[#8C8C8C] mt-0.5">
-                        Clear, unadulterated nutritional breakdowns with zero deceptive amino spiking or hidden filler blends.
+                        Straightforward macro counts and ingredient lists without hidden filler blends.
                       </p>
                     </div>
                   </div>
@@ -132,10 +132,10 @@ export default function AboutPage() {
                     <ShieldCheck className="w-5 h-5 text-[#E11D2E] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-heading text-lg text-[#F5F4F2] uppercase block">
-                        Functional Dosing
+                        Practical Serving Sizes
                       </span>
                       <p className="text-xs text-[#8C8C8C] mt-0.5">
-                        Ingredients included in amounts that genuinely support athletic performance and recovery.
+                        Well-known ingredients in sensible daily amounts that match your routine.
                       </p>
                     </div>
                   </div>
@@ -144,10 +144,10 @@ export default function AboutPage() {
                     <Flame className="w-5 h-5 text-[#E11D2E] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-heading text-lg text-[#F5F4F2] uppercase block">
-                        Athletic Integrity
+                        Honest Approach
                       </span>
                       <p className="text-xs text-[#8C8C8C] mt-0.5">
-                        Built for those who put in the daily sweat. No gimmicks, no fake influencer hype.
+                        Made for people who put in the daily work. No gimmicks, no fake hype.
                       </p>
                     </div>
                   </div>
@@ -158,7 +158,7 @@ export default function AboutPage() {
                     RK NUTRITION
                   </span>
                   <span className="text-[11px] font-mono tracking-widest text-[#E11D2E] uppercase font-bold mt-0.5 block">
-                    PURE NUTRITION • ZERO COMPROMISE
+                    CLEAN SUPPLEMENTS • NO SHORTCUTS
                   </span>
                 </div>
               </div>
@@ -180,7 +180,7 @@ export default function AboutPage() {
             THE RK STANDARD
           </h2>
           <p className="text-sm sm:text-base text-[#8C8C8C] mt-3 font-body">
-            Three principles that govern how we formulate, test purity, and deliver sports nutrition.
+            Three simple habits that guide how we build our products and how you train.
           </p>
         </div>
 
@@ -234,27 +234,27 @@ export default function AboutPage() {
             {/* Visual Frame 1: High-Contrast Monochromatic Editorial */}
             <div className="lg:col-span-7 bg-[#141414] border border-[#262626] p-8 sm:p-12 relative overflow-hidden card-hover-lift">
               <div className="text-xs font-mono text-[#E11D2E] uppercase tracking-widest mb-3">
-                EVIDENCE & INTEGRITY • NO SHORTCUTS
+                HONEST NUTRITION • NO SHORTCUTS
               </div>
               <h3 className="font-heading text-3xl sm:text-5xl text-[#F5F4F2] uppercase font-black leading-tight tracking-tight mb-6">
-                WHERE SCIENCE MEETS PERFORMANCE.
+                REAL FOOD FIRST. SUPPLEMENTS SECOND.
               </h3>
               <p className="text-sm sm:text-base text-[#9A9A9A] leading-relaxed font-body max-w-xl mb-6">
-                True athletic vitality is built on foundational dietary discipline. Supplements are not shortcuts or magic formulas—they are targeted nutritional tools designed to support your daily protein requirements, muscular recovery, and cellular hydration.
+                Good health and strength start with everyday home meals and steady training. Supplements are not magic powders—they are simple tools to help you meet your daily protein, calorie, and workout goals.
               </p>
               
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-[#242424] text-xs font-mono">
                 <div>
                   <span className="text-[#E11D2E] block font-bold text-lg font-heading">01</span>
-                  <span className="text-[#8C8C8C] uppercase">Zero Amino Spiking</span>
+                  <span className="text-[#8C8C8C] uppercase">Real Dairy Protein</span>
                 </div>
                 <div>
                   <span className="text-[#E11D2E] block font-bold text-lg font-heading">02</span>
-                  <span className="text-[#8C8C8C] uppercase">Pure Micro-Filtration</span>
+                  <span className="text-[#8C8C8C] uppercase">Smooth Mixability</span>
                 </div>
                 <div>
                   <span className="text-[#E11D2E] block font-bold text-lg font-heading">03</span>
-                  <span className="text-[#8C8C8C] uppercase">100% Label Disclosure</span>
+                  <span className="text-[#8C8C8C] uppercase">Full Label Clarity</span>
                 </div>
               </div>
             </div>
@@ -263,10 +263,10 @@ export default function AboutPage() {
             <div className="lg:col-span-5 bg-[#141414] border border-[#262626] p-8 sm:p-10 flex flex-col justify-between card-hover-lift">
               <div className="space-y-4">
                 <span className="text-xs font-mono uppercase tracking-widest text-[#8C8C8C]">
-                  NUTRITIONAL CODE OF INTEGRITY
+                  OUR PROMISE TO YOU
                 </span>
                 <blockquote className="font-heading text-2xl sm:text-3xl text-[#F5F4F2] uppercase font-bold tracking-wide leading-snug">
-                  "WE DO NOT PROMISE UNREALISTIC SHORTCUTS. WE PROVIDE PURE, SCIENCE-INFORMED NUTRITION TO SUPPORT YOUR DEDICATED ATHLETIC JOURNEY."
+                  "WE DO NOT PROMISE OVERNIGHT RESULTS. WE MAKE CLEAN, HONEST SUPPLEMENTS TO SUPPORT YOUR DAILY TRAINING."
                 </blockquote>
               </div>
 
@@ -367,10 +367,10 @@ export default function AboutPage() {
             <span>CONTINUE EXPLORING</span>
           </div>
           <h3 className="font-heading text-3xl sm:text-4xl text-[#F5F4F2] uppercase font-bold tracking-tight">
-            DISCOVER THE RK NUTRITION ECOSYSTEM
+            EXPLORE RK NUTRITION
           </h3>
           <p className="text-sm sm:text-base text-[#8C8C8C] font-body">
-            Explore our foundational formulations, browse targeted training categories, or reach out to our team.
+            Browse our full supplement lineup, check product categories, or get in touch with our team.
           </p>
         </div>
 
@@ -386,7 +386,7 @@ export default function AboutPage() {
                 All Products
               </span>
               <p className="text-xs text-[#8C8C8C] mt-2 font-body">
-                View our complete foundational product lineup.
+                View our complete everyday product lineup.
               </p>
             </div>
             <div className="pt-4 mt-2 flex items-center justify-between text-xs font-mono text-[#555555]">

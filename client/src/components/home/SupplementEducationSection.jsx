@@ -5,25 +5,25 @@ import { useScrollReveal } from '../../hooks/useScrollReveal';
 const TEASER_TILES = [
   {
     title: 'Whey Isolate',
-    benefit: 'Rapidly absorbed, micro-filtered protein for lean recovery.',
+    benefit: 'Fast-digesting protein to help you hit your daily protein target.',
     icon: Dumbbell,
     badge: 'Recovery'
   },
   {
     title: 'Mass Gainer',
-    benefit: 'Clean complex carbs and multi-stage proteins for caloric surplus.',
+    benefit: 'Extra calories and protein for lifters trying to put on size.',
     icon: Sparkles,
-    badge: 'Hypertrophy'
+    badge: 'Weight Gain'
   },
   {
     title: 'Creatine',
-    benefit: 'Ultra-fine 200-mesh micronized powder for explosive power output.',
+    benefit: 'Fine-ground creatine monohydrate for daily strength and gym output.',
     icon: Zap,
     badge: 'Strength'
   },
   {
     title: 'Pre-Workout',
-    benefit: 'Transparent amino dosing for clean focus, blood flow, and stamina.',
+    benefit: 'Clear caffeine and amino doses for focus before heavy training.',
     icon: Flame,
     badge: 'Energy'
   }
@@ -47,14 +47,14 @@ export default function SupplementEducationSection() {
             <div className="inline-flex items-center gap-2 mb-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
               <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#9CA3AF] font-bold">
-                SUPPLEMENT SCIENCE
+                SUPPLEMENT BASICS
               </span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold tracking-tight">
               UNDERSTAND YOUR <span className="text-[#E11D2E]">SUPPLEMENTS.</span>
             </h2>
             <p className="mt-2 text-sm sm:text-base text-[#8C8C8C] font-body leading-relaxed">
-              Targeted nutritional tools designed to complement your training—not replace real food.
+              Simple guides on what each supplement does and how it fits alongside real food.
             </p>
           </div>
 
@@ -95,7 +95,7 @@ export default function SupplementEducationSection() {
                 </div>
 
                 <div className="pt-3 mt-4 border-t border-[#1C1C1C] flex items-center justify-between text-[11px] font-mono text-[#777777] group-hover:text-[#F5F4F2] transition-colors">
-                  <span>Explore Science</span>
+                  <span>Read Guide</span>
                   <span className="text-[#E11D2E] transition-transform duration-200 group-hover:translate-x-1">→</span>
                 </div>
 

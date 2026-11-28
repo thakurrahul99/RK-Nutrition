@@ -6,29 +6,29 @@ export default function WhyRKComparisonSection() {
 
   const comparisonRows = [
     {
-      metric: "Protein Sourcing",
-      rk: "100% Micro-filtered pure whey isolate from certified grass-fed dairy.",
-      industry: "Low-cost whey concentrate blended with dairy solids and maltodextrin."
+      metric: "Protein Source",
+      rk: "Whey protein isolate and concentrate with clear protein-per-scoop numbers.",
+      industry: "Unclear protein blends where exact ratios are not listed."
     },
     {
-      metric: "Nitrogen / Amino Integrity",
-      rk: "Guaranteed zero amino spiking. Every gram comes strictly from whole intact protein.",
-      industry: "Spiked with inexpensive free-form glycine or taurine to artificially inflate test scores."
+      metric: "Ingredient List",
+      rk: "Every ingredient and serving amount printed clearly on the label.",
+      industry: "Vague proprietary blends that hide how much of each ingredient you get."
     },
     {
-      metric: "Label Transparency",
-      rk: "100% full disclosure. Every active ingredient and exact milligram dosage is printed on the tub.",
-      industry: "Concealed behind vague 'proprietary blends' and undisclosed micro-doses."
+      metric: "Daily Mixability",
+      rk: "Smooth mixing in water or milk for everyday shakes.",
+      industry: "Clumpy powders or heavy thickeners that feel tough on the stomach."
     },
     {
-      metric: "Fillers & Thickeners",
-      rk: "Zero maltodextrin, zero artificial gums, and zero useless bulking agents.",
-      industry: "Packed with thickeners, cellulose gums, and sugar alcohols to mimic richness."
+      metric: "Added Extras",
+      rk: "No unnecessary gums or cheap bulking powders.",
+      industry: "Extra thickeners and fillers added just to make the scoop look bigger."
     },
     {
-      metric: "Digestibility & Bloat",
-      rk: "Ultra-low lactose with instant micro-dispersion for zero digestive distress.",
-      industry: "Heavy lactose content and poor solubility frequently causing severe bloating."
+      metric: "Support & Orders",
+      rk: "Direct WhatsApp support and clear batch details on the pack.",
+      industry: "Hard-to-reach support when you have a simple question about your order."
     }
   ];
 
@@ -52,17 +52,17 @@ export default function WhyRKComparisonSection() {
           <div className="inline-flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#9CA3AF] font-bold">
-              THE HONEST DIFFERENCE
+              WHAT TO CHECK
             </span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
           </div>
 
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold tracking-tight">
-            WHY DEDICATED ATHLETES <span className="text-[#E11D2E]">CHOOSE RK.</span>
+            HOW WE KEEP IT <span className="text-[#E11D2E]">SIMPLE.</span>
           </h2>
 
           <p className="text-sm sm:text-base text-[#8C8C8C] font-body leading-relaxed max-w-2xl mx-auto">
-            The sports supplement industry is saturated with deceptive labeling and filler blends. Here is how RK Nutrition engineering contrasts against standard retail formulations.
+            Instead of confusing blends and fine print, here is what you can expect on every RK Nutrition tub.
           </p>
         </div>
 
@@ -79,10 +79,10 @@ export default function WhyRKComparisonSection() {
               <div className="flex items-center justify-between pb-5 border-b border-[#242424] mb-6">
                 <div>
                   <span className="text-[10px] font-mono text-[#E11D2E] uppercase tracking-widest font-bold block">
-                    THE GOLD ATHLETIC BENCHMARK
+                    RK NUTRITION STANDARD
                   </span>
                   <h3 className="font-heading text-2xl sm:text-3xl font-black text-[#F5F4F2] uppercase tracking-tight mt-1">
-                    RK NUTRITION FORMULATIONS
+                    WHAT YOU GET WITH RK
                   </h3>
                 </div>
                 <span className="w-8 h-8 rounded-full bg-[#E11D2E]/20 border border-[#E11D2E] flex items-center justify-center shrink-0">
@@ -110,7 +110,7 @@ export default function WhyRKComparisonSection() {
 
             <div className="mt-8 pt-4 border-t border-[#222222] text-center">
               <span className="text-[11px] font-mono text-[#22C55E] uppercase tracking-wider font-bold">
-                ✓ 100% Verified Batch Lab Reports Available
+                ✓ Clear batch details & expiry on every tub
               </span>
             </div>
           </div>
@@ -122,10 +122,10 @@ export default function WhyRKComparisonSection() {
               <div className="flex items-center justify-between pb-5 border-b border-[#202020] mb-6">
                 <div>
                   <span className="text-[10px] font-mono text-[#777777] uppercase tracking-widest font-bold block">
-                    COMMON RETAIL PRACTICES
+                    THINGS TO WATCH OUT FOR
                   </span>
                   <h3 className="font-heading text-2xl sm:text-3xl font-bold text-[#8C8C8C] uppercase tracking-tight mt-1">
-                    GENERIC INDUSTRY STANDARD
+                    COMMON LABEL CONFUSION
                   </h3>
                 </div>
                 <span className="w-8 h-8 rounded-full bg-[#202020] border border-[#333333] flex items-center justify-center shrink-0">
@@ -153,7 +153,7 @@ export default function WhyRKComparisonSection() {
 
             <div className="mt-8 pt-4 border-t border-[#1C1C1C] text-center">
               <span className="text-[11px] font-mono text-[#777777] uppercase tracking-wider">
-                ✕ Hidden dosages & unverified claims
+                ✕ Guesswork on dosages & ingredients
               </span>
             </div>
           </div>

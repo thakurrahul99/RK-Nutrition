@@ -43,7 +43,7 @@ export default function CategoryShowcaseSection() {
               </span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold tracking-tight">
-              PURPOSE-DRIVEN <span className="text-[#E11D2E]">CATEGORIES.</span>
+              SHOP BY <span className="text-[#E11D2E]">CATEGORY.</span>
             </h2>
           </div>
 
@@ -104,7 +104,7 @@ export default function CategoryShowcaseSection() {
                     {category.name}
                   </h3>
                   <p className="text-xs text-[#8C8C8C] font-body mt-1.5 leading-relaxed line-clamp-2">
-                    {category.description || 'Targeted formulations engineered strictly around the physical demands of athletic training.'}
+                    {category.description || 'Everyday supplements picked to support your workouts, recovery, and daily nutrition.'}
                   </p>
                 </div>
 

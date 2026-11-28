@@ -89,7 +89,7 @@ function PageLoader() {
       </div>
       <div className="space-y-0.5 text-center">
         <span className="text-[10px] font-heading font-bold uppercase tracking-[0.2em] text-[#F5F4F2] block">
-          CALIBRATING PROTOCOL
+          LOADING STORE
         </span>
         <span className="text-[8px] font-mono uppercase tracking-widest text-[#8C8C8C] block">
           RK NUTRITION

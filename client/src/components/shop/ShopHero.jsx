@@ -41,12 +41,12 @@ export default function ShopHero({ onBackToHome, activeCategoryLabel }) {
 
         {/* Headline */}
         <h1 className="font-heading text-4xl sm:text-6xl md:text-7xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-4">
-          PREMIUM <span className="text-[#E11D2E]">SUPPLEMENTS.</span>
+          ALL <span className="text-[#E11D2E]">SUPPLEMENTS.</span>
         </h1>
 
         {/* Supporting text */}
         <p className="max-w-2xl text-base sm:text-lg text-[#8C8C8C] leading-relaxed font-body">
-          Explore RK Nutrition's pure, lab-tested formulations. Built with transparent active ingredients, balanced macros, and zero proprietary blends to support your recovery and daily intake.
+          Browse our full range of protein, mass gainer, pre-workout, and creatine. Clear labels, honest serving sizes, and zero proprietary blends.
         </p>
       </div>
     </section>

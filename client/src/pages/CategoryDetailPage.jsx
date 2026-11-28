@@ -104,7 +104,7 @@ export default function CategoryDetailPage() {
               )}
 
               <p className="text-sm sm:text-base text-[#8C8C8C] max-w-2xl font-body leading-relaxed">
-                {categoryMeta.description || 'Targeted nutritional formulations engineered strictly around the physical demands of high-performance athletic training.'}
+                {categoryMeta.description || 'Everyday supplements picked to support your workouts, recovery, and daily nutrition.'}
               </p>
             </div>
 

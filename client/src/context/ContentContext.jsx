@@ -9,37 +9,37 @@ const DEFAULT_FAQ_ITEMS = [
   {
     id: 'faq-1',
     question: 'Are supplements a replacement for real food?',
-    answer: 'No. Supplements are designed to complement a nutrient-dense whole-food diet. They help bridge protein gaps, support post-training recovery convenience, and provide targeted macronutrients and micronutrients when whole food is impractical.',
+    answer: 'No. Supplements are meant to support a balanced home diet. They simply make it easier to hit your daily protein or calorie goals when whole food is not convenient.',
     visible: true
   },
   {
     id: 'faq-2',
     question: 'How do I choose between Pure Whey Isolate and Advanced Mass Fuel?',
-    answer: 'Pure Whey Isolate delivers ultra-lean protein (27g protein with less than 1g carbs/fat) for clean muscle recovery without caloric surplus. Advanced Mass Fuel provides high-density calories (380 kcal, 32g protein, and clean complex carbs) for athletes and hardgainers needing caloric surplus to gain mass.',
+    answer: 'Pure Whey Isolate gives you lean protein (27g protein with very low carbs and fat) for daily protein intake without extra calories. Advanced Mass Fuel packs 380 kcal, 32g protein, and complex carbs for people trying to gain weight.',
     visible: true
   },
   {
     id: 'faq-3',
-    question: "What does 'Zero Amino Spiking' mean?",
-    answer: 'Amino spiking is an industry shortcut where manufacturers add cheap non-protein nitrogen compounds (such as free glycine or taurine) to artificially inflate laboratory protein test scores. At RK Nutrition, we test and guarantee that 100% of stated protein comes from pure, intact dairy protein.',
+    question: "What does 'Amino Spiking' mean?",
+    answer: 'Amino spiking is a shortcut where cheap free-form amino acids (like glycine or taurine) are added to inflate protein numbers on paper. At RK Nutrition, our protein counts come strictly from real dairy protein.',
     visible: true
   },
   {
     id: 'faq-4',
     question: 'How and when should I take Ignition Pre-Workout?',
-    answer: 'Mix 1 scoop with 200–250ml of cold water and consume 20–30 minutes before your physical activity. If you are sensitive to caffeine, we recommend starting with half a scoop to assess your tolerance.',
+    answer: 'Mix 1 scoop in 200–250ml of cold water about 20–30 minutes before your workout. If you are sensitive to caffeine, start with half a scoop first.',
     visible: true
   },
   {
     id: 'faq-5',
     question: 'Can I combine Whey Protein and Creatine together?',
-    answer: 'Yes. Creatine Monohydrate and Whey Protein can be safely mixed together in the same shaker with water or milk. Consuming creatine alongside carbohydrates or protein can enhance cellular nutrient uptake.',
+    answer: 'Yes. You can safely mix Creatine Monohydrate and Whey Protein together in the same shaker with water or milk at any time of day.',
     visible: true
   },
   {
     id: 'faq-6',
     question: 'How long does shipping take and how can I track my order?',
-    answer: 'Orders are processed and dispatched within 24–48 business hours. Once shipped, you will receive real-time courier tracking details via email/SMS. Standard delivery takes 3–5 business days nationwide.',
+    answer: 'Orders are usually packed and dispatched within 24–48 business hours. Once shipped, we send your tracking link via email or SMS. Most orders arrive in 3–5 business days.',
     visible: true
   }
 ];
@@ -80,12 +80,12 @@ const DEFAULT_CONTENT = {
   },
   pages: {
     about: {
-      heroBadge: 'OUR HERITAGE & FORMULATION STANDARDS',
-      heroTitle: 'PURE SPORTS NUTRITION. BACKED BY SCIENCE.',
-      heroSubtitle: 'RK Nutrition was established to eliminate deceptive marketing, proprietary filler blends, and amino spiking from sports supplements.',
-      missionHeading: 'Honest, Evidence-Informed Nutrition for Dedicated Athletes',
-      missionP1: 'We believe genuine physical vitality starts with clean dietary habits and foundational macronutrient discipline.',
-      missionP2: 'At RK Nutrition, our approach is straightforward: formulate supplements with verified ingredients at meaningful dosages, maintain absolute labeling transparency, and provide athletes with the reliable nutritional support they need to fuel their body and achieve real results.'
+      heroBadge: 'OUR STORY & QUALITY STANDARDS',
+      heroTitle: 'HONEST SPORTS NUTRITION. CLEAR LABELS.',
+      heroSubtitle: 'RK Nutrition was started to offer straightforward supplements without confusing blends or exaggerated claims.',
+      missionHeading: 'Simple, Honest Nutrition for Everyday Training',
+      missionP1: 'Real fitness starts with consistent training, good sleep, and everyday home food.',
+      missionP2: 'At RK Nutrition, our goal is simple: make reliable supplements with clear ingredient amounts, clean whey protein, and straightforward serving sizes that support your daily routine.'
     },
     contact: {
       email: 'Kuldeeprajput5262@gmail.com',
@@ -157,11 +157,11 @@ const DEFAULT_CONTENT = {
   },
   advanced: {
     seo: {
-      siteTitle: 'RK Nutrition — Premium Sports Nutrition & Supplements',
-      metaDescription: 'Shop pure sports nutrition formulations: micro-filtered Whey Protein Isolate, High-Density Mass Gainer, and Clinically Dosed Pre-Workout with 100% label transparency.',
+      siteTitle: 'RK Nutrition — Sports Nutrition & Daily Supplements',
+      metaDescription: 'Shop honest sports nutrition in India: Whey Protein Isolate, Mass Gainer, Creatine Monohydrate, and Pre-Workout with clear ingredient labels.',
       canonicalUrl: 'https://rknutrition.com',
-      ogTitle: 'RK Nutrition — Pure Formulations. Proven Results.',
-      ogDescription: 'Sports nutrition engineered with transparent ingredients, pure micro-filtered whey, and zero proprietary blends.',
+      ogTitle: 'RK Nutrition — Honest Supplements. Clear Labels.',
+      ogDescription: 'Straightforward sports nutrition with clean whey protein, clear serving amounts, and no proprietary blends.',
       ogImage: 'https://rknutrition.com/rk-nutrition-og.jpg'
     },
     analytics: {

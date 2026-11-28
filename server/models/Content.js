@@ -3,11 +3,11 @@ import mongoose from 'mongoose';
 const contentSchema = new mongoose.Schema({
   homepage: {
     hero: {
-      badge: { type: String, default: 'RK NUTRITION / PERFORMANCE SERIES' },
-      headingLine1: { type: String, default: 'FUEL YOUR' },
-      headingLine2: { type: String, default: 'POTENTIAL.' },
-      headingLine3: { type: String, default: 'NOT THE NOISE.' },
-      subtext: { type: String, default: 'Straightforward sports nutrition. Transparent ingredients. No unnecessary hype. Find the essentials to support your training and everyday routine.' },
+      badge: { type: String, default: 'RK NUTRITION / DAILY ESSENTIALS' },
+      headingLine1: { type: String, default: 'TRAIN HARD.' },
+      headingLine2: { type: String, default: 'RECOVER' },
+      headingLine3: { type: String, default: 'CLEAN.' },
+      subtext: { type: String, default: 'Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.' },
       primaryCtaText: { type: String, default: 'SHOP SUPPLEMENTS' },
       primaryCtaHref: { type: String, default: '/products' },
       secondaryCtaText: { type: String, default: 'EXPLORE THE RANGE' },

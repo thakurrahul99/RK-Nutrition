@@ -10,9 +10,9 @@ export default function DocumentMeta() {
 
   useEffect(() => {
     const seo = content?.advanced?.seo || {};
-    const defaultTitle = 'RK Nutrition — Premium Sports Nutrition & Supplements';
+    const defaultTitle = 'RK Nutrition — Sports Nutrition & Daily Supplements';
     const baseTitle = seo.siteTitle || defaultTitle;
-    const metaDesc = seo.metaDescription || 'Engineered for athletes and fitness enthusiasts. High-yield Whey Protein Isolate, Mass Gainer, and Pre-Workout formulations with verified label transparency.';
+    const metaDesc = seo.metaDescription || 'Honest sports nutrition for everyday training. Whey Protein Isolate, Mass Gainer, Creatine, and Pre-Workout with clear ingredient labels.';
     const canonical = seo.canonicalUrl || 'https://rknutrition.com';
     const ogTitle = seo.ogTitle || baseTitle;
     const ogDesc = seo.ogDescription || metaDesc;
@@ -27,20 +27,20 @@ export default function DocumentMeta() {
 
     // Route-specific title and metadata formatting
     if (path === '/products') {
-      pageTitle = `Supplement Formulations | ${baseTitle}`;
-      currentOgTitle = `All Supplement Formulations — ${baseTitle}`;
+      pageTitle = `All Supplements | ${baseTitle}`;
+      currentOgTitle = `All Supplements — ${baseTitle}`;
     } else if (path.startsWith('/product/')) {
       const slugOrId = path.replace('/product/', '');
       currentProduct = products?.find((p) => p.id === slugOrId || p.slug === slugOrId);
       if (currentProduct) {
-        pageTitle = `${currentProduct.name} | High-Yield Supplement — ${baseTitle}`;
+        pageTitle = `${currentProduct.name} | ${baseTitle}`;
         currentOgTitle = `${currentProduct.name} | RK Nutrition`;
         currentOgDesc = currentProduct.shortDescription || currentProduct.description || metaDesc;
         if (currentProduct.images && currentProduct.images.length > 0) {
           currentOgImg = currentProduct.images[0];
         }
       } else {
-        pageTitle = `Supplement Details | ${baseTitle}`;
+        pageTitle = `Product Details | ${baseTitle}`;
       }
     } else if (path === '/categories') {
       pageTitle = `Supplement Categories | ${baseTitle}`;
@@ -49,16 +49,16 @@ export default function DocumentMeta() {
       const catSlug = path.replace('/categories/', '');
       const catFormatted = catSlug.replace(/-/g, ' ').toUpperCase();
       pageTitle = `${catFormatted} Supplements | ${baseTitle}`;
-      currentOgTitle = `${catFormatted} Supplements Lineup — RK Nutrition`;
+      currentOgTitle = `${catFormatted} Supplements — RK Nutrition`;
     } else if (path === '/about') {
-      pageTitle = `Formulation Philosophy & Quality Standards | ${baseTitle}`;
-      currentOgTitle = `About RK Nutrition — Pure Sports Nutrition Standards`;
+      pageTitle = `About RK Nutrition | ${baseTitle}`;
+      currentOgTitle = `About RK Nutrition — Our Story & Standards`;
     } else if (path === '/contact') {
-      pageTitle = `Contact Desk & Product Inquiries | ${baseTitle}`;
+      pageTitle = `Contact Us | ${baseTitle}`;
       currentOgTitle = `Contact RK Nutrition`;
     } else if (path === '/faq') {
-      pageTitle = `Frequently Asked Questions & Supplement Science | ${baseTitle}`;
-      currentOgTitle = `Supplement FAQs & Ingestion Guidance — RK Nutrition`;
+      pageTitle = `Frequently Asked Questions | ${baseTitle}`;
+      currentOgTitle = `Supplement FAQs — RK Nutrition`;
     } else if (path === '/shipping-policy') {
       pageTitle = `Shipping & Verification Policy | ${baseTitle}`;
     } else if (path === '/privacy-policy') {

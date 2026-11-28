@@ -42,16 +42,16 @@ export default function BrandIntroSection() {
             </div>
 
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold leading-[1.02] tracking-tight">
-              <span>{intro.headingLine1 || 'PURE SPORTS NUTRITION.'}</span>{' '}
-              <span className="text-[#E11D2E]">{intro.headingLine2 || 'ZERO COMPROMISE.'}</span>
+              <span>{intro.headingLine1 || 'HONEST SPORTS NUTRITION.'}</span>{' '}
+              <span className="text-[#E11D2E]">{intro.headingLine2 || 'NO SHORTCUTS.'}</span>
             </h2>
 
             <div className="space-y-3 text-sm sm:text-base text-[#9CA3AF] leading-relaxed font-body">
               <p>
-                We believe dedicated athletes deserve honest formulations built with verified ingredients and full disclosure.
+                We started RK Nutrition with a simple idea: people who train deserve straightforward supplements with clear ingredient labels.
               </p>
               <p>
-                Micro-filtered protein, active compounds calibrated to proven dosing, and zero deceptive filler blends.
+                Clean protein, well-known daily staples, and zero unnecessary filler blends.
               </p>
             </div>
 
@@ -60,30 +60,30 @@ export default function BrandIntroSection() {
               <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <FlaskConical className="w-4 h-4" />
-                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Pure Sourcing</span>
+                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Clean Sourcing</span>
                 </div>
                 <p className="text-xs text-[#8C8C8C] leading-normal font-body">
-                  Micro-filtered whey and micronized amino compounds.
+                  Quality whey protein and straightforward daily supplements.
                 </p>
               </div>
 
               <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <ShieldCheck className="w-4 h-4" />
-                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Clean Digestion</span>
+                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Easy Digestion</span>
                 </div>
                 <p className="text-xs text-[#8C8C8C] leading-normal font-body">
-                  Minimal lactose and instantized powders for bloat-free mixing.
+                  Low-lactose formulas that mix smoothly without heaviness.
                 </p>
               </div>
 
               <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Proven Dosing</span>
+                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Clear Dosing</span>
                 </div>
                 <p className="text-xs text-[#8C8C8C] leading-normal font-body">
-                  Active compounds calibrated to evidence-based standards.
+                  Simple serving sizes you can actually understand.
                 </p>
               </div>
             </div>
@@ -94,7 +94,7 @@ export default function BrandIntroSection() {
                 to="/about"
                 className="group inline-flex items-center gap-2 text-xs font-heading uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] transition-colors font-bold py-1"
               >
-                <span>Read Full Brand & Formulation Story</span>
+                <span>Read Our Story</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#E11D2E] transition-transform duration-200 group-hover:translate-x-1.5" />
               </Link>
             </div>

@@ -53,15 +53,15 @@ export default function Footer() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono text-[#8C8C8C]">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-4 h-4 text-[#E11D2E] shrink-0" />
-              <span>100% Authentic Sourced</span>
+              <span>Genuine Quality Products</span>
             </div>
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[#E11D2E] shrink-0" />
-              <span>FSSAI Certified Labs</span>
+              <span>FSSAI Compliant</span>
             </div>
             <div className="flex items-center gap-2.5">
               <FlaskConical className="w-4 h-4 text-[#E11D2E] shrink-0" />
-              <span>Zero Amino Spiking</span>
+              <span>Clear Ingredient Labels</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Truck className="w-4 h-4 text-[#E11D2E] shrink-0" />
@@ -86,11 +86,11 @@ export default function Footer() {
             </Link>
 
             <p className="font-heading text-sm text-[#E11D2E] uppercase tracking-wider font-semibold">
-              Engineered for pure performance.
+              Straightforward daily nutrition.
             </p>
 
             <p className="text-xs text-[#8C8C8C] leading-relaxed max-w-sm font-body">
-              Pure, transparent sports nutrition built for dedicated athletes. Zero deceptive filler blends.
+              Honest supplements with clear labels for people who train regularly.
             </p>
 
             {/* Social Icons: Render only valid external URLs */}

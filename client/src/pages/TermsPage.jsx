@@ -8,7 +8,7 @@ export default function TermsPage() {
 
   const title = terms.title || 'Terms of Service';
   const lastUpdated = terms.lastUpdated || 'November 2026';
-  const bodyText = terms.text || 'Welcome to the official digital platform of RK Nutrition. By exploring or ordering from this website, you agree to these terms. All formulations, visual branding, typography, and trade copy are the proprietary intellectual property of RK Nutrition.';
+  const bodyText = terms.text || 'Welcome to RK Nutrition. By browsing or placing an order on this website, you agree to these terms. All product names, branding, and website content belong to RK Nutrition.';
 
   return (
     <div className="min-h-screen bg-[#111111] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">

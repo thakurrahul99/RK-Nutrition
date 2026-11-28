@@ -8,7 +8,7 @@ export default function PrivacyPolicyPage() {
 
   const title = privacy.title || 'Privacy Policy';
   const lastUpdated = privacy.lastUpdated || 'November 2026';
-  const bodyText = privacy.text || 'At RK Nutrition, we value the privacy of our athletes and visitors. This informational and commerce platform does not sell, trade, or monetize personal tracking profiles. Commercial transaction data is secured via bank-grade encryption.';
+  const bodyText = privacy.text || 'At RK Nutrition, we respect your privacy. We do not sell, rent, or trade your personal details. Online payments are processed securely through encrypted payment gateways.';
 
   return (
     <div className="min-h-screen bg-[#111111] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">

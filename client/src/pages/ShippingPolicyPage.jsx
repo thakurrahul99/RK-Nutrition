@@ -30,7 +30,7 @@ export default function ShippingPolicyPage() {
           </h1>
 
           <p className="max-w-2xl text-base text-[#8C8C8C] leading-relaxed font-body">
-            Fast, secure dispatch from our temperature-controlled central facility to your doorstep across India.
+            Fast, reliable delivery from our Delhi warehouse to your doorstep across India.
           </p>
         </div>
       </section>
@@ -47,7 +47,7 @@ export default function ShippingPolicyPage() {
               24-48h Fast Dispatch
             </h3>
             <p className="text-xs text-[#8C8C8C] leading-relaxed font-body">
-              {shippingPolicy.dispatchTimeline || 'Orders are processed, batch-verified, and dispatched from our primary hub within 24 to 48 hours.'}
+              {shippingPolicy.dispatchTimeline || 'Orders are packed and dispatched from our warehouse within 24 to 48 hours.'}
             </p>
           </div>
 
@@ -71,7 +71,7 @@ export default function ShippingPolicyPage() {
               7-Day Return Guarantee
             </h3>
             <p className="text-xs text-[#8C8C8C] leading-relaxed font-body">
-              {shippingPolicy.returnWindow || 'Inspect your formulation seal. Returns accepted within 7 days for unopened, sealed containers.'}
+              {shippingPolicy.returnWindow || 'Returns are accepted within 7 days for unopened, sealed tubs.'}
             </p>
           </div>
         </div>
@@ -94,7 +94,7 @@ export default function ShippingPolicyPage() {
               2. Packaging & Tamper-Evident Security
             </h2>
             <p className="text-sm text-[#8C8C8C] leading-relaxed">
-              All RK Nutrition proteins, gainers, and pre-workouts are sealed under rigorous quality-verified manufacturing standards. Outer cartons feature reinforced tamper-evident tape. If an outer package arrives visibly breached or crushed, please refuse delivery and immediately document photo evidence with the carrier.
+              Every RK Nutrition tub comes with a tamper-evident seal and clear batch details. Outer boxes are packed securely for transit. If a parcel arrives visibly damaged or opened, please refuse delivery and take a quick photo with the courier.
             </p>
           </div>
 

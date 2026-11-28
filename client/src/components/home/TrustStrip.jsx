@@ -7,23 +7,23 @@ export default function TrustStrip() {
   const trustBadges = [
     {
       icon: Award,
-      title: "FSSAI & GMP COMPLIANT",
-      description: "Manufactured in accredited facilities following strict safety regulations."
+      title: "FSSAI COMPLIANT",
+      description: "Packed in facilities that follow standard Indian food safety rules."
     },
     {
       icon: ShieldCheck,
-      title: "ZERO AMINO SPIKING",
-      description: "100% true protein yield verified by nitrogen combustion assays."
+      title: "SEALED PACKAGING",
+      description: "Tamper-evident tubs with clear batch numbers and expiry dates."
     },
     {
       icon: FileText,
-      title: "100% LABEL ACCURACY",
-      description: "Full milligram transparency with zero hidden proprietary matrices."
+      title: "CLEAR LABELS",
+      description: "Exact ingredient amounts listed without hidden proprietary blends."
     },
     {
       icon: Truck,
-      title: "EXPRESS DISPATCH",
-      description: "Orders dispatched within 24 hours with real-time end-to-end tracking."
+      title: "FAST DISPATCH",
+      description: "Orders ship quickly across India with live tracking updates."
     }
   ];
 

@@ -38,15 +38,15 @@ export default function CategoriesPage() {
 
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-[0.25em] text-[#E11D2E] font-bold mb-4">
             <span className="w-6 h-[2px] bg-[#E11D2E]" />
-            NUTRITIONAL ARCHITECTURE
+            SUPPLEMENT RANGE
           </div>
 
           <h1 className="font-heading text-4xl sm:text-6xl md:text-7xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-6">
-            THE NUTRITIONAL <span className="text-[#E11D2E]">PILLARS.</span>
+            SHOP BY <span className="text-[#E11D2E]">CATEGORY.</span>
           </h1>
 
           <p className="max-w-2xl text-base sm:text-lg text-[#8C8C8C] leading-relaxed font-body">
-            RK Nutrition organizes its athletic formulations around specialized physical objectives. Explore each category below to find the exact formulation your training demands.
+            Find what you need based on your training goal—whether that is daily protein, extra calories, pre-workout energy, or creatine.
           </p>
 
           {/* Quick Metrics Bar */}
@@ -58,8 +58,8 @@ export default function CategoriesPage() {
               <span className="text-[9px] sm:text-[10px] uppercase tracking-wider block">Active Categories</span>
             </div>
             <div className="border-x border-[#222222] px-2 sm:px-4">
-              <span className="block font-heading text-xl sm:text-2xl text-[#E11D2E] font-bold">100%</span>
-              <span className="text-[9px] sm:text-[10px] uppercase tracking-wider block">Athletic Standard</span>
+              <span className="block font-heading text-xl sm:text-2xl text-[#E11D2E] font-bold">CLEAR</span>
+              <span className="text-[9px] sm:text-[10px] uppercase tracking-wider block">Ingredient Labels</span>
             </div>
             <div>
               <span className="block font-heading text-xl sm:text-2xl text-[#F5F4F2] font-bold">ZERO</span>
@@ -146,15 +146,15 @@ export default function CategoriesPage() {
                     </h3>
 
                     <p className="text-sm sm:text-base text-[#8C8C8C] leading-relaxed font-body">
-                      {category.description || 'Engineered under uncompromising standards to support peak athletic conditioning, clean nutrient delivery, and dedicated strength training cycles.'}
+                      {category.description || 'Everyday supplements picked to support your workouts, recovery, and daily nutrition.'}
                     </p>
 
                     <div className="p-4 bg-[#181818] border border-[#242424] space-y-1">
                       <span className="text-xs font-mono uppercase tracking-wider text-[#E11D2E] font-semibold block">
-                        Athletic Standards:
+                        What To Expect:
                       </span>
                       <p className="text-xs text-[#8C8C8C] leading-relaxed font-body">
-                        Verified raw materials • 100% label transparency • Tested for banned substances • Zero fillers
+                        Clear ingredient amounts • No proprietary blends • Sealed tamper-evident tubs • Everyday mixability
                       </p>
                     </div>
                   </div>
@@ -194,7 +194,7 @@ export default function CategoriesPage() {
                     to={`/categories/${category.slug}`}
                     className="text-[#E11D2E] hover:text-[#F5F4F2] transition-colors flex items-center gap-1.5 font-semibold group/link"
                   >
-                    <span>View All {category.name} Formulations</span>
+                    <span>View All {category.name} Products</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover/link:translate-x-1 transition-transform" />
                   </Link>
                 </div>

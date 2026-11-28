@@ -58,8 +58,8 @@ export const getDefaultCategories = () => [
     id: 'cat-protein',
     name: 'Protein',
     slug: 'protein',
-    description: 'Formulated to support lean muscle tissue maintenance, protein synthesis, and daily recovery routines.',
-    tagline: 'Foundational Muscle Recovery',
+    description: 'Clean whey protein to help you hit your daily protein target and recover after training.',
+    tagline: 'Daily Muscle Recovery',
     image: '/images/category-protein.webp',
     isActive: true,
     displayOrder: 1,
@@ -70,8 +70,8 @@ export const getDefaultCategories = () => [
     id: 'cat-mass-gainer',
     name: 'Mass Gainer',
     slug: 'mass-gainer',
-    description: 'Engineered fuel to meet intense caloric demands and assist in structured, disciplined athletic mass building.',
-    tagline: 'High-Density Energy & Mass',
+    description: 'Balanced carbs and protein for lifters who need extra daily calories to put on size.',
+    tagline: 'Clean Calories & Weight Gain',
     image: '/images/category-mass-gainer.webp',
     isActive: true,
     displayOrder: 2,
@@ -82,8 +82,8 @@ export const getDefaultCategories = () => [
     id: 'cat-pre-workout',
     name: 'Pre-Workout',
     slug: 'pre-workout',
-    description: 'Targeted training support designed for sharp mental focus, endurance, and uncompromising training readiness.',
-    tagline: 'Focus & Training Intensity',
+    description: 'Clear pre-workout support for sharp focus and steady energy during hard training.',
+    tagline: 'Focus & Gym Energy',
     image: '/images/category-pre-workout.webp',
     isActive: true,
     displayOrder: 3,
@@ -94,8 +94,8 @@ export const getDefaultCategories = () => [
     id: 'cat-creatine',
     name: 'Creatine',
     slug: 'creatine',
-    description: 'Pure 100% micronized creatine monohydrate engineered to saturate phosphocreatine stores, increase ATP regeneration, and enhance explosive strength.',
-    tagline: 'Peak Power & Muscular Endurance',
+    description: 'Pure micronized creatine monohydrate to support daily strength, power, and lifting output.',
+    tagline: 'Strength & Gym Output',
     image: '/images/category-creatine.webp',
     isActive: true,
     displayOrder: 4,
@@ -371,17 +371,17 @@ export const getInitialSeed = () => {
     content: {
       homepage: {
         hero: {
-          badge: 'RK NUTRITION / PERFORMANCE SERIES',
-          headingLine1: 'FUEL YOUR',
-          headingLine2: 'POTENTIAL.',
-          headingLine3: 'NOT THE NOISE.',
-          subtext: 'Straightforward sports nutrition. Transparent ingredients. No unnecessary hype. Find the essentials to support your training and everyday routine.',
+          badge: 'RK NUTRITION / DAILY ESSENTIALS',
+          headingLine1: 'TRAIN HARD.',
+          headingLine2: 'RECOVER',
+          headingLine3: 'CLEAN.',
+          subtext: 'Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.',
           primaryCtaText: 'SHOP SUPPLEMENTS',
           primaryCtaHref: '/products',
           secondaryCtaText: 'EXPLORE THE RANGE',
           secondaryCtaHref: '/categories',
-          headlineWhite: 'FUEL YOUR',
-          headlineRed: 'POTENTIAL.',
+          headlineWhite: 'TRAIN HARD.',
+          headlineRed: 'RECOVER',
           primaryCtaLink: '/products',
           secondaryCtaLink: '/categories',
           supportingLabel: 'BUILT FOR YOUR ROUTINE.'
@@ -407,12 +407,12 @@ export const getInitialSeed = () => {
       },
       pages: {
         about: {
-          heroBadge: 'OUR HERITAGE & FORMULATION STANDARDS',
-          heroTitle: 'PURE SPORTS NUTRITION. BACKED BY SCIENCE.',
-          heroSubtitle: 'RK Nutrition was established to eliminate deceptive marketing, proprietary filler blends, and amino spiking from sports supplements.',
-          missionHeading: 'Honest, Evidence-Informed Nutrition for Dedicated Athletes',
-          missionP1: 'We believe genuine physical vitality starts with clean dietary habits and foundational macronutrient discipline.',
-          missionP2: 'At RK Nutrition, our approach is straightforward: formulate supplements with verified ingredients at meaningful dosages, maintain absolute labeling transparency, and provide athletes with the reliable nutritional support they need to fuel their body and achieve real results.'
+          heroBadge: 'OUR STORY & QUALITY STANDARDS',
+          heroTitle: 'HONEST SPORTS NUTRITION. CLEAR LABELS.',
+          heroSubtitle: 'RK Nutrition was started to offer straightforward supplements without confusing blends or exaggerated claims.',
+          missionHeading: 'Simple, Honest Nutrition for Everyday Training',
+          missionP1: 'Real fitness starts with consistent training, good sleep, and everyday home food.',
+          missionP2: 'At RK Nutrition, our goal is simple: make reliable supplements with clear ingredient amounts, clean whey protein, and straightforward serving sizes that support your daily routine.'
         },
         contact: {
           email: 'Kuldeeprajput5262@gmail.com',
@@ -428,37 +428,37 @@ export const getInitialSeed = () => {
           {
             id: 'faq-1',
             question: 'Are supplements a replacement for real food?',
-            answer: 'No. Supplements are designed to complement a nutrient-dense whole-food diet. They help bridge protein gaps, support post-training recovery convenience, and provide targeted macronutrients and micronutrients when whole food is impractical.',
+            answer: 'No. Supplements are meant to support a balanced home diet. They simply make it easier to hit your daily protein or calorie goals when whole food is not convenient.',
             visible: true
           },
           {
             id: 'faq-2',
             question: 'How do I choose between Pure Whey Isolate and Advanced Mass Fuel?',
-            answer: 'Pure Whey Isolate delivers ultra-lean protein (27g protein with less than 1g carbs/fat) for clean muscle recovery without caloric surplus. Advanced Mass Fuel provides high-density calories (380 kcal, 32g protein, and clean complex carbs) for athletes and hardgainers needing caloric surplus to gain mass.',
+            answer: 'Pure Whey Isolate gives you lean protein (27g protein with very low carbs and fat) for daily protein intake without extra calories. Advanced Mass Fuel packs 380 kcal, 32g protein, and complex carbs for people trying to gain weight.',
             visible: true
           },
           {
             id: 'faq-3',
-            question: "What does 'Zero Amino Spiking' mean?",
-            answer: 'Amino spiking is an industry shortcut where manufacturers add cheap non-protein nitrogen compounds (such as free glycine or taurine) to artificially inflate laboratory protein test scores. At RK Nutrition, we test and guarantee that 100% of stated protein comes from pure, intact dairy protein.',
+            question: "What does 'Amino Spiking' mean?",
+            answer: 'Amino spiking is a shortcut where cheap free-form amino acids (like glycine or taurine) are added to inflate protein numbers on paper. At RK Nutrition, our protein counts come strictly from real dairy protein.',
             visible: true
           },
           {
             id: 'faq-4',
             question: 'How and when should I take Ignition Pre-Workout?',
-            answer: 'Mix 1 scoop with 200–250ml of cold water and consume 20–30 minutes before your physical activity. If you are sensitive to caffeine, we recommend starting with half a scoop to assess your tolerance.',
+            answer: 'Mix 1 scoop in 200–250ml of cold water about 20–30 minutes before your workout. If you are sensitive to caffeine, start with half a scoop first.',
             visible: true
           },
           {
             id: 'faq-5',
             question: 'Can I combine Whey Protein and Creatine together?',
-            answer: 'Yes. Creatine Monohydrate and Whey Protein can be safely mixed together in the same shaker with water or milk. Consuming creatine alongside carbohydrates or protein can enhance cellular nutrient uptake.',
+            answer: 'Yes. You can safely mix Creatine Monohydrate and Whey Protein together in the same shaker with water or milk at any time of day.',
             visible: true
           },
           {
             id: 'faq-6',
             question: 'How long does shipping take and how can I track my order?',
-            answer: 'Orders are processed and dispatched within 24–48 business hours. Once shipped, you will receive real-time courier tracking details via email/SMS. Standard delivery takes 3–5 business days nationwide.',
+            answer: 'Orders are usually packed and dispatched within 24–48 business hours. Once shipped, we send your tracking link via email or SMS. Most orders arrive in 3–5 business days.',
             visible: true
           }
         ],
@@ -489,7 +489,7 @@ export const getInitialSeed = () => {
       branding: {
         name: 'RK NUTRITION',
         shortName: 'RK',
-        tagline: 'PREMIUM SPORTS NUTRITION • PURE FORMULATIONS • PROVEN RESULTS',
+        tagline: 'HONEST SPORTS NUTRITION • CLEAR LABELS • NO HYPE',
         colors: {
           black: '#111111',
           darkGrey: '#1A1A1A',

@@ -18,24 +18,24 @@ const SUPPLEMENT_TOPICS = [
   {
     id: 'protein',
     title: 'Whey Protein Isolate',
-    category: 'Muscle Recovery & Repair',
-    badge: 'FOUNDATIONAL MACRO',
+    category: 'Muscle Recovery & Daily Protein',
+    badge: 'DAILY PROTEIN',
     icon: Dumbbell,
-    tagline: 'Rapidly absorbed, micro-filtered protein for lean muscle repair and daily protein targets.',
-    whatItIs: 'Whey protein isolate is created through cross-flow micro-filtration that removes nearly all fats, carbohydrates, and lactose, yielding a pure 90%+ protein concentration.',
-    howItWorks: 'Supplies high concentrations of Essential Amino Acids (EAAs), particularly Leucine, which activates the mTOR pathway to initiate Muscle Protein Synthesis (MPS) post-exercise.',
+    tagline: 'Clean, micro-filtered protein for post-workout recovery and daily protein goals.',
+    whatItIs: 'Whey protein isolate goes through a micro-filtered process that removes most of the fat, carbs, and lactose, leaving a high-protein powder (90%+ protein).',
+    howItWorks: 'It gives your body fast-digesting amino acids after a workout, making it easier to repair muscle and hit your daily protein target.',
     keyBenefits: [
-      'Accelerates muscular tissue repair after intense physical exertion',
-      'Convenient, lean way to hit recommended daily protein intake (1.6g–2.2g per kg body weight)',
-      'Ultra-low lactose profile for easy, bloat-free gastric digestion',
-      'Preserves lean muscle mass during caloric deficits or weight management phases'
+      'Helps muscle recovery after strength training or sports',
+      'Easy, low-calorie way to hit your daily protein target (around 1.6g–2.2g per kg body weight)',
+      'Low lactose, so it is light on the stomach for most lifters',
+      'Helps maintain muscle when you are eating in a calorie deficit'
     ],
-    timing: 'Consume within 30–60 minutes post-training or between meals to maintain steady amino acid availability.',
+    timing: 'Take 1 scoop within 30–60 minutes after training, or anytime during the day to complete your daily protein.',
     metrics: [
-      { label: 'PROTEIN YIELD', value: '27g / Scoop' },
+      { label: 'PROTEIN PER SCOOP', value: '27g / Scoop' },
       { label: 'ADDED SUGAR', value: '0g' },
       { label: 'NATURAL BCAAs', value: '6.2g' },
-      { label: 'PURITY LEVEL', value: '90%+' }
+      { label: 'PROTEIN PURITY', value: '90%+' }
     ],
     ctaText: 'Explore Whey Protein',
     ctaLink: '/categories/protein'
@@ -43,23 +43,23 @@ const SUPPLEMENT_TOPICS = [
   {
     id: 'mass-gainer',
     title: 'Advanced Mass Fuel',
-    category: 'Caloric & Nutrient Support',
-    badge: 'HYPERTROPHY FUEL',
+    category: 'Calories & Weight Gain',
+    badge: 'WEIGHT GAIN SUPPORT',
     icon: Sparkles,
-    tagline: 'High-density complex carbohydrates and multi-stage proteins for elevated caloric needs.',
-    whatItIs: 'A nutritionally balanced formula combining slow and fast-digesting carbohydrates (milled oats, sweet potato) with multi-phase proteins (whey isolate, concentrate, casein).',
-    howItWorks: 'Creates a sustained positive energy and nitrogen balance for athletes with high metabolic burn who cannot feasibly consume sufficient calories through solid food alone.',
+    tagline: 'Balanced complex carbs and protein for lifters who need extra daily calories.',
+    whatItIs: 'A calorie-dense shake combining slower-digesting carbs (milled oats, sweet potato) with fast and steady dairy proteins.',
+    howItWorks: 'Helps you stay in a daily calorie surplus when it is hard to eat enough food through regular meals alone.',
     keyBenefits: [
-      'Provides 380+ clean calories per serving without relying on cheap dextrose or sugar',
-      'Supports muscle glycogen repletion and prevents catabolic breakdown after grueling sessions',
-      'Multi-stage protein ensures immediate and prolonged amino acid release over 4–6 hours',
-      'Ideal for hardgainers and high-volume athletes needing convenient caloric surplus'
+      'Delivers 380+ clean calories per serving without relying on cheap table sugar',
+      'Helps refill energy stores after heavy workouts',
+      'Steady protein release to support weight gain and recovery',
+      'Helpful for hardgainers and busy lifters who struggle to eat enough meals'
     ],
-    timing: 'Consume as a post-training shake or as a nutrient-dense nutritional bridge between main meals.',
+    timing: 'Have a shake after your workout or between meals when you need extra calories.',
     metrics: [
-      { label: 'ENERGY DENSITY', value: '380 kcal' },
+      { label: 'CALORIES', value: '380 kcal' },
       { label: 'COMPLEX CARBS', value: '56g' },
-      { label: 'STAGE PROTEIN', value: '32g' },
+      { label: 'PROTEIN', value: '32g' },
       { label: 'ADDED SUGARS', value: '0g Added' }
     ],
     ctaText: 'Explore Mass Gainers',
@@ -68,44 +68,44 @@ const SUPPLEMENT_TOPICS = [
   {
     id: 'creatine',
     title: 'Micronized Creatine',
-    category: 'Strength & Cellular ATP',
-    badge: 'GOLD-STANDARD COMPOUND',
+    category: 'Strength & Gym Output',
+    badge: 'DAILY STAPLE',
     icon: Zap,
-    tagline: 'The most scientifically validated sports supplement for explosive power and strength.',
-    whatItIs: 'A naturally occurring organic compound synthesized in the body and stored in skeletal muscle as phosphocreatine.',
-    howItWorks: 'Donates a phosphate molecule to rapidly regenerate Adenosine Diphosphate (ADP) into Adenosine Triphosphate (ATP), the primary energy currency for explosive muscular contractions.',
+    tagline: 'One of the most studied supplements for gym strength and heavy lifting.',
+    whatItIs: 'Creatine is a natural compound stored in your muscles that helps produce quick energy during short, heavy bursts of effort.',
+    howItWorks: 'Taking creatine daily keeps your muscle energy stores topped up, helping you push through extra reps during heavy sets.',
     keyBenefits: [
-      'Proven to increase peak strength and explosive power output during heavy lifting',
-      'Promotes intracellular water retention (cell volumization), signaling an anabolic state',
-      'Enhances muscular endurance across repeated high-intensity sprint or resistance sets',
-      'Supports cognitive alertness and mental stamina under physical fatigue'
+      'Supports strength and power output during heavy compound lifts',
+      'Helps pull water into muscle cells for fuller muscle hydration',
+      'Supports repeat effort across high-intensity sets and sprints',
+      'Simple, unflavored, and backed by decades of sports research'
     ],
-    timing: 'Take 3g–5g daily, consistently, at any time of day with water, juice, or your post-workout protein shake.',
+    timing: 'Take 3g–5g daily at any time of day with water, juice, or your protein shake.',
     metrics: [
-      { label: 'PURITY LEVEL', value: '100% Micronized' },
+      { label: 'PURITY', value: '100% Micronized' },
       { label: 'DAILY DOSE', value: '3g–5g' },
-      { label: 'CELL HYDRATION', value: 'Intracellular' },
-      { label: 'SOLUBILITY', value: 'Ultra-Fine 200 Mesh' }
+      { label: 'FLAVOR', value: 'Unflavored' },
+      { label: 'MESH GRADE', value: '200 Mesh' }
     ],
-    ctaText: 'Explore Creatine Formulations',
+    ctaText: 'Explore Creatine',
     ctaLink: '/categories/creatine'
   },
   {
     id: 'pre-workout',
     title: 'Ignition Pre-Workout',
-    category: 'Focus, Blood Flow & Stamina',
-    badge: 'READINESS CATALYST',
+    category: 'Focus, Pump & Stamina',
+    badge: 'WORKOUT ENERGY',
     icon: Flame,
-    tagline: 'Calibrated active ingredients to optimize mental alertness and muscular stamina.',
-    whatItIs: 'A transparent synergy of vasodilators, intracellular buffers, and central nervous system stimulants with 100% disclosed milligram dosages.',
-    howItWorks: 'L-Citrulline Malate boosts nitric oxide for cellular blood flow; Beta-Alanine buffers muscle acidity (carnosine synthesis); Natural Caffeine sharpens alertness.',
+    tagline: 'Clear ingredient amounts for focus, blood flow, and training stamina.',
+    whatItIs: 'A pre-workout blend of L-Citrulline Malate, Beta-Alanine, and natural caffeine with every milligram printed clearly on the label.',
+    howItWorks: 'Citrulline supports blood flow and muscle pump, Beta-Alanine helps delay muscle burn on high-rep sets, and caffeine sharpens focus.',
     keyBenefits: [
-      'Promotes muscle fullness and efficient nutrient delivery through nitric oxide elevation',
-      'Delays muscular fatigue by buffering hydrogen ion accumulation during high-rep sets',
-      'Sharpens mental focus and reaction time without proprietary stimulant jitters or crash',
-      'Zero added sugars, artificial dyes, or hidden proprietary blends'
+      'Supports better blood flow and muscle pump during training',
+      'Helps reduce fatigue on high-rep sets',
+      'Clean mental focus before early morning or evening gym sessions',
+      'No added sugar, artificial dyes, or hidden proprietary blends'
     ],
-    timing: 'Mix 1 scoop in 200–250ml cold water and consume 20–30 minutes before your physical activity. Assess tolerance first.',
+    timing: 'Mix 1 scoop in 200–250ml cold water 20–30 minutes before your workout. Start with half a scoop if you are new to caffeine.',
     metrics: [
       { label: 'L-CITRULLINE', value: '6,000mg' },
       { label: 'BETA-ALANINE', value: '3,200mg' },
@@ -124,8 +124,8 @@ export default function LearnPage() {
   return (
     <div className="min-h-screen bg-[#0E0E0E] text-[#F5F4F2] page-enter">
       <DocumentMeta 
-        title="Supplement Science Guide | RK Nutrition"
-        description="Learn the science behind Whey Protein Isolate, Mass Gainers, Creatine, and Pre-Workout formulations. Transparent dosages and evidence-backed nutritional guidance."
+        title="Supplement Guide | RK Nutrition"
+        description="Simple guide to Whey Protein Isolate, Mass Gainers, Creatine, and Pre-Workout. Learn what each supplement does, when to take it, and how it fits your diet."
       />
 
       {/* Hero Header */}
@@ -141,12 +141,12 @@ export default function LearnPage() {
               HOME
             </Link>
             <span>/</span>
-            <span className="text-[#E11D2E]">LEARN & SCIENCE</span>
+            <span className="text-[#E11D2E]">SUPPLEMENT GUIDE</span>
           </nav>
 
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-[0.25em] text-[#E11D2E] font-bold mb-4">
             <span className="w-6 h-[2px] bg-[#E11D2E]" />
-            EVIDENCE-BASED SPORTS NUTRITION
+            PRACTICAL SUPPLEMENT BASICS
           </div>
 
           <h1 className="font-heading text-4xl sm:text-6xl md:text-7xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-6">
@@ -154,7 +154,7 @@ export default function LearnPage() {
           </h1>
 
           <p className="max-w-3xl text-base sm:text-lg text-[#8C8C8C] leading-relaxed font-body">
-            Supplements are targeted nutritional tools designed to complement a balanced diet—not replace real food. Explore the physiological mechanisms, timing, and effective dosing behind foundational formulations.
+            Supplements are meant to support a balanced diet—not replace real food. Here is a plain-English guide to what each product does, when to take it, and how much you need.
           </p>
         </div>
       </section>
@@ -238,7 +238,7 @@ export default function LearnPage() {
               {/* Key Benefits List */}
               <div className="space-y-2.5 pt-4 border-t border-[#222222]">
                 <span className="text-xs font-mono uppercase tracking-widest text-[#8C8C8C] block mb-2">
-                  KEY PHYSIOLOGICAL BENEFITS
+                  KEY BENEFITS
                 </span>
                 {currentTopic.keyBenefits.map((benefit) => (
                   <div key={benefit} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#F5F4F2]">
@@ -304,26 +304,26 @@ export default function LearnPage() {
 
               <div className="space-y-3 pt-4 border-t border-[#222222] text-xs font-mono text-[#8C8C8C]">
                 <div className="flex items-center justify-between">
-                  <span>LABEL CLAIM TESTING</span>
-                  <span className="text-[#F5F4F2]">100% VERIFIED</span>
+                  <span>LABEL CLARITY</span>
+                  <span className="text-[#F5F4F2]">FULL DISCLOSURE</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>AMINO ACID SPIKING</span>
-                  <span className="text-[#E11D2E] font-bold">ZERO TOLERANCE</span>
+                  <span>PROTEIN SOURCE</span>
+                  <span className="text-[#E11D2E] font-bold">REAL DAIRY PROTEIN</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>PROPRIETARY BLENDS</span>
-                  <span className="text-[#F5F4F2]">NONE (FULL DOSING)</span>
+                  <span className="text-[#F5F4F2]">NONE</span>
                 </div>
               </div>
 
               <div className="p-4 bg-[#181818] border border-[#262626] space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-heading uppercase text-[#E11D2E] font-bold">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>The RK Guarantee</span>
+                  <span>The RK Standard</span>
                 </div>
                 <p className="text-[11px] text-[#7C7C7C] leading-relaxed font-body">
-                  Every batch is formulated to strictly match our stated nutritional profile without compromise.
+                  Every batch is packed to match the exact nutrition numbers printed on the tub.
                 </p>
               </div>
 
@@ -359,7 +359,7 @@ export default function LearnPage() {
                 1. Whole Food Foundation
               </span>
               <p>
-                Supplements are designed to fill nutritional gaps and accelerate recovery. They should always complement a wholesome, balanced diet.
+                Supplements are meant to fill daily gaps and make recovery easier. They should always sit on top of a good home diet.
               </p>
             </div>
 
@@ -368,7 +368,7 @@ export default function LearnPage() {
                 2. No Magic Promises
               </span>
               <p>
-                We never promise unrealistic physical transformations or instant muscle gain. Real progress requires consistent nutrition and disciplined effort.
+                We never promise overnight results or instant muscle gain. Real progress comes from steady workouts, food, and sleep.
               </p>
             </div>
 
@@ -377,7 +377,7 @@ export default function LearnPage() {
                 3. Hydration Matters
               </span>
               <p>
-                Active compounds like Creatine and high-yield protein require adequate water intake (3–4 liters daily) for optimal biological transport.
+                When taking creatine and daily protein, drink plenty of water (around 3–4 liters a day) to stay well hydrated.
               </p>
             </div>
 
@@ -386,7 +386,7 @@ export default function LearnPage() {
                 4. Label Integrity
               </span>
               <p>
-                We never hide ingredients behind "proprietary matrix" labels. What is listed on the container is precisely what you consume.
+                We never hide ingredients behind proprietary blend labels. Everything inside the tub is printed clearly on the pack.
               </p>
             </div>
           </div>

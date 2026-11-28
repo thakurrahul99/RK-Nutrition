@@ -38,7 +38,7 @@ export default function NotFoundPage() {
             PAGE NOT FOUND
           </h2>
           <p className="text-sm sm:text-base text-[#8C8C8C] max-w-lg mx-auto font-body leading-relaxed">
-            The page or supplement formulation you are looking for does not exist, has been removed, or has moved to a new destination.
+            The page or supplement you are looking for does not exist or may have moved.
           </p>
         </div>
 

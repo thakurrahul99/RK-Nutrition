@@ -6,21 +6,21 @@ export default function BrandPillarsStrip() {
   const pillars = [
     {
       number: "01",
-      title: "100% PURE PROTEIN",
-      subtitle: "MICRO-FILTERED SOURCING",
-      description: "High biological value whey isolate and concentrate with verified amino profiles."
+      title: "CLEAN PROTEIN",
+      subtitle: "QUALITY DAIRY SOURCING",
+      description: "Whey isolate and concentrate sourced for clean daily protein intake."
     },
     {
       number: "02",
-      title: "UNCOMPROMISED PURITY",
-      subtitle: "TRUE NITROGEN SOURCING",
-      description: "Every gram comes strictly from whole dairy sources without non-protein nitrogen additives."
+      title: "HONEST LABELS",
+      subtitle: "STRAIGHTFORWARD SERVINGS",
+      description: "Every gram of protein and every ingredient is listed clearly on the pack."
     },
     {
       number: "03",
-      title: "FULL INGREDIENT DISCLOSURE",
-      subtitle: "ZERO PROPRIETARY BLENDS",
-      description: "Complete active compound and milligram disclosure calibrated to effective standards."
+      title: "NO PROPRIETARY BLENDS",
+      subtitle: "FULL INGREDIENT AMOUNTS",
+      description: "Exact serving sizes and ingredient quantities so you know what you take."
     }
   ];
 

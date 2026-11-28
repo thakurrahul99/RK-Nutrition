@@ -39,16 +39,16 @@ export default function ClosingCtaBand() {
               <div className="inline-flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
                 <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold">
-                  COMMENCE YOUR TRAINING EVOLUTION
+                  READY TO RESTOCK?
                 </span>
               </div>
 
               <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95]">
-                UPGRADE YOUR <span className="text-[#E11D2E]">SUPPLEMENT</span> PROTOCOL TODAY.
+                KEEP YOUR <span className="text-[#E11D2E]">DAILY STACK</span> SIMPLE.
               </h2>
 
               <p className="max-w-2xl text-sm sm:text-base text-[#9CA3AF] font-body leading-relaxed">
-                Zero proprietary fillers. Zero amino spiking. Pure athletic formulations engineered strictly for disciplined recovery, strength, and physical output.
+                Pick the protein, creatine, or pre-workout that fits your routine—with clear labels and zero guesswork.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
