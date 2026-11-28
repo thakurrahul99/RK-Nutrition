@@ -1,0 +1,55 @@
+{
+  "specVersion": "0.91",
+  "host": {
+    "displayName": "RK Nutrition",
+    "identifier": "rk-nutrition.vercel.app"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:rk-nutrition.vercel.app:docs:llms-txt",
+      "displayName": "RK Nutrition llms.txt",
+      "type": "text/markdown",
+      "url": "https://rk-nutrition.vercel.app/llms.txt",
+      "description": "Markdown directory of RK Nutrition public store pages, supplement categories, nutrition guide, and policies.",
+      "representativeQueries": [
+        "Find RK Nutrition public pages and sitemap overview",
+        "Get a markdown summary of RK Nutrition website sections",
+        "Where is the RK Nutrition nutrition guide and FAQ"
+      ]
+    },
+    {
+      "identifier": "urn:air:rk-nutrition.vercel.app:catalog:sitemap",
+      "displayName": "RK Nutrition XML Sitemap",
+      "type": "application/xml",
+      "url": "https://rk-nutrition.vercel.app/sitemap.xml",
+      "description": "XML sitemap listing public RK Nutrition store, category, product, and policy URLs.",
+      "representativeQueries": [
+        "List all indexable URLs on RK Nutrition",
+        "Find product and category page URLs for RK Nutrition"
+      ]
+    },
+    {
+      "identifier": "urn:air:rk-nutrition.vercel.app:catalog:products",
+      "displayName": "RK Nutrition Supplement Catalogue",
+      "type": "text/html",
+      "url": "https://rk-nutrition.vercel.app/products",
+      "description": "Public storefront catalogue for RK Nutrition whey protein, mass gainers, creatine, and pre-workouts.",
+      "representativeQueries": [
+        "Browse RK Nutrition sports supplements",
+        "View whey protein, mass gainer, creatine, and pre-workout products"
+      ]
+    },
+    {
+      "identifier": "urn:air:rk-nutrition.vercel.app:docs:nutrition-guide",
+      "displayName": "RK Nutrition Discovery Center",
+      "type": "text/html",
+      "url": "https://rk-nutrition.vercel.app/learn",
+      "description": "Independent educational guide covering nutrition basics, protein types, creatine, pre-workout ingredients, label reading, and safety.",
+      "representativeQueries": [
+        "Learn how to read a supplement label",
+        "Compare whey concentrate, whey isolate, casein, and plant protein",
+        "Understand creatine, mass gainers, and pre-workout ingredients"
+      ]
+    }
+  ]
+}

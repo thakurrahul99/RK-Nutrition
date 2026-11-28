@@ -1,0 +1,26 @@
+# RK Nutrition
+
+> RK Nutrition is an Indian sports nutrition store offering whey protein, mass gainers, creatine, and pre-workout supplements, alongside an independent nutrition education guide.
+
+## Store & Catalogue
+
+- [Home](https://rk-nutrition.vercel.app/): Storefront overview and featured categories.
+- [All Supplements](https://rk-nutrition.vercel.app/products): Complete catalogue of RK Nutrition supplements.
+- [Supplement Categories](https://rk-nutrition.vercel.app/categories): Browse supplements by goal and category.
+- [Protein](https://rk-nutrition.vercel.app/categories/protein): Whey protein products.
+- [Mass Gainer](https://rk-nutrition.vercel.app/categories/mass-gainer): Calorie-dense mass gainer products.
+- [Pre-Workout](https://rk-nutrition.vercel.app/categories/pre-workout): Pre-workout formulas.
+- [Creatine](https://rk-nutrition.vercel.app/categories/creatine): Creatine monohydrate products.
+
+## Education & Brand
+
+- [Nutrition Discovery Center](https://rk-nutrition.vercel.app/learn): Independent guide covering nutrition basics, protein types, weight gain concepts, creatine, pre-workout ingredients, label reading, myths, and safety.
+- [About RK Nutrition](https://rk-nutrition.vercel.app/about): Brand overview and Delhi office contact details.
+- [Frequently Asked Questions](https://rk-nutrition.vercel.app/faq): Answers to common store, product, and shipping questions.
+- [Contact](https://rk-nutrition.vercel.app/contact): Customer inquiry form and direct support numbers.
+
+## Policies
+
+- [Shipping & Returns Policy](https://rk-nutrition.vercel.app/shipping-policy): Dispatch timelines, shipping fees, and sealed-return rules.
+- [Privacy Policy](https://rk-nutrition.vercel.app/privacy-policy): Customer data and payment privacy details.
+- [Terms of Service](https://rk-nutrition.vercel.app/terms-of-service): Store terms and conditions.
