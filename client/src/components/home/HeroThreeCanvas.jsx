@@ -7,16 +7,16 @@ import { HeroProductFallback } from './HeroProduct3D';
  */
 function createLidKnurlTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
   ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, 1024, 256);
+  ctx.fillRect(0, 0, 512, 128);
 
   // Draw 64 vertical knurled ribs around circumference
-  const ribWidth = 1024 / 64;
+  const ribWidth = 512 / 64;
   for (let i = 0; i < 64; i++) {
     const x = i * ribWidth;
     const grad = ctx.createLinearGradient(x, 0, x + ribWidth, 0);
@@ -25,7 +25,7 @@ function createLidKnurlTexture() {
     grad.addColorStop(0.6, '#ffffff');
     grad.addColorStop(1.0, '#1a1a1a');
     ctx.fillStyle = grad;
-    ctx.fillRect(x, 0, ribWidth, 256);
+    ctx.fillRect(x, 0, ribWidth, 128);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -43,10 +43,11 @@ function createLidKnurlTexture() {
  */
 function createSupplementLabelTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
+  ctx.scale(0.5, 0.5);
 
   // 1. Deep Obsidian-Black Base Surface (Maximum Contrast)
   const bgGrad = ctx.createLinearGradient(0, 0, 2048, 0);
@@ -402,7 +403,7 @@ function HeroThreeCanvasComponent({ className = '' }) {
       renderer = new THREE.WebGLRenderer({
         antialias: !isMobileDevice,
         alpha: true,
-        preserveDrawingBuffer: true,
+        preserveDrawingBuffer: false,
         powerPreference: 'high-performance'
       });
     } catch {

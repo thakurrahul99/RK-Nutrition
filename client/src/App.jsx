@@ -5,11 +5,13 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 
 import Navbar from './components/Navbar';
 import AnnouncementBar from './components/AnnouncementBar';
-import MobileMenu from './components/MobileMenu';
-import SearchModal from './components/SearchModal';
-import Footer from './components/Footer';
-import FloatingWhatsApp from './components/common/FloatingWhatsApp';
 import DocumentMeta from './components/common/DocumentMeta';
+
+// Lazy-load non-critical shell UI (drawers, modals, footer) so initial JS bundle stays lean
+const MobileMenu = lazy(() => import('./components/MobileMenu'));
+const SearchModal = lazy(() => import('./components/SearchModal'));
+const Footer = lazy(() => import('./components/Footer'));
+const FloatingWhatsApp = lazy(() => import('./components/common/FloatingWhatsApp'));
 
 // Core public landing page directly imported for instant First Contentful Paint
 import HomePage from './pages/HomePage';
@@ -45,8 +47,8 @@ import { CategoryProvider } from './context/CategoryContext';
 import { CartProvider, useCart } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { ConfirmationProvider } from './context/ConfirmationContext';
-import CartDrawer from './components/cart/CartDrawer';
-import WishlistDrawer from './components/wishlist/WishlistDrawer';
+const CartDrawer = lazy(() => import('./components/cart/CartDrawer'));
+const WishlistDrawer = lazy(() => import('./components/wishlist/WishlistDrawer'));
 
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -143,27 +145,37 @@ function PublicLayout({ onOpenPrivacy, onOpenTerms }) {
       </main>
 
       {/* 3. Global Footer */}
-      <Footer
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
+      <Suspense fallback={null}>
+        <Footer
+          onOpenPrivacy={onOpenPrivacy}
+          onOpenTerms={onOpenTerms}
+        />
+      </Suspense>
 
       {/* 4. Floating WhatsApp Support Desk */}
-      <FloatingWhatsApp />
+      <Suspense fallback={null}>
+        <FloatingWhatsApp />
+      </Suspense>
 
       {/* 5. Drawers, Slide-Overs, and Modals (Always layered over all page content) */}
-      <CartDrawer />
-      <WishlistDrawer />
-      <MobileMenu
-        isOpen={isMobileMenuOpen}
-        onClose={() => setIsMobileMenuOpen(false)}
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onCartClick={openCart}
-      />
-      <SearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-      />
+      <Suspense fallback={null}>
+        <CartDrawer />
+        <WishlistDrawer />
+        {isMobileMenuOpen && (
+          <MobileMenu
+            isOpen={isMobileMenuOpen}
+            onClose={() => setIsMobileMenuOpen(false)}
+            onOpenSearch={() => setIsSearchOpen(true)}
+            onCartClick={openCart}
+          />
+        )}
+        {isSearchOpen && (
+          <SearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

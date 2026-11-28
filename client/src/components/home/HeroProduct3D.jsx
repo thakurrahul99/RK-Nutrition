@@ -100,7 +100,7 @@ function HeroProduct3DComponent({ className = '' }) {
     return () => window.removeEventListener('resize', checkIsDesktop);
   }, []);
 
-  // Defer loading 532kB Three.js bundle until after initial paint so LCP/TBT stay fast
+  // Defer loading 532kB Three.js bundle until first user interaction or post-TTI window
   useEffect(() => {
     if (!isDesktop) return undefined;
     let cancelled = false;
@@ -108,18 +108,14 @@ function HeroProduct3DComponent({ className = '' }) {
       if (!cancelled) setMountThree(true);
     };
 
-    if (typeof window.requestIdleCallback === 'function') {
-      const idleId = window.requestIdleCallback(enableThree, { timeout: 900 });
-      return () => {
-        cancelled = true;
-        window.cancelIdleCallback?.(idleId);
-      };
-    }
+    const events = ['pointerdown', 'pointermove', 'scroll', 'keydown', 'touchstart'];
+    events.forEach((evt) => window.addEventListener(evt, enableThree, { once: true, passive: true }));
+    const timer = window.setTimeout(enableThree, 2600);
 
-    const timer = window.setTimeout(enableThree, 600);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      events.forEach((evt) => window.removeEventListener(evt, enableThree));
     };
   }, [isDesktop]);
 
