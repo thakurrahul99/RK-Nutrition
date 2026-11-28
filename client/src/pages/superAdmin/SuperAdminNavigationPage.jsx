@@ -18,6 +18,7 @@ export default function SuperAdminNavigationPage() {
     { label: 'All Products', path: '/products' },
     { label: 'Categories', path: '/categories' },
     { label: 'About RK Nutrition', path: '/about' },
+    { label: 'Learn', path: '/learn' },
     { label: 'FAQ', path: '/faq' },
     { label: 'Contact Desk', path: '/contact' },
     { label: 'Shipping & Returns', path: '/shipping-policy' }

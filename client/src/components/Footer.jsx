@@ -15,7 +15,7 @@ export default function Footer() {
   };
 
   const configuredFooterLinks = content?.navigation?.footerLinks;
-  const navItems = Array.isArray(configuredFooterLinks) && configuredFooterLinks.length > 0
+  const baseNavItems = Array.isArray(configuredFooterLinks) && configuredFooterLinks.length > 0
     ? configuredFooterLinks.filter((item) => item.visible !== false)
     : [
         { label: 'Home', path: '/' },
@@ -26,6 +26,15 @@ export default function Footer() {
         { label: 'Contact', path: '/contact' },
         { label: 'FAQ', path: '/faq' },
         { label: 'Shipping & Returns', path: '/shipping-policy' }
+      ];
+
+  const hasLearnLink = baseNavItems.some((item) => item.path === '/learn');
+  const navItems = hasLearnLink
+    ? baseNavItems
+    : [
+        ...baseNavItems.slice(0, 4),
+        { label: 'Learn', path: '/learn' },
+        ...baseNavItems.slice(4)
       ];
 
   const policyItems = [
@@ -157,7 +166,7 @@ export default function Footer() {
                 Quick Links
               </span>
               <ul className="space-y-2 text-xs font-heading uppercase tracking-wide">
-                {navItems.slice(0, 5).map((item) => (
+                {navItems.slice(0, 6).map((item) => (
                   <li key={item.label}>
                     <Link
                       to={item.path}

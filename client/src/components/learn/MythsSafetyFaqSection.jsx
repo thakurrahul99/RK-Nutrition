@@ -40,7 +40,7 @@ const SAFETY_POINTS = [
   'Different products carry different ingredients, stimulants, and allergens.',
   'Marketing claims on a tub are not proof of results.',
   'Teenagers should not independently use bodybuilding supplements, creatine, mass gainers, or stimulant pre-workouts.',
-  'Always consult a qualified doctor or dietitian when questions involve minors, medical conditions, pregnancy, or medications.'
+  'Consult a qualified doctor or dietitian when questions involve minors, medical conditions, pregnancy, or medications.'
 ];
 
 const LEARN_FAQS = [
@@ -90,15 +90,15 @@ export default function MythsSafetyFaqSection() {
 
   return (
     <>
-      {/* Chapter 09 — Interactive Myths vs Facts */}
+      {/* 09 — Interactive Myths vs Facts */}
       <section id="myths" className="scroll-mt-8 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="max-w-3xl space-y-3">
-            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
-              Chapter 09 • Myths vs. Facts
+            <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
+              09 • Myths vs. Facts
             </span>
-            <h2 className="font-heading text-3xl sm:text-5xl font-black uppercase tracking-tight text-[#F5F4F2]">
-              Tap to <span className="text-[#E11D2E]">Reality-Check.</span>
+            <h2 className="font-heading text-3xl sm:text-5xl font-black tracking-tight text-[#F5F4F2]">
+              Tap to <span className="text-[#E11D2E]">reality-check.</span>
             </h2>
             <p className="text-sm sm:text-base text-[#A8A8A8] font-body">
               Select any card to reveal the grounded explanation behind common gym-floor myths.
@@ -114,29 +114,29 @@ export default function MythsSafetyFaqSection() {
                   type="button"
                   aria-expanded={isRevealed}
                   onClick={() => toggleMyth(item.id)}
-                  className={`text-left p-6 border transition-all duration-200 flex flex-col justify-between min-h-[170px] cursor-pointer ${
+                  className={`text-left p-6 border-t-2 transition-colors motion-reduce:transition-none flex flex-col justify-between min-h-[168px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                     isRevealed
-                      ? 'bg-[#0B0B0B] border-[#22C55E]/50'
-                      : 'bg-[#171717] border-[#262626] hover:border-[#E11D2E]/60'
+                      ? 'bg-[#0B0B0B] border-t-[#22C55E]'
+                      : 'bg-[#181818] border-t-[#E11D2E] hover:bg-[#1D1D1D]'
                   }`}
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest">
+                    <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider">
                       <span className={isRevealed ? 'text-[#22C55E] font-bold' : 'text-[#E11D2E] font-bold'}>
-                        {isRevealed ? 'Fact Revealed' : 'Common Myth'}
+                        {isRevealed ? '✓ Fact revealed' : 'Myth'}
                       </span>
-                      <RotateCw className="w-3.5 h-3.5 text-[#666666]" />
+                      <RotateCw className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
                     </div>
 
                     {!isRevealed ? (
-                      <p className="font-heading text-lg sm:text-xl uppercase font-bold text-[#F5F4F2] leading-snug">
-                        "{item.myth}"
+                      <p className="font-heading text-lg sm:text-xl font-bold text-[#F5F4F2] leading-snug">
+                        “{item.myth}”
                       </p>
                     ) : (
                       <div className="space-y-2">
                         <p className="text-xs text-[#7C7C7C] line-through font-body">{item.myth}</p>
                         <div className="flex items-start gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" aria-hidden="true" />
                           <p className="text-xs sm:text-sm text-[#E5E5E5] font-body leading-relaxed">
                             {item.fact}
                           </p>
@@ -145,7 +145,7 @@ export default function MythsSafetyFaqSection() {
                     )}
                   </div>
 
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#6E6E6E] mt-4 block">
+                  <span className="text-[11px] font-mono text-[#7C7C7C] mt-4 block">
                     {isRevealed ? 'Tap to hide' : 'Tap to reveal fact →'}
                   </span>
                 </button>
@@ -155,18 +155,18 @@ export default function MythsSafetyFaqSection() {
         </div>
       </section>
 
-      {/* Chapter 10 — Safety & Awareness */}
+      {/* 10 — Safety & Awareness */}
       <section id="safety" className="scroll-mt-8 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-[#151011] border-l-4 border-[#E11D2E] p-6 sm:p-10 space-y-6">
             <div className="flex items-center gap-3">
-              <ShieldAlert className="w-6 h-6 text-[#E11D2E] shrink-0" />
+              <ShieldAlert className="w-6 h-6 text-[#E11D2E] shrink-0" aria-hidden="true" />
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
-                  Chapter 10 • Safety &amp; Awareness
+                <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
+                  10 • Safety &amp; Awareness
                 </span>
-                <h2 className="font-heading text-2xl sm:text-4xl font-black uppercase text-[#F5F4F2]">
-                  Before You Use Any Supplement
+                <h2 className="font-heading text-2xl sm:text-4xl font-black text-[#F5F4F2]">
+                  Before you use any supplement
                 </h2>
               </div>
             </div>
@@ -174,7 +174,7 @@ export default function MythsSafetyFaqSection() {
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm text-[#D4D4D4] font-body">
               {SAFETY_POINTS.map((point) => (
                 <li key={point} className="flex items-start gap-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E] shrink-0 mt-2" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E] shrink-0 mt-2" aria-hidden="true" />
                   <span className="leading-relaxed">{point}</span>
                 </li>
               ))}
@@ -183,43 +183,50 @@ export default function MythsSafetyFaqSection() {
         </div>
       </section>
 
-      {/* Chapter 11 — Educational FAQs */}
+      {/* 11 — Educational FAQs */}
       <section id="learn-faq" className="scroll-mt-8 bg-[#0E0E0E] py-14 sm:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="space-y-2">
-            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold flex items-center gap-2">
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>Chapter 11 • Questions</span>
+            <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold flex items-center gap-2">
+              <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>11 • Common Questions</span>
             </span>
-            <h2 className="font-heading text-3xl sm:text-4xl font-black uppercase tracking-tight text-[#F5F4F2]">
-              Nutrition Guide FAQs
+            <h2 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-[#F5F4F2]">
+              Nutrition guide FAQs
             </h2>
           </div>
 
           <div className="divide-y divide-[#202020] border-y border-[#202020]">
             {LEARN_FAQS.map((item, idx) => {
               const isOpen = openFaq === idx;
+              const panelId = `learn-faq-panel-${idx}`;
+              const btnId = `learn-faq-btn-${idx}`;
               return (
                 <div key={item.q} className="py-5">
                   <button
                     type="button"
+                    id={btnId}
                     aria-expanded={isOpen}
+                    aria-controls={panelId}
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    className="w-full flex items-center justify-between text-left gap-4 cursor-pointer"
+                    className="w-full flex items-center justify-between text-left gap-4 min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
                   >
-                    <span className="font-heading text-lg sm:text-xl uppercase font-bold text-[#F5F4F2]">
+                    <span className="font-heading text-lg sm:text-xl font-bold text-[#F5F4F2]">
                       {item.q}
                     </span>
                     <ChevronDown
-                      className={`w-4 h-4 text-[#E11D2E] shrink-0 transition-transform duration-200 ${
+                      className={`w-4 h-4 text-[#E11D2E] shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
                         isOpen ? 'rotate-180' : ''
                       }`}
+                      aria-hidden="true"
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-3 text-sm text-[#A8A8A8] font-body leading-relaxed pr-6">
-                      {item.a}
-                    </p>
+                    <div id={panelId} role="region" aria-labelledby={btnId}>
+                      <p className="mt-3 text-sm text-[#A8A8A8] font-body leading-relaxed pr-6">
+                        {item.a}
+                      </p>
+                    </div>
                   )}
                 </div>
               );

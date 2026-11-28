@@ -144,6 +144,7 @@ const DEFAULT_CONTENT = {
       { id: 'foot-2', label: 'Products', path: '/products', visible: true },
       { id: 'foot-3', label: 'Categories', path: '/categories', visible: true },
       { id: 'foot-4', label: 'About', path: '/about', visible: true },
+      { id: 'foot-learn', label: 'Learn', path: '/learn', visible: true },
       { id: 'foot-5', label: 'Contact', path: '/contact', visible: true },
       { id: 'foot-6', label: 'FAQ', path: '/faq', visible: true }
     ],

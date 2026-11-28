@@ -5,29 +5,29 @@ const MACROS = [
   {
     id: 'protein',
     name: 'Protein',
-    role: 'Builds and repairs muscle, skin, enzymes, and body tissues.',
+    role: 'Supplies amino acids used to maintain muscle, skin, enzymes, and body tissues.',
     icon: Shield,
     accent: '#E11D2E',
     foods: 'Dal, paneer, curd, milk, eggs, chicken, fish, soy, and lentils.',
-    note: 'Protein powders are just concentrated food protein—useful for convenience, not magic.'
+    note: 'Protein powders are simply concentrated food protein—useful for convenience, never mandatory.'
   },
   {
     id: 'carbs',
     name: 'Carbohydrates',
-    role: 'Your body’s primary fuel for daily movement, brain focus, and workouts.',
+    role: 'Your body’s primary fuel for daily movement, brain focus, and physical exercise.',
     icon: Flame,
     accent: '#F59E0B',
     foods: 'Rice, roti, oats, potatoes, fruits, millets, and vegetables.',
-    note: 'Cutting carbs completely often drops energy; whole-food carbs also bring fibre and vitamins.'
+    note: 'Whole-food carbs also bring fibre and vitamins alongside steady energy.'
   },
   {
     id: 'fats',
     name: 'Fats',
-    role: 'Supports hormone production, cell structure, and vitamin absorption.',
+    role: 'Supports hormone production, cell structure, and absorbing vitamins A, D, E, and K.',
     icon: Droplets,
     accent: '#38BDF8',
-    foods: 'Nuts, seeds, ghee, mustard or olive oil, avocado, and fatty fish.',
-    note: 'Fats carry more calories per gram than protein or carbs, so small portions add up fast.'
+    foods: 'Nuts, seeds, ghee, mustard or olive oil, and fatty fish.',
+    note: 'Fats carry more calories per gram than protein or carbs, so small portions add up quickly.'
   }
 ];
 
@@ -41,50 +41,52 @@ export default function NutritionFundamentalsSection() {
     <section id="basics" className="scroll-mt-8 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left: Concise Overview + Key Takeaway (5 cols) */}
+          {/* Left: Editorial Overview (5 cols) */}
           <div className="lg:col-span-5 space-y-5">
-            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
-              Chapter 01 • Nutrition Fundamentals
+            <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
+              01 • Nutrition Fundamentals
             </span>
-            <h2 className="font-heading text-3xl sm:text-5xl font-black uppercase tracking-tight text-[#F5F4F2] leading-[0.98]">
-              Food Comes <span className="text-[#E11D2E]">First.</span>
+            <h2 className="font-heading text-3xl sm:text-5xl font-black tracking-tight text-[#F5F4F2] leading-[1.02]">
+              Food comes <span className="text-[#E11D2E]">first.</span>
             </h2>
             <p className="text-sm sm:text-base text-[#B5B5B5] font-body leading-relaxed">
-              Nutrition is how your body gets energy (measured in calories) and building blocks from daily meals. Everyone’s needs differ by age, body size, activity, and health.
+              Nutrition is how your body gets energy (calories) and building blocks from daily meals. Needs vary by age, body size, activity, and health.
             </p>
 
-            {/* Key Takeaway Callout */}
-            <div className="pl-4 border-l-2 border-[#E11D2E] py-1 space-y-1">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#F5F4F2] font-bold block">
-                Key Takeaway
-              </span>
-              <p className="text-xs sm:text-sm text-[#9CA3AF] font-body leading-relaxed">
-                Supplements can fill a specific gap on a busy day, but they cannot replace fibre, micronutrients, or balanced home meals.
+            <div className="pl-4 border-l-2 border-[#E11D2E] py-1">
+              <p className="text-xs sm:text-sm text-[#D0D0D0] font-body leading-relaxed">
+                <strong className="text-[#F5F4F2]">Key takeaway:</strong> Supplements can fill a specific gap on a busy day, but they cannot replace fibre or balanced meals.
               </p>
             </div>
 
-            {/* Level 3 Expandable: Food vs Supplements */}
-            <div className="pt-2">
+            <div className="pt-1">
               <button
                 type="button"
                 aria-expanded={showFoodVsSupp}
+                aria-controls="food-vs-supp-panel"
                 onClick={() => setShowFoodVsSupp((prev) => !prev)}
-                className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] text-xs font-mono uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
               >
-                <span>{showFoodVsSupp ? 'Hide' : 'Compare:'} Whole Food vs. Supplements</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFoodVsSupp ? 'rotate-180 text-[#E11D2E]' : ''}`} />
+                <span>{showFoodVsSupp ? 'Hide comparison' : 'Whole food vs. supplements'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform motion-reduce:transition-none ${showFoodVsSupp ? 'rotate-180 text-[#E11D2E]' : ''}`}
+                  aria-hidden="true"
+                />
               </button>
 
               {showFoodVsSupp && (
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-body bg-[#0E0E0E] border border-[#242424] p-4">
+                <div
+                  id="food-vs-supp-panel"
+                  className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#222222] text-xs font-body"
+                >
                   <div>
-                    <span className="font-heading uppercase text-sm text-[#F5F4F2] font-bold block mb-1">Whole Food</span>
+                    <span className="font-heading text-sm text-[#F5F4F2] font-bold block mb-1">Whole Food</span>
                     <p className="text-[#9CA3AF] leading-relaxed">
-                      Delivers protein, carbs, fats, fibre, vitamins, and natural fullness together.
+                      Provides protein, carbs, fats, fibre, vitamins, and natural fullness together.
                     </p>
                   </div>
                   <div>
-                    <span className="font-heading uppercase text-sm text-[#E11D2E] font-bold block mb-1">Supplements</span>
+                    <span className="font-heading text-sm text-[#E11D2E] font-bold block mb-1">Supplements</span>
                     <p className="text-[#9CA3AF] leading-relaxed">
                       Concentrated single nutrients for convenience—optional, never mandatory.
                     </p>
@@ -94,14 +96,9 @@ export default function NutritionFundamentalsSection() {
             </div>
           </div>
 
-          {/* Right: 3 Interconnected Macro Nodes (7 cols) */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[#7C7C7C]">
-              Select a macronutrient to inspect
-            </div>
-
-            {/* 3 Connected Pill Nodes */}
-            <div className="relative grid grid-cols-3 gap-2.5 sm:gap-4">
+          {/* Right: Open Tabbed Macro Explorer (7 cols) */}
+          <div className="lg:col-span-7 space-y-6">
+            <div role="tablist" aria-label="Macronutrients" className="grid grid-cols-3 border-b border-[#242424]">
               {MACROS.map((macro) => {
                 const Icon = macro.icon;
                 const isActive = macro.id === activeMacro;
@@ -109,53 +106,48 @@ export default function NutritionFundamentalsSection() {
                   <button
                     key={macro.id}
                     type="button"
+                    role="tab"
+                    id={`macro-tab-${macro.id}`}
+                    aria-selected={isActive}
+                    aria-controls={`macro-panel-${macro.id}`}
                     onClick={() => setActiveMacro(macro.id)}
-                    aria-pressed={isActive}
-                    className={`p-3.5 sm:p-5 text-left border transition-all duration-200 cursor-pointer ${
-                      isActive
-                        ? 'bg-[#191919] border-[#E11D2E] shadow-lg shadow-[#E11D2E]/10'
-                        : 'bg-[#0E0E0E] border-[#242424] hover:border-[#3A3A3A]'
+                    className={`pb-3.5 pt-2 px-2 sm:px-4 text-left border-b-2 transition-colors motion-reduce:transition-none min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                      isActive ? 'border-[#E11D2E] text-[#F5F4F2]' : 'border-transparent text-[#8C8C8C] hover:text-[#CCCCCC]'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: macro.accent }} />
-                      <span
-                        className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#E11D2E]' : 'bg-[#2C2C2C]'}`}
-                      />
+                    <div className="flex items-center gap-2">
+                      <Icon className="w-4 h-4 shrink-0" style={{ color: macro.accent }} aria-hidden="true" />
+                      <span className="font-heading text-base sm:text-xl font-bold truncate">
+                        {macro.name}
+                      </span>
                     </div>
-                    <span className="font-heading text-base sm:text-xl uppercase font-bold text-[#F5F4F2] block">
-                      {macro.name}
-                    </span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Active Macro Editorial Detail Panel */}
-            <div className="bg-[#0B0B0B] border border-[#232323] p-6 sm:p-7 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1D1D1D]">
-                <h3 className="font-heading text-2xl uppercase font-bold text-[#F5F4F2]">
-                  {selected.name}
-                </h3>
-                <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 bg-[#161616] text-[#9CA3AF]">
-                  Macronutrient
-                </span>
-              </div>
-              <p className="text-sm sm:text-base text-[#D4D4D4] font-body leading-relaxed">
+            <div
+              role="tabpanel"
+              id={`macro-panel-${selected.id}`}
+              aria-labelledby={`macro-tab-${selected.id}`}
+              className="space-y-5"
+            >
+              <p className="text-base sm:text-lg text-[#E5E5E5] font-body leading-relaxed">
                 {selected.role}
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs font-body">
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#1F1F1F] text-xs sm:text-sm font-body">
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] font-bold block mb-1">
-                    Common Food Sources
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#E11D2E] font-bold block mb-1.5">
+                    Everyday Food Sources
                   </span>
-                  <p className="text-[#9CA3AF] leading-relaxed">{selected.foods}</p>
+                  <p className="text-[#B0B0B0] leading-relaxed">{selected.foods}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C8C8C] font-bold block mb-1">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] font-bold block mb-1.5">
                     Practical Context
                   </span>
-                  <p className="text-[#9CA3AF] leading-relaxed">{selected.note}</p>
+                  <p className="text-[#B0B0B0] leading-relaxed">{selected.note}</p>
                 </div>
               </div>
             </div>

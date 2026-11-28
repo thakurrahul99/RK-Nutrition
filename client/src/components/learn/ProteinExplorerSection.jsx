@@ -5,74 +5,80 @@ const PROTEIN_TYPES = [
   {
     id: 'whey-concentrate',
     name: 'Whey Concentrate',
-    tag: 'Dairy • 70–80% Protein',
-    whatItIs: 'Filtered liquid whey left over from cheese-making, retaining small amounts of milk sugar (lactose) and fat.',
-    howMade: 'Liquid whey is separated, micro-filtered, and spray-dried into powder.',
-    differs: 'Less processed than isolate, with slightly more carbs and fats per scoop.',
+    source: 'Dairy',
+    digestion: 'Faster digestion',
+    lactose: 'Contains lactose',
+    whatItIs: 'Filtered liquid whey left over from cheese-making, keeping small amounts of milk sugar and fat.',
+    howMade: 'Liquid whey is micro-filtered and spray-dried into powder.',
+    differs: 'Less processed than isolate, with slightly more carbohydrates and fats per serving.',
     advantages: 'Usually more affordable, mild creamy taste, mixes easily.',
-    limitations: 'Contains lactose; can cause bloating if you are sensitive to milk sugar.',
-    allergen: 'Contains milk / dairy.',
-    metrics: { density: 75, speed: 80, dairyFree: 0 }
+    limitations: 'Contains lactose; can cause discomfort if you are lactose sensitive.',
+    allergen: 'Contains milk / dairy.'
   },
   {
     id: 'whey-isolate',
     name: 'Whey Isolate',
-    tag: 'Dairy • 85–90%+ Protein',
-    whatItIs: 'Whey protein filtered further to remove almost all fat and lactose.',
-    howMade: 'Extra filtration steps separate out lactose and milk fats before drying.',
-    differs: 'Higher protein percentage by weight and very low lactose compared to concentrate.',
-    advantages: 'Fewer calories from carbs/fats; often easier on mild lactose sensitivity.',
-    limitations: 'Typically costs more; still unsuitable for milk allergies or vegan diets.',
-    allergen: 'Contains milk (very low lactose).',
-    metrics: { density: 92, speed: 90, dairyFree: 0 }
+    source: 'Dairy',
+    digestion: 'Faster digestion',
+    lactose: 'Very low lactose',
+    whatItIs: 'Whey protein filtered further to remove almost all milk fat and lactose.',
+    howMade: 'Additional filtration removes most lactose and fat before drying.',
+    differs: 'Higher protein share per gram and noticeably lower lactose than concentrate.',
+    advantages: 'Fewer calories from carbs/fats; often easier for mild lactose sensitivity.',
+    limitations: 'Typically costs more; unsuitable for milk allergies or vegan diets.',
+    allergen: 'Contains milk (very low lactose).'
   },
   {
     id: 'casein',
     name: 'Casein',
-    tag: 'Dairy • Slow Digesting',
-    whatItIs: 'The slower-digesting protein fraction that makes up ~80% of cow’s milk protein.',
-    howMade: 'Separated from whole milk via filtration or gentle coagulation.',
+    source: 'Dairy',
+    digestion: 'Gradual digestion',
+    lactose: 'Contains lactose',
+    whatItIs: 'The slower-digesting protein fraction that makes up most of cow’s milk protein.',
+    howMade: 'Separated from milk via filtration or gentle coagulation.',
     differs: 'Forms a thicker gel in the stomach, releasing amino acids more gradually than whey.',
-    advantages: 'Thicker, more filling texture; steady digestion over several hours.',
-    limitations: 'Contains lactose; heavier texture does not suit everyone.',
-    allergen: 'Contains milk / dairy.',
-    metrics: { density: 80, speed: 35, dairyFree: 0 }
+    advantages: 'Thicker shake texture; steadier digestion over several hours.',
+    limitations: 'Contains lactose; thicker consistency can feel heavy for some people.',
+    allergen: 'Contains milk / dairy.'
   },
   {
     id: 'soy',
     name: 'Soy Protein',
-    tag: 'Plant • Complete Amino Profile',
+    source: 'Plant',
+    digestion: 'Moderate digestion',
+    lactose: 'Dairy-free',
     whatItIs: 'Plant protein isolated from defatted soybeans.',
     howMade: 'Soybeans are dehulled, defatted, washed to remove sugars, and dried.',
-    differs: '100% dairy-free while still containing all nine essential amino acids.',
-    advantages: 'Vegan-friendly, lactose-free, widely studied plant option.',
-    limitations: 'Soy is a major allergen; chalkier texture than dairy whey.',
-    allergen: 'Contains soy.',
-    metrics: { density: 85, speed: 65, dairyFree: 100 }
+    differs: 'Dairy-free while still supplying all nine essential amino acids.',
+    advantages: 'Vegan-friendly, lactose-free, and widely studied.',
+    limitations: 'Soy is a common allergen; texture differs from dairy whey.',
+    allergen: 'Contains soy.'
   },
   {
     id: 'pea',
     name: 'Pea Protein',
-    tag: 'Plant • Dairy & Soy Free',
+    source: 'Plant',
+    digestion: 'Moderate digestion',
+    lactose: 'Dairy & soy free',
     whatItIs: 'Protein extracted from yellow split peas.',
-    howMade: 'Peas are ground into flour, separated in water, and concentrated.',
-    differs: 'Free from both dairy and soy, though slightly lower in methionine.',
-    advantages: 'Gentle on digestion for many people; avoids top allergens.',
-    limitations: 'Earthy flavour and slightly thicker, grainier mix.',
-    allergen: 'Naturally dairy-free & soy-free.',
-    metrics: { density: 80, speed: 60, dairyFree: 100 }
+    howMade: 'Peas are milled into flour, separated in water, and concentrated.',
+    differs: 'Free from both dairy and soy, though slightly lower in the amino acid methionine.',
+    advantages: 'Easy to digest for many people; avoids dairy and soy allergens.',
+    limitations: 'Earthy taste and slightly grainier texture on its own.',
+    allergen: 'Naturally dairy-free and soy-free.'
   },
   {
     id: 'plant-blend',
     name: 'Plant Blends',
-    tag: 'Plant • Multi-Source',
-    whatItIs: 'Combinations like pea + brown rice or hemp + pumpkin seed.',
-    howMade: 'Individual plant isolates are blended to balance amino acid ratios.',
-    differs: 'Pairs complementary plants so no single amino acid is too low.',
+    source: 'Plant',
+    digestion: 'Moderate digestion',
+    lactose: 'Dairy-free',
+    whatItIs: 'Combinations like pea + brown rice, or hemp + pumpkin seed.',
+    howMade: 'Complementary plant proteins are blended to balance amino acid ratios.',
+    differs: 'Pairs multiple plants so no single essential amino acid is too low.',
     advantages: 'More balanced amino profile than most single-plant powders.',
-    limitations: 'Carbs, gums, and sweeteners vary widely—check labels carefully.',
-    allergen: 'Check label for seeds, soy, or cross-contact.',
-    metrics: { density: 78, speed: 60, dairyFree: 100 }
+    limitations: 'Carbohydrates, gums, and sweeteners vary—check labels carefully.',
+    allergen: 'Check label for seeds, soy, or cross-contact.'
   }
 ];
 
@@ -83,42 +89,48 @@ export default function ProteinExplorerSection() {
   return (
     <section id="protein" className="scroll-mt-8 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Level 1 Header */}
         <div className="max-w-3xl space-y-3">
-          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
-            Chapter 02 • Protein Explained
+          <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
+            02 • Protein Explained
           </span>
-          <h2 className="font-heading text-3xl sm:text-5xl font-black uppercase tracking-tight text-[#F5F4F2]">
-            Compare Protein <span className="text-[#E11D2E]">Types.</span>
+          <h2 className="font-heading text-3xl sm:text-5xl font-black tracking-tight text-[#F5F4F2]">
+            Compare protein <span className="text-[#E11D2E]">types.</span>
           </h2>
           <p className="text-sm sm:text-base text-[#A8A8A8] font-body leading-relaxed">
-            Protein powders are processed food ingredients made from milk or plants. No single type is universally better—the right fit depends on digestion, allergies, diet, and budget.
+            Protein powders are processed food ingredients made from milk or plants. No single type is universally best—suitability depends on digestion, allergies, diet, and cost.
           </p>
         </div>
 
-        {/* Interactive Split Selector */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Selector List (4 cols) */}
-          <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left: Clean Hairline Selector List (4 cols) */}
+          <div role="tablist" aria-label="Protein supplement types" className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-1.5 lg:gap-0 lg:divide-y lg:divide-[#1B1B1B]">
             {PROTEIN_TYPES.map((item) => {
               const isSelected = item.id === selectedId;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  role="tab"
+                  id={`protein-tab-${item.id}`}
+                  aria-selected={isSelected}
+                  aria-controls={`protein-panel-${item.id}`}
                   onClick={() => setSelectedId(item.id)}
-                  aria-pressed={isSelected}
-                  className={`p-3.5 sm:p-4 text-left border-l-2 transition-all cursor-pointer ${
+                  className={`p-3 sm:py-3.5 sm:px-4 text-left transition-colors motion-reduce:transition-none min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                     isSelected
-                      ? 'bg-[#161616] border-l-[#E11D2E] border-y border-r border-[#262626]'
-                      : 'bg-[#101010] border-l-transparent border-y border-r border-[#1B1B1B] hover:bg-[#141414]'
+                      ? 'bg-[#151515] border-l-2 border-l-[#E11D2E] text-[#F5F4F2]'
+                      : 'bg-[#101010] lg:bg-transparent border-l-2 border-l-transparent text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-[#121212]'
                   }`}
                 >
-                  <span className="font-heading text-sm sm:text-lg uppercase font-bold text-[#F5F4F2] block">
-                    {item.name}
-                  </span>
-                  <span className="text-[10px] font-mono text-[#7C7C7C] block mt-0.5">
-                    {item.tag}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-heading text-sm sm:text-lg font-bold">
+                      {item.name}
+                    </span>
+                    <span className="text-[11px] font-mono text-[#E11D2E]" aria-hidden="true">
+                      {isSelected ? '→' : ''}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#7C7C7C] block">
+                    {item.source} • {item.lactose}
                   </span>
                 </button>
               );
@@ -126,59 +138,50 @@ export default function ProteinExplorerSection() {
           </div>
 
           {/* Right: Editorial Spec Sheet (8 cols) */}
-          <div className="lg:col-span-8 bg-[#121212] border border-[#222222] p-6 sm:p-8 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#202020]">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#E11D2E] font-bold block">
-                  {active.tag}
-                </span>
-                <h3 className="font-heading text-2xl sm:text-3xl uppercase font-black text-[#F5F4F2] mt-0.5">
-                  {active.name}
-                </h3>
-              </div>
+          <div
+            role="tabpanel"
+            id={`protein-panel-${active.id}`}
+            aria-labelledby={`protein-tab-${active.id}`}
+            className="lg:col-span-8 bg-[#121212] p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#222222]">
+              <h3 className="font-heading text-2xl sm:text-3xl font-black text-[#F5F4F2]">
+                {active.name}
+              </h3>
 
-              {/* Relative Visual Indicators */}
-              <div className="flex items-center gap-4 text-[10px] font-mono text-[#8C8C8C]">
-                <div>
-                  <span className="block mb-1">Protein %</span>
-                  <div className="w-20 h-1.5 bg-[#222222]">
-                    <div className="h-full bg-[#E11D2E] transition-all duration-300" style={{ width: `${active.metrics.density}%` }} />
-                  </div>
-                </div>
-                <div>
-                  <span className="block mb-1">Digestion Pace</span>
-                  <div className="w-20 h-1.5 bg-[#222222]">
-                    <div className="h-full bg-[#F5F4F2] transition-all duration-300" style={{ width: `${active.metrics.speed}%` }} />
-                  </div>
-                </div>
+              {/* Factual Categorical Badges (no arbitrary scores) */}
+              <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                <span className="px-2.5 py-1 bg-[#1A1A1A] text-[#E11D2E] font-bold">{active.source}</span>
+                <span className="px-2.5 py-1 bg-[#1A1A1A] text-[#CCCCCC]">{active.digestion}</span>
+                <span className="px-2.5 py-1 bg-[#1A1A1A] text-[#9CA3AF]">{active.lactose}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs sm:text-sm font-body">
               <div className="space-y-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C8C8C] block">What It Is</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] block">What it is</span>
                 <p className="text-[#D4D4D4] leading-relaxed">{active.whatItIs}</p>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C8C8C] block">How It Is Made</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] block">How it is made</span>
                 <p className="text-[#D4D4D4] leading-relaxed">{active.howMade}</p>
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C8C8C] block">How It Differs</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] block">How it differs</span>
                 <p className="text-[#B5B5B5] leading-relaxed">{active.differs}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#202020] text-xs font-body">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#202020] text-xs sm:text-sm font-body">
               <div className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <span className="font-bold text-[#F5F4F2] block mb-0.5">Advantages</span>
                   <p className="text-[#9CA3AF] leading-relaxed">{active.advantages}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <span className="font-bold text-[#F5F4F2] block mb-0.5">Limitations</span>
                   <p className="text-[#9CA3AF] leading-relaxed">{active.limitations}</p>
@@ -186,9 +189,9 @@ export default function ProteinExplorerSection() {
               </div>
             </div>
 
-            <div className="px-4 py-2.5 bg-[#0E0E0E] border border-[#1E1E1E] text-[11px] font-mono text-[#9CA3AF]">
-              <strong className="text-[#F5F4F2]">Allergen Note:</strong> {active.allergen}
-            </div>
+            <p className="text-xs font-mono text-[#9CA3AF] pt-2 border-t border-[#1D1D1D]">
+              <strong className="text-[#F5F4F2]">Allergen note:</strong> {active.allergen}
+            </p>
           </div>
         </div>
       </div>
