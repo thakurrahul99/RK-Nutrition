@@ -39,16 +39,16 @@ export default function ClosingCtaBand() {
               <div className="inline-flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
                 <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold">
-                  READY TO RESTOCK?
+                  BROWSE THE STORE
                 </span>
               </div>
 
               <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95]">
-                KEEP YOUR <span className="text-[#E11D2E]">DAILY STACK</span> SIMPLE.
+                FIND WHAT FITS <span className="text-[#E11D2E]">YOUR ROUTINE.</span>
               </h2>
 
               <p className="max-w-2xl text-sm sm:text-base text-[#9CA3AF] font-body leading-relaxed">
-                Pick the protein, creatine, or pre-workout that fits your routine—with clear labels and zero guesswork.
+                Explore our four supplement categories or read our independent nutrition guide before choosing.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
@@ -56,7 +56,7 @@ export default function ClosingCtaBand() {
                   to="/products"
                   className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-gradient-to-br from-[#E11D2E] to-[#B91422] hover:from-[#F02839] hover:to-[#C81927] text-[#F5F4F2] font-heading text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shadow-lg shadow-[#E11D2E]/25 btn-shimmer active:scale-[0.98] cursor-pointer"
                 >
-                  <span>Build Your Stack</span>
+                  <span>Browse All Products</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 

@@ -6,21 +6,21 @@ export default function BrandPillarsStrip() {
   const pillars = [
     {
       number: "01",
-      title: "CLEAN PROTEIN",
-      subtitle: "QUALITY DAIRY SOURCING",
-      description: "Whey isolate and concentrate sourced for clean daily protein intake."
+      title: "WHEY & GAINERS",
+      subtitle: "PROTEIN & CALORIE OPTIONS",
+      description: "Options for lean daily protein intake as well as higher-calorie weight gain plans."
     },
     {
       number: "02",
-      title: "HONEST LABELS",
-      subtitle: "STRAIGHTFORWARD SERVINGS",
-      description: "Every gram of protein and every ingredient is listed clearly on the pack."
+      title: "CREATINE & PRE-WORKOUT",
+      subtitle: "TRAINING SUPPORT",
+      description: "Single-ingredient creatine monohydrate and clearly dosed pre-workout blends."
     },
     {
       number: "03",
-      title: "NO PROPRIETARY BLENDS",
-      subtitle: "FULL INGREDIENT AMOUNTS",
-      description: "Exact serving sizes and ingredient quantities so you know what you take."
+      title: "DIRECT DISPATCH",
+      subtitle: "SHIPPED FROM DELHI",
+      description: "Packed and shipped from our Delhi hub with clear batch numbers and expiry dates."
     }
   ];
 

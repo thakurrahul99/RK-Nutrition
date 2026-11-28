@@ -622,7 +622,7 @@ export default function AdminCategoriesPage() {
                   type="text"
                   value={formData.name}
                   onChange={handleNameChange}
-                  placeholder="e.g. Creatine & Cellular Hydration"
+                  placeholder="e.g. Creatine & Gym Output"
                   className={`w-full bg-[#181818] border ${formErrors.name ? 'border-[#E11D2E]' : 'border-[#2E2E2E]'} focus:border-[#E11D2E] text-sm text-[#F5F4F2] px-3 py-2.5 focus:outline-none`}
                 />
                 {formErrors.name && (
@@ -667,7 +667,7 @@ export default function AdminCategoriesPage() {
                   type="text"
                   value={formData.tagline}
                   onChange={(e) => setFormData((prev) => ({ ...prev, tagline: e.target.value }))}
-                  placeholder="e.g. Intracellular Hydration & Explosive Power"
+                  placeholder="e.g. Daily Strength & Lifting Output"
                   className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] text-xs text-[#F5F4F2] px-3 py-2 focus:outline-none"
                 />
               </div>

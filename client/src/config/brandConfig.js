@@ -58,11 +58,11 @@ export const brandConfig = {
     ],
   },
   hero: {
-    badge: "RK NUTRITION / DAILY ESSENTIALS",
-    headingLine1: "TRAIN HARD.",
-    headingLine2: "RECOVER",
-    headingLine3: "CLEAN.",
-    subtext: "Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.",
+    badge: "RK NUTRITION • INDIA",
+    headingLine1: "EVERYDAY",
+    headingLine2: "TRAINING",
+    headingLine3: "NUTRITION.",
+    subtext: "Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.",
     primaryCta: {
       text: "SHOP SUPPLEMENTS",
       href: "/products",
@@ -74,12 +74,12 @@ export const brandConfig = {
     supportingLabel: "BUILT FOR YOUR ROUTINE."
   },
   intro: {
-    label: "HOW WE DO IT",
-    headingLine1: "HONEST SPORTS NUTRITION.",
-    headingLine2: "NO SHORTCUTS.",
-    bodyP1: "At RK Nutrition, we keep things simple. Whether your goal is muscle recovery, hitting your daily protein target, or staying consistent in the gym, our supplements focus on quality ingredients without unnecessary extras.",
-    bodyP2: "Every tub comes with clear ingredient amounts, clean whey protein, and straightforward serving sizes without hidden proprietary blends. Real nutrition that fits alongside your everyday meals.",
-    taglineEmphasis: "CLEAN INGREDIENTS • CLEAR LABELS • NO HYPE",
+    label: "ABOUT THE BRAND",
+    headingLine1: "WHO WE ARE.",
+    headingLine2: "RK NUTRITION.",
+    bodyP1: "RK Nutrition is an Indian sports nutrition store focused on four core categories: whey protein, mass gainers, creatine, and pre-workouts.",
+    bodyP2: "We keep our labels straightforward so you know what goes into every scoop without sorting through confusing blends.",
+    taglineEmphasis: "READABLE LABELS • SEALED PACKS • DIRECT SUPPORT",
   },
   categories: [
     {

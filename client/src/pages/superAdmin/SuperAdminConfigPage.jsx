@@ -38,11 +38,11 @@ export default function SuperAdminConfigPage() {
 
   // 2. Global SEO & OpenGraph State
   const [seoForm, setSeoForm] = useState({
-    siteTitle: 'RK Nutrition — Official Performance Nutrition Platform',
-    metaDescription: 'Engineered for dedicated athletes. High-yield Whey Protein Isolate, Mass Gainer, and Pre-Workout formulations with verified label transparency.',
+    siteTitle: 'RK Nutrition — Sports Supplements in India',
+    metaDescription: 'Shop whey protein, whey protein isolate, mass gainer, creatine, and pre-workout supplements in India at RK Nutrition, plus our independent nutrition guide.',
     canonicalUrl: 'https://rknutrition.com',
-    ogTitle: 'RK Nutrition — Premium Sports Nutrition & Supplements',
-    ogDescription: 'Micro-filtered Whey Protein Isolate, Mass Gainers, Creatine, and Pre-Workout formulations with transparent labels and zero amino spiking.',
+    ogTitle: 'RK Nutrition — Sports Nutrition & Supplement Guide',
+    ogDescription: 'Whey protein, mass gainers, creatine, and pre-workouts in India with clear ingredient labels and an independent supplement guide.',
     ogImage: 'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?auto=format&fit=crop&w=1200&q=80'
   });
 
@@ -500,7 +500,7 @@ export default function SuperAdminConfigPage() {
                   value={seoForm.ogTitle}
                   onChange={(e) => setSeoForm({ ...seoForm, ogTitle: e.target.value })}
                   className="w-full bg-[#0F172A] border border-[#1E293B] focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F1F5F9] focus:outline-none"
-                  placeholder="RK Nutrition — Fuel Your Potential"
+                  placeholder="RK Nutrition — Sports Supplements in India"
                 />
               </div>
 

@@ -3,11 +3,11 @@ import mongoose from 'mongoose';
 const contentSchema = new mongoose.Schema({
   homepage: {
     hero: {
-      badge: { type: String, default: 'RK NUTRITION / DAILY ESSENTIALS' },
-      headingLine1: { type: String, default: 'TRAIN HARD.' },
-      headingLine2: { type: String, default: 'RECOVER' },
-      headingLine3: { type: String, default: 'CLEAN.' },
-      subtext: { type: String, default: 'Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.' },
+      badge: { type: String, default: 'RK NUTRITION • INDIA' },
+      headingLine1: { type: String, default: 'EVERYDAY' },
+      headingLine2: { type: String, default: 'TRAINING' },
+      headingLine3: { type: String, default: 'NUTRITION.' },
+      subtext: { type: String, default: 'Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.' },
       primaryCtaText: { type: String, default: 'SHOP SUPPLEMENTS' },
       primaryCtaHref: { type: String, default: '/products' },
       secondaryCtaText: { type: String, default: 'EXPLORE THE RANGE' },

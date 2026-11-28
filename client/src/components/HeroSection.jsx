@@ -7,11 +7,11 @@ export default function HeroSection() {
   const { content } = useContent();
   const rawHero = content?.homepage?.hero || content?.hero || {};
 
-  const eyebrow = rawHero.badge || 'RK NUTRITION / DAILY ESSENTIALS';
-  const headingLine1 = rawHero.headingLine1 || rawHero.headlineWhite || 'TRAIN HARD.';
-  const headingLine2 = rawHero.headingLine2 || rawHero.headlineRed || 'RECOVER';
-  const headingLine3 = rawHero.headingLine3 || 'CLEAN.';
-  const subtext = rawHero.subtext || 'Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.';
+  const eyebrow = rawHero.badge || 'RK NUTRITION • INDIA';
+  const headingLine1 = rawHero.headingLine1 || rawHero.headlineWhite || 'EVERYDAY';
+  const headingLine2 = rawHero.headingLine2 || rawHero.headlineRed || 'TRAINING';
+  const headingLine3 = rawHero.headingLine3 || 'NUTRITION.';
+  const subtext = rawHero.subtext || 'Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.';
   const primaryCtaText = rawHero.primaryCtaText || rawHero.primaryCta?.text || 'SHOP SUPPLEMENTS';
   const primaryCtaHref = rawHero.primaryCtaLink || rawHero.primaryCtaHref || rawHero.primaryCta?.href || '/products';
   const secondaryCtaText = rawHero.secondaryCtaText || rawHero.secondaryCta?.text || 'EXPLORE THE RANGE';
@@ -114,13 +114,13 @@ export default function HeroSection() {
                   {supportingLabel}
                 </span>
                 <span className="text-[10px] min-[360px]:text-[11px] font-mono text-[#9CA3AF] sm:text-[#8C8C8C] tracking-wide sm:tracking-wider uppercase mt-1 sm:mt-0.5 block">
-                  CLEAR LABELS • REAL INGREDIENTS • NO HYPE
+                  FULL INGREDIENT LISTS • SEALED PACKS • PAN-INDIA DELIVERY
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[10px] min-[360px]:text-[11px] sm:text-[10px] font-mono text-[#9CA3AF] sm:text-[#666666] uppercase tracking-wide sm:tracking-widest">
                 <span>EST. 2026</span>
                 <span>•</span>
-                <span className="text-[#E11D2E] font-bold">100% GENUINE SUPPLEMENTS</span>
+                <span className="text-[#E11D2E] font-bold">BATCH CODED & SEALED</span>
               </div>
             </div>
 

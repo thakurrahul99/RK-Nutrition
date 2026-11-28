@@ -371,17 +371,17 @@ export const getInitialSeed = () => {
     content: {
       homepage: {
         hero: {
-          badge: 'RK NUTRITION / DAILY ESSENTIALS',
-          headingLine1: 'TRAIN HARD.',
-          headingLine2: 'RECOVER',
-          headingLine3: 'CLEAN.',
-          subtext: 'Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.',
+          badge: 'RK NUTRITION • INDIA',
+          headingLine1: 'EVERYDAY',
+          headingLine2: 'TRAINING',
+          headingLine3: 'NUTRITION.',
+          subtext: 'Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.',
           primaryCtaText: 'SHOP SUPPLEMENTS',
           primaryCtaHref: '/products',
           secondaryCtaText: 'EXPLORE THE RANGE',
           secondaryCtaHref: '/categories',
-          headlineWhite: 'TRAIN HARD.',
-          headlineRed: 'RECOVER',
+          headlineWhite: 'EVERYDAY',
+          headlineRed: 'TRAINING',
           primaryCtaLink: '/products',
           secondaryCtaLink: '/categories',
           supportingLabel: 'BUILT FOR YOUR ROUTINE.'
@@ -407,12 +407,12 @@ export const getInitialSeed = () => {
       },
       pages: {
         about: {
-          heroBadge: 'OUR STORY & QUALITY STANDARDS',
-          heroTitle: 'HONEST SPORTS NUTRITION. CLEAR LABELS.',
-          heroSubtitle: 'RK Nutrition was started to offer straightforward supplements without confusing blends or exaggerated claims.',
-          missionHeading: 'Simple, Honest Nutrition for Everyday Training',
-          missionP1: 'Real fitness starts with consistent training, good sleep, and everyday home food.',
-          missionP2: 'At RK Nutrition, our goal is simple: make reliable supplements with clear ingredient amounts, clean whey protein, and straightforward serving sizes that support your daily routine.'
+          heroBadge: 'ABOUT RK NUTRITION',
+          heroTitle: 'STRAIGHTFORWARD SPORTS NUTRITION.',
+          heroSubtitle: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
+          missionHeading: 'Simple Nutrition Without the Guesswork',
+          missionP1: 'Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',
+          missionP2: 'Our focus is keeping the catalogue focused on four everyday categories—whey protein, mass gainers, creatine, and pre-workouts—with readable nutrition panels and direct support from our Delhi office.'
         },
         contact: {
           email: 'Kuldeeprajput5262@gmail.com',
@@ -489,7 +489,7 @@ export const getInitialSeed = () => {
       branding: {
         name: 'RK NUTRITION',
         shortName: 'RK',
-        tagline: 'HONEST SPORTS NUTRITION • CLEAR LABELS • NO HYPE',
+        tagline: 'READABLE LABELS • SEALED PACKS • DIRECT SUPPORT',
         colors: {
           black: '#111111',
           darkGrey: '#1A1A1A',
@@ -787,6 +787,48 @@ const seedMongooseIfEmpty = async () => {
     if (contentCount === 0) {
       await Content.create(seed.content);
       console.log('[RK Nutrition DB] Seeded Website Content to MongoDB.');
+    } else {
+      // Safe, idempotent migration: update only known legacy/AI default copy fields, preserving custom Admin edits
+      const existingContent = await Content.findOne();
+      if (existingContent) {
+        const LEGACY_HERO_VALS = new Set([
+          'RK NUTRITION / PERFORMANCE SERIES',
+          'RK NUTRITION / DAILY ESSENTIALS',
+          'FUEL YOUR',
+          'POTENTIAL.',
+          'NOT THE NOISE.',
+          'TRAIN HARD.',
+          'RECOVER',
+          'CLEAN.',
+          'Straightforward sports nutrition. Transparent ingredients. No unnecessary hype. Find the essentials to support your training and everyday routine.',
+          'Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.'
+        ]);
+        const LEGACY_ABOUT_VALS = new Set([
+          'OUR HERITAGE & FORMULATION STANDARDS',
+          'OUR STORY & QUALITY STANDARDS',
+          'PURE SPORTS NUTRITION. BACKED BY SCIENCE.',
+          'HONEST SPORTS NUTRITION. CLEAR LABELS.',
+          'FOR ATHLETES WHO DEMAND EXCELLENCE.',
+          'Crafted without compromises for peak physiological adaptation.'
+        ]);
+        const updates = {};
+        const h = existingContent.homepage?.hero || {};
+        for (const key of ['badge', 'headingLine1', 'headingLine2', 'headingLine3', 'headlineWhite', 'headlineRed', 'subtext']) {
+          if (!h[key] || LEGACY_HERO_VALS.has(h[key])) {
+            updates[`homepage.hero.${key}`] = seed.content.homepage.hero[key];
+          }
+        }
+        const a = existingContent.pages?.about || {};
+        for (const key of ['heroBadge', 'heroTitle', 'heroSubtitle', 'missionHeading', 'missionP1', 'missionP2']) {
+          if (!a[key] || LEGACY_ABOUT_VALS.has(a[key])) {
+            updates[`pages.about.${key}`] = seed.content.pages.about[key];
+          }
+        }
+        if (Object.keys(updates).length > 0) {
+          await Content.updateOne({ _id: existingContent._id }, { $set: updates });
+          console.log(`[RK Nutrition DB] Safely migrated ${Object.keys(updates).length} legacy copy fields in MongoDB Content.`);
+        }
+      }
     }
   } catch (err) {
     console.error('[RK Nutrition DB] Seeding error:', err.message);

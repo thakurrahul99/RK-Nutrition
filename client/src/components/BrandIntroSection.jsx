@@ -42,16 +42,16 @@ export default function BrandIntroSection() {
             </div>
 
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold leading-[1.02] tracking-tight">
-              <span>{intro.headingLine1 || 'HONEST SPORTS NUTRITION.'}</span>{' '}
-              <span className="text-[#E11D2E]">{intro.headingLine2 || 'NO SHORTCUTS.'}</span>
+              <span>{intro.headingLine1 || 'WHO WE ARE.'}</span>{' '}
+              <span className="text-[#E11D2E]">{intro.headingLine2 || 'RK NUTRITION.'}</span>
             </h2>
 
             <div className="space-y-3 text-sm sm:text-base text-[#9CA3AF] leading-relaxed font-body">
               <p>
-                We started RK Nutrition with a simple idea: people who train deserve straightforward supplements with clear ingredient labels.
+                RK Nutrition is an Indian sports nutrition store focused on four core categories: whey protein, mass gainers, creatine, and pre-workouts.
               </p>
               <p>
-                Clean protein, well-known daily staples, and zero unnecessary filler blends.
+                We keep our labels straightforward so you know what goes into every scoop without sorting through confusing blends.
               </p>
             </div>
 
@@ -60,30 +60,30 @@ export default function BrandIntroSection() {
               <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <FlaskConical className="w-4 h-4" />
-                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Clean Sourcing</span>
+                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Full Labels</span>
                 </div>
                 <p className="text-xs text-[#8C8C8C] leading-normal font-body">
-                  Quality whey protein and straightforward daily supplements.
+                  Exact serving weights and ingredient amounts printed on every tub.
                 </p>
               </div>
 
               <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <ShieldCheck className="w-4 h-4" />
-                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Easy Digestion</span>
+                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Easy Mixing</span>
                 </div>
                 <p className="text-xs text-[#8C8C8C] leading-normal font-body">
-                  Low-lactose formulas that mix smoothly without heaviness.
+                  Made to dissolve smoothly in cold water or milk.
                 </p>
               </div>
 
               <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Clear Dosing</span>
+                  <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Direct Support</span>
                 </div>
                 <p className="text-xs text-[#8C8C8C] leading-normal font-body">
-                  Simple serving sizes you can actually understand.
+                  Reach our Delhi team directly by phone, email, or WhatsApp.
                 </p>
               </div>
             </div>

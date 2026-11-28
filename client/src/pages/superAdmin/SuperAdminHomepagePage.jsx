@@ -11,14 +11,14 @@ import {
 } from 'lucide-react';
 
 const SECTION_LABELS = {
-  hero: 'Hero Headline & Supplement Atmosphere',
-  pillars: 'Quality Pillars Strip (Pure Protein / Zero Spiking / Transparency)',
-  featured: 'Featured Formulations Showcase',
+  hero: 'Hero Headline & Store Banner',
+  pillars: 'Category Highlights Strip (Whey & Gainers / Creatine / Dispatch)',
+  featured: 'Featured Products Showcase',
   categories: 'Category Navigation Grid',
-  education: 'Supplement Science & Product Education Module',
-  intro: 'Brand Philosophy & Nutrition Manifesto',
-  feature: 'Purity & Transparency Spotlight',
-  values: 'Formulation Standards & Quality Pillars'
+  education: 'Nutrition Guide Teaser',
+  intro: 'Brand Overview & Key Points',
+  feature: 'Labelling & Packaging Spotlight',
+  values: 'Operating Standards'
 };
 
 export default function SuperAdminHomepagePage() {
@@ -30,10 +30,10 @@ export default function SuperAdminHomepagePage() {
 
   // Forms
   const [heroForm, setHeroForm] = useState({
-    badge: 'RK NUTRITION / PERFORMANCE SERIES',
-    headlineWhite: 'FUEL YOUR',
-    headlineRed: 'POTENTIAL.',
-    subtext: 'Straightforward sports nutrition. Transparent ingredients. No unnecessary hype. Find the essentials to support your training and everyday routine.',
+    badge: 'RK NUTRITION • INDIA',
+    headlineWhite: 'EVERYDAY',
+    headlineRed: 'TRAINING',
+    subtext: 'Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.',
     primaryCtaText: 'SHOP SUPPLEMENTS',
     primaryCtaLink: '/products',
     secondaryCtaText: 'EXPLORE THE RANGE',
@@ -63,7 +63,7 @@ export default function SuperAdminHomepagePage() {
   });
 
   const [bannerForm, setBannerForm] = useState({
-    text: 'FOUNDATIONAL LAUNCH LINEUP — VERIFIED ATHLETIC FORMULATIONS NOW ACTIVE',
+    text: '10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10 • FREE SHIPPING OVER ₹999',
     link: '/products',
     linkText: 'SHOP NOW',
     isActive: true,

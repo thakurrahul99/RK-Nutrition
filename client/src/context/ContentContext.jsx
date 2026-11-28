@@ -80,12 +80,12 @@ const DEFAULT_CONTENT = {
   },
   pages: {
     about: {
-      heroBadge: 'OUR STORY & QUALITY STANDARDS',
-      heroTitle: 'HONEST SPORTS NUTRITION. CLEAR LABELS.',
-      heroSubtitle: 'RK Nutrition was started to offer straightforward supplements without confusing blends or exaggerated claims.',
-      missionHeading: 'Simple, Honest Nutrition for Everyday Training',
-      missionP1: 'Real fitness starts with consistent training, good sleep, and everyday home food.',
-      missionP2: 'At RK Nutrition, our goal is simple: make reliable supplements with clear ingredient amounts, clean whey protein, and straightforward serving sizes that support your daily routine.'
+      heroBadge: 'ABOUT RK NUTRITION',
+      heroTitle: 'STRAIGHTFORWARD SPORTS NUTRITION.',
+      heroSubtitle: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
+      missionHeading: 'Simple Nutrition Without the Guesswork',
+      missionP1: 'Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',
+      missionP2: 'Our focus is keeping the catalogue focused on four everyday categories—whey protein, mass gainers, creatine, and pre-workouts—with readable nutrition panels and direct support from our Delhi office.'
     },
     contact: {
       email: 'Kuldeeprajput5262@gmail.com',
@@ -157,11 +157,11 @@ const DEFAULT_CONTENT = {
   },
   advanced: {
     seo: {
-      siteTitle: 'RK Nutrition — Sports Nutrition & Daily Supplements',
-      metaDescription: 'Shop honest sports nutrition in India: Whey Protein Isolate, Mass Gainer, Creatine Monohydrate, and Pre-Workout with clear ingredient labels.',
+      siteTitle: 'RK Nutrition — Sports Supplements in India',
+      metaDescription: 'Shop whey protein, whey protein isolate, mass gainer, creatine, and pre-workout supplements in India at RK Nutrition, plus our independent nutrition guide.',
       canonicalUrl: 'https://rknutrition.com',
-      ogTitle: 'RK Nutrition — Honest Supplements. Clear Labels.',
-      ogDescription: 'Straightforward sports nutrition with clean whey protein, clear serving amounts, and no proprietary blends.',
+      ogTitle: 'RK Nutrition — Sports Nutrition & Supplement Guide',
+      ogDescription: 'Whey protein, mass gainers, creatine, and pre-workouts in India with clear ingredient labels and an independent supplement guide.',
       ogImage: 'https://rknutrition.com/rk-nutrition-og.jpg'
     },
     analytics: {

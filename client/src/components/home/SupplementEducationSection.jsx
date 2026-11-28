@@ -4,28 +4,28 @@ import { useScrollReveal } from '../../hooks/useScrollReveal';
 
 const TEASER_TILES = [
   {
-    title: 'Whey Isolate',
-    benefit: 'Fast-digesting protein to help you hit your daily protein target.',
+    title: 'Nutrition Basics',
+    benefit: 'How protein, carbs, and fats work together before any supplement.',
     icon: Dumbbell,
-    badge: 'Recovery'
+    badge: 'Food First'
   },
   {
-    title: 'Mass Gainer',
-    benefit: 'Extra calories and protein for lifters trying to put on size.',
+    title: 'Protein Types',
+    benefit: 'Comparing whey concentrate, isolate, casein, and plant proteins.',
     icon: Sparkles,
-    badge: 'Weight Gain'
+    badge: 'Macros'
   },
   {
-    title: 'Creatine',
-    benefit: 'Fine-ground creatine monohydrate for daily strength and gym output.',
+    title: 'Creatine & Energy',
+    benefit: 'What creatine is, how it works in muscle, and what studies look at.',
     icon: Zap,
-    badge: 'Strength'
+    badge: 'Research'
   },
   {
-    title: 'Pre-Workout',
-    benefit: 'Clear caffeine and amino doses for focus before heavy training.',
+    title: 'Reading Labels',
+    benefit: 'How to check serving sizes, added sugar, and blend disclosures.',
     icon: Flame,
-    badge: 'Energy'
+    badge: 'Guide'
   }
 ];
 
@@ -47,14 +47,14 @@ export default function SupplementEducationSection() {
             <div className="inline-flex items-center gap-2 mb-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
               <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#9CA3AF] font-bold">
-                SUPPLEMENT BASICS
+                THE NUTRITION GUIDE
               </span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold tracking-tight">
-              UNDERSTAND YOUR <span className="text-[#E11D2E]">SUPPLEMENTS.</span>
+              UNDERSTAND <span className="text-[#E11D2E]">WHAT YOU TAKE.</span>
             </h2>
             <p className="mt-2 text-sm sm:text-base text-[#8C8C8C] font-body leading-relaxed">
-              Simple guides on what each supplement does and how it fits alongside real food.
+              Independent guides on protein, weight gain, creatine, pre-workouts, and how to read any supplement label.
             </p>
           </div>
 

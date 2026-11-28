@@ -64,14 +64,14 @@ export default function BrandValuesSection() {
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16 md:mb-20">
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-[0.25em] text-[#E11D2E] font-bold mb-3">
             <span className="w-6 h-[2px] bg-[#E11D2E]" />
-            HOW WE WORK
+            WHAT MATTERS
             <span className="w-6 h-[2px] bg-[#E11D2E]" />
           </div>
           <h2 className="font-heading text-4xl sm:text-5xl md:text-6xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.98]">
-            OUR CORE <span className="text-[#E11D2E]">STANDARDS.</span>
+            HOW WE <span className="text-[#E11D2E]">OPERATE.</span>
           </h2>
           <p className="mt-4 text-sm sm:text-base text-[#8C8C8C] leading-relaxed">
-            The basic rules we follow when sourcing ingredients, checking quality, and packing every tub.
+            Three practical commitments behind our packaging, labelling, and customer support.
           </p>
 
           {/* Mobile Carousel Navigation Arrows (visible only on mobile md:hidden) */}

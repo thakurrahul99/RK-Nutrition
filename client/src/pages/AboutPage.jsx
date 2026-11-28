@@ -10,11 +10,11 @@ export default function AboutPage() {
   const about = content?.pages?.about || {};
   const revealContainerRef = useScrollReveal();
 
-  const heroHeadline = about.headline || 'HONEST SPORTS NUTRITION. CLEAR LABELS.';
-  const heroSubheadline = about.subheadline || 'RK Nutrition was started to offer straightforward supplements without confusing blends or exaggerated claims.';
-  const storyText = about.story || 'At RK Nutrition, we believe real fitness starts with regular training, good sleep, and everyday home food. Supplements are just there to make hitting your daily nutrition goals easier.';
-  const missionText = about.mission || 'We started with a simple observation: too many supplement labels are hard to read, full of hype, and padded with unnecessary extras. We wanted to make everyday supplements with clear ingredient amounts and honest pricing.';
-  const visionText = about.vision || `"${tagline}" — That is the basic standard we follow for our ingredients, our packaging, and how we support every customer.`;
+  const heroHeadline = about.headline || 'STRAIGHTFORWARD SPORTS NUTRITION.';
+  const heroSubheadline = about.subheadline || 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.';
+  const storyText = about.story || 'We believe most people do not need complicated stacks or exaggerated claims. Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.';
+  const missionText = about.mission || 'Our focus is keeping the catalogue focused on four everyday categories—whey protein, mass gainers, creatine, and pre-workouts—with readable nutrition panels and direct support from our Delhi office.';
+  const visionText = about.vision || `"${tagline}" — Our goal is to make choosing a supplement simple, understandable, and free of fine-print guesswork.`;
 
   const mindsetCards = [
     {
@@ -83,7 +83,7 @@ export default function AboutPage() {
             </div>
 
             <h2 className="font-heading text-3xl sm:text-5xl text-[#F5F4F2] uppercase font-black leading-tight">
-              BUILT ON <span className="text-[#E11D2E]">INTEGRITY.</span>
+              OUR <span className="text-[#E11D2E]">APPROACH.</span>
             </h2>
 
             <p className="text-base sm:text-lg text-[#F5F4F2] leading-relaxed font-body font-medium">
@@ -96,7 +96,7 @@ export default function AboutPage() {
 
             <div className="p-6 bg-[#141414] border-l-2 border-[#E11D2E] space-y-2 mt-6">
               <span className="font-heading text-lg text-[#F5F4F2] uppercase tracking-wide block">
-                The RK Creed
+                Our Approach
               </span>
               <p className="text-xs sm:text-sm text-[#8C8C8C] leading-relaxed font-body">
                 {visionText}
@@ -158,7 +158,7 @@ export default function AboutPage() {
                     RK NUTRITION
                   </span>
                   <span className="text-[11px] font-mono tracking-widest text-[#E11D2E] uppercase font-bold mt-0.5 block">
-                    CLEAN SUPPLEMENTS • NO SHORTCUTS
+                    SPORTS NUTRITION • INDIA
                   </span>
                 </div>
               </div>
@@ -234,27 +234,27 @@ export default function AboutPage() {
             {/* Visual Frame 1: High-Contrast Monochromatic Editorial */}
             <div className="lg:col-span-7 bg-[#141414] border border-[#262626] p-8 sm:p-12 relative overflow-hidden card-hover-lift">
               <div className="text-xs font-mono text-[#E11D2E] uppercase tracking-widest mb-3">
-                HONEST NUTRITION • NO SHORTCUTS
+                FOOD FIRST • SUPPLEMENTS SECOND
               </div>
               <h3 className="font-heading text-3xl sm:text-5xl text-[#F5F4F2] uppercase font-black leading-tight tracking-tight mb-6">
-                REAL FOOD FIRST. SUPPLEMENTS SECOND.
+                REAL MEALS COME FIRST.
               </h3>
               <p className="text-sm sm:text-base text-[#9A9A9A] leading-relaxed font-body max-w-xl mb-6">
-                Good health and strength start with everyday home meals and steady training. Supplements are not magic powders—they are simple tools to help you meet your daily protein, calorie, and workout goals.
+                Strength and fitness come from everyday home food, regular training, and rest. Supplements are optional tools for people who want a convenient way to add protein, calories, or workout support.
               </p>
               
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-[#242424] text-xs font-mono">
                 <div>
                   <span className="text-[#E11D2E] block font-bold text-lg font-heading">01</span>
-                  <span className="text-[#8C8C8C] uppercase">Real Dairy Protein</span>
+                  <span className="text-[#8C8C8C] uppercase">Readable Labels</span>
                 </div>
                 <div>
                   <span className="text-[#E11D2E] block font-bold text-lg font-heading">02</span>
-                  <span className="text-[#8C8C8C] uppercase">Smooth Mixability</span>
+                  <span className="text-[#8C8C8C] uppercase">4 Core Categories</span>
                 </div>
                 <div>
                   <span className="text-[#E11D2E] block font-bold text-lg font-heading">03</span>
-                  <span className="text-[#8C8C8C] uppercase">Full Label Clarity</span>
+                  <span className="text-[#8C8C8C] uppercase">Direct Support</span>
                 </div>
               </div>
             </div>
@@ -263,10 +263,10 @@ export default function AboutPage() {
             <div className="lg:col-span-5 bg-[#141414] border border-[#262626] p-8 sm:p-10 flex flex-col justify-between card-hover-lift">
               <div className="space-y-4">
                 <span className="text-xs font-mono uppercase tracking-widest text-[#8C8C8C]">
-                  OUR PROMISE TO YOU
+                  HOW WE WORK
                 </span>
                 <blockquote className="font-heading text-2xl sm:text-3xl text-[#F5F4F2] uppercase font-bold tracking-wide leading-snug">
-                  "WE DO NOT PROMISE OVERNIGHT RESULTS. WE MAKE CLEAN, HONEST SUPPLEMENTS TO SUPPORT YOUR DAILY TRAINING."
+                  "CLEAR LABELS, PRACTICAL CATEGORIES, AND STRAIGHTFORWARD SUPPORT FOR PEOPLE WHO TRAIN."
                 </blockquote>
               </div>
 

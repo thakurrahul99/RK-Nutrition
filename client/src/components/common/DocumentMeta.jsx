@@ -10,9 +10,9 @@ export default function DocumentMeta() {
 
   useEffect(() => {
     const seo = content?.advanced?.seo || {};
-    const defaultTitle = 'RK Nutrition — Sports Nutrition & Daily Supplements';
+    const defaultTitle = 'RK Nutrition — Sports Supplements in India';
     const baseTitle = seo.siteTitle || defaultTitle;
-    const metaDesc = seo.metaDescription || 'Honest sports nutrition for everyday training. Whey Protein Isolate, Mass Gainer, Creatine, and Pre-Workout with clear ingredient labels.';
+    const metaDesc = seo.metaDescription || 'Shop whey protein, whey protein isolate, mass gainer, creatine, and pre-workout supplements in India at RK Nutrition.';
     const canonical = seo.canonicalUrl || 'https://rknutrition.com';
     const ogTitle = seo.ogTitle || baseTitle;
     const ogDesc = seo.ogDescription || metaDesc;
@@ -56,9 +56,13 @@ export default function DocumentMeta() {
     } else if (path === '/contact') {
       pageTitle = `Contact Us | ${baseTitle}`;
       currentOgTitle = `Contact RK Nutrition`;
+    } else if (path === '/learn') {
+      pageTitle = `The Nutrition Guide — Supplement Guide | ${baseTitle}`;
+      currentOgTitle = `The Nutrition Guide — Independent Supplement & Nutrition Library | RK Nutrition`;
+      currentOgDesc = 'Independent nutrition guide covering protein supplements, mass gainers, creatine, pre-workouts, label reading, and safety.';
     } else if (path === '/faq') {
       pageTitle = `Frequently Asked Questions | ${baseTitle}`;
-      currentOgTitle = `Supplement FAQs — RK Nutrition`;
+      currentOgTitle = `Store & Order FAQs — RK Nutrition`;
     } else if (path === '/shipping-policy') {
       pageTitle = `Shipping & Verification Policy | ${baseTitle}`;
     } else if (path === '/privacy-policy') {

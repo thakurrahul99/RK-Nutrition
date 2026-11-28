@@ -10,7 +10,7 @@ export default function SuperAdminBrandingPage() {
 
   const [brandingForm, setBrandingForm] = useState({
     brandName: 'RK Nutrition',
-    tagline: 'FUEL YOUR POTENTIAL',
+    tagline: 'READABLE LABELS • SEALED PACKS • DIRECT SUPPORT',
     colors: {
       primaryBlack: '#111111',
       darkGrey: '#1A1A1A',

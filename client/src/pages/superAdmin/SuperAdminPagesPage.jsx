@@ -35,11 +35,11 @@ export default function SuperAdminPagesPage() {
 
   // About Form
   const [aboutForm, setAboutForm] = useState({
-    headline: 'FOR ATHLETES WHO DEMAND EXCELLENCE.',
-    subheadline: 'Crafted without compromises for peak physiological adaptation.',
-    story: 'RK Nutrition was established with a singular mission: to eliminate proprietary blends, misleading label claims, and underdosed formulations. We engineer supplements that deliver measurable outcomes for serious athletes.',
-    mission: 'To set an uncompromising benchmark in sports nutrition purity, safety, and performance potency.',
-    vision: 'To empower athletes at every level with certified, lab-tested formulations that build elite strength.'
+    headline: 'STRAIGHTFORWARD SPORTS NUTRITION.',
+    subheadline: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
+    story: 'We believe most people do not need complicated stacks or exaggerated claims. Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',
+    mission: 'Our focus is keeping the catalogue focused on four everyday categories—whey protein, mass gainers, creatine, and pre-workouts—with readable nutrition panels and direct support from our Delhi office.',
+    vision: 'Making choosing a supplement simple, understandable, and free of fine-print guesswork.'
   });
 
   // Contact Form
