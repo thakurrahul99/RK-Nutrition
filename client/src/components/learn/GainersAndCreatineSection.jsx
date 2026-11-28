@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ShieldAlert } from 'lucide-react';
+import { ChevronDown, ShieldAlert, ExternalLink } from 'lucide-react';
 
 export default function GainersAndCreatineSection() {
   const [showGainerTypes, setShowGainerTypes] = useState(false);
@@ -8,7 +8,7 @@ export default function GainersAndCreatineSection() {
   return (
     <>
       {/* 03 — Weight Gain & Mass Gainers */}
-      <section id="gainers" className="scroll-mt-8 bg-[#141414] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="gainers" className="scroll-mt-20 bg-[#141414] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="max-w-3xl space-y-3">
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
@@ -18,37 +18,39 @@ export default function GainersAndCreatineSection() {
               What is inside a <span className="text-[#E11D2E]">gainer?</span>
             </h2>
             <p className="text-sm sm:text-base text-[#B5B5B5] font-body leading-relaxed">
-              Weight changes depend on total daily calories over time—not on any single powder. Mass gainers are simply calorie-dense shakes that combine carbohydrates and protein.
+              Weight changes depend on overall daily calorie intake over time—not on any single powder. Mass gainers are calorie-dense shakes that combine carbohydrates and protein.
             </p>
           </div>
 
-          {/* Conceptual Ingredient Proportion Illustration (no arbitrary % claims) */}
+          {/* Balanced, Non-Proportional 3-Column Ingredient Blocks (no misleading ratio bars) */}
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#8C8C8C]">
-              <span>Conceptual Ingredient Mix</span>
-              <span>Exact ratios vary widely by product</span>
+              <span>Typical Ingredient Groups (Non-Proportional)</span>
+              <span>Formulations vary widely by product</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <div className="sm:col-span-7 bg-[#F59E0B]/20 border-l-4 border-[#F59E0B] p-4">
-                <span className="text-xs font-mono uppercase text-[#F59E0B] font-bold block">Primary Share</span>
-                <span className="font-heading text-lg font-bold text-[#F5F4F2] block mt-0.5">Carbohydrate Base</span>
-                <p className="text-xs text-[#B0B0B0] font-body mt-1">
-                  Maltodextrin, dextrose, oat flour, or sweet potato—where most calories come from.
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="bg-[#0E0E0E] border-t-2 border-[#F59E0B] p-5 space-y-1.5">
+                <span className="text-[11px] font-mono uppercase text-[#F59E0B] font-bold block">Group 01</span>
+                <h3 className="font-heading text-xl font-bold text-[#F5F4F2]">Carbohydrate Sources</h3>
+                <p className="text-xs sm:text-sm text-[#B0B0B0] font-body leading-relaxed">
+                  Ingredients like maltodextrin, dextrose, oat flour, or sweet potato powder typically supply the bulk of the calories.
                 </p>
               </div>
-              <div className="sm:col-span-3 bg-[#E11D2E]/15 border-l-4 border-[#E11D2E] p-4">
-                <span className="text-xs font-mono uppercase text-[#E11D2E] font-bold block">Secondary</span>
-                <span className="font-heading text-lg font-bold text-[#F5F4F2] block mt-0.5">Protein</span>
-                <p className="text-xs text-[#B0B0B0] font-body mt-1">
-                  Whey, casein, or plant protein.
+
+              <div className="bg-[#0E0E0E] border-t-2 border-[#E11D2E] p-5 space-y-1.5">
+                <span className="text-[11px] font-mono uppercase text-[#E11D2E] font-bold block">Group 02</span>
+                <h3 className="font-heading text-xl font-bold text-[#F5F4F2]">Protein Sources</h3>
+                <p className="text-xs sm:text-sm text-[#B0B0B0] font-body leading-relaxed">
+                  Usually dairy proteins (whey or casein) or plant protein blends combined alongside the carbohydrates.
                 </p>
               </div>
-              <div className="sm:col-span-2 bg-[#1D1D1D] border-l-4 border-[#4A4A4A] p-4">
-                <span className="text-xs font-mono uppercase text-[#9CA3AF] font-bold block">Small</span>
-                <span className="font-heading text-lg font-bold text-[#F5F4F2] block mt-0.5">Extras</span>
-                <p className="text-xs text-[#9CA3AF] font-body mt-1">
-                  Fats, flavours, gums.
+
+              <div className="bg-[#0E0E0E] border-t-2 border-[#555555] p-5 space-y-1.5">
+                <span className="text-[11px] font-mono uppercase text-[#9CA3AF] font-bold block">Group 03</span>
+                <h3 className="font-heading text-xl font-bold text-[#F5F4F2]">Other Ingredients</h3>
+                <p className="text-xs sm:text-sm text-[#B0B0B0] font-body leading-relaxed">
+                  May include small amounts of fats, cocoa or flavourings, sweeteners, thickeners, or added vitamins.
                 </p>
               </div>
             </div>
@@ -75,7 +77,7 @@ export default function GainersAndCreatineSection() {
                 >
                   <div>
                     <strong className="text-[#F5F4F2] block mb-1">Two Common Styles</strong>
-                    High-carb formulas lean on fast-digesting sugars/starches; oat-based blends include more protein and slower carbs.
+                    High-carb formulas lean on fast-digesting sugars or starches; oat-based blends include more protein and slower carbs.
                   </div>
                   <div>
                     <strong className="text-[#F5F4F2] block mb-1">Food-First Calories</strong>
@@ -83,7 +85,7 @@ export default function GainersAndCreatineSection() {
                   </div>
                   <div>
                     <strong className="text-[#F5F4F2] block mb-1">Limitations</strong>
-                    Large scoop sizes can feel heavy on digestion and easily push daily sugar higher than intended.
+                    Large scoop sizes can feel heavy on digestion and easily push daily sugar or calorie intake higher than intended.
                   </div>
                 </div>
               )}
@@ -93,7 +95,7 @@ export default function GainersAndCreatineSection() {
       </section>
 
       {/* 04 — Creatine */}
-      <section id="creatine" className="scroll-mt-8 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="creatine" className="scroll-mt-20 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="max-w-3xl space-y-3">
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
@@ -107,8 +109,7 @@ export default function GainersAndCreatineSection() {
             </p>
           </div>
 
-          {/* Horizontal Stepped Timeline (distinct from boxed cards) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 relative">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             <div className="pl-4 border-l-2 border-[#E11D2E] md:border-l-0 md:border-t-2 md:pt-4 md:pl-0">
               <span className="text-xs font-mono text-[#E11D2E] font-bold">01 • Stored in Muscle</span>
               <h3 className="font-heading text-xl font-bold text-[#F5F4F2] mt-1">Energy Reserve</h3>
@@ -134,7 +135,6 @@ export default function GainersAndCreatineSection() {
             </div>
           </div>
 
-          {/* Forms & Expandable Safety/Misconceptions */}
           <div className="pt-6 border-t border-[#1D1D1D] space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-sm font-body">
               <p className="text-[#CCCCCC] leading-relaxed">
@@ -145,19 +145,34 @@ export default function GainersAndCreatineSection() {
               </p>
             </div>
 
-            <button
-              type="button"
-              aria-expanded={showCreatineDeep}
-              aria-controls="creatine-notes-panel"
-              onClick={() => setShowCreatineDeep((prev) => !prev)}
-              className="inline-flex items-center gap-2 min-h-[44px] text-xs font-mono uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
-            >
-              <span>{showCreatineDeep ? 'Hide notes' : 'Misconceptions & safety notes'}</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform motion-reduce:transition-none ${showCreatineDeep ? 'rotate-180 text-[#E11D2E]' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <button
+                type="button"
+                aria-expanded={showCreatineDeep}
+                aria-controls="creatine-notes-panel"
+                onClick={() => setShowCreatineDeep((prev) => !prev)}
+                className="inline-flex items-center gap-2 min-h-[44px] text-xs font-mono uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
+              >
+                <span>{showCreatineDeep ? 'Hide notes' : 'Misconceptions & safety notes'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform motion-reduce:transition-none ${showCreatineDeep ? 'rotate-180 text-[#E11D2E]' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              <p className="text-[11px] font-mono text-[#7C7C7C]">
+                Source:{' '}
+                <a
+                  href="https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#9CA3AF] hover:text-[#F5F4F2] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
+                >
+                  <span>NIH Office of Dietary Supplements</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+              </p>
+            </div>
 
             {showCreatineDeep && (
               <div

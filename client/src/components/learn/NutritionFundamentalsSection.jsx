@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronDown, Flame, Droplets, Shield } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { ChevronDown, Flame, Droplets, Shield, ExternalLink } from 'lucide-react';
 
 const MACROS = [
   {
@@ -9,7 +9,7 @@ const MACROS = [
     icon: Shield,
     accent: '#E11D2E',
     foods: 'Dal, paneer, curd, milk, eggs, chicken, fish, soy, and lentils.',
-    note: 'Protein powders are simply concentrated food protein—useful for convenience, never mandatory.'
+    note: 'Protein powders are concentrated food protein—useful for convenience, never mandatory.'
   },
   {
     id: 'carbs',
@@ -34,11 +34,26 @@ const MACROS = [
 export default function NutritionFundamentalsSection() {
   const [activeMacro, setActiveMacro] = useState('protein');
   const [showFoodVsSupp, setShowFoodVsSupp] = useState(false);
+  const tabRefs = useRef([]);
 
   const selected = MACROS.find((m) => m.id === activeMacro) || MACROS[0];
 
+  const handleTabKeyDown = (e, index) => {
+    let nextIndex = null;
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % MACROS.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + MACROS.length) % MACROS.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = MACROS.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setActiveMacro(MACROS[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
+
   return (
-    <section id="basics" className="scroll-mt-8 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
+    <section id="basics" className="scroll-mt-20 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left: Editorial Overview (5 cols) */}
@@ -99,25 +114,28 @@ export default function NutritionFundamentalsSection() {
           {/* Right: Open Tabbed Macro Explorer (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
             <div role="tablist" aria-label="Macronutrients" className="grid grid-cols-3 border-b border-[#242424]">
-              {MACROS.map((macro) => {
+              {MACROS.map((macro, idx) => {
                 const Icon = macro.icon;
                 const isActive = macro.id === activeMacro;
                 return (
                   <button
                     key={macro.id}
+                    ref={(el) => { tabRefs.current[idx] = el; }}
                     type="button"
                     role="tab"
                     id={`macro-tab-${macro.id}`}
                     aria-selected={isActive}
                     aria-controls={`macro-panel-${macro.id}`}
+                    tabIndex={isActive ? 0 : -1}
                     onClick={() => setActiveMacro(macro.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
                     className={`pb-3.5 pt-2 px-2 sm:px-4 text-left border-b-2 transition-colors motion-reduce:transition-none min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                       isActive ? 'border-[#E11D2E] text-[#F5F4F2]' : 'border-transparent text-[#8C8C8C] hover:text-[#CCCCCC]'
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <Icon className="w-4 h-4 shrink-0" style={{ color: macro.accent }} aria-hidden="true" />
-                      <span className="font-heading text-base sm:text-xl font-bold truncate">
+                      <span className="font-heading text-sm sm:text-xl font-bold truncate">
                         {macro.name}
                       </span>
                     </div>
@@ -150,6 +168,19 @@ export default function NutritionFundamentalsSection() {
                   <p className="text-[#B0B0B0] leading-relaxed">{selected.note}</p>
                 </div>
               </div>
+
+              <p className="text-[11px] font-mono text-[#7C7C7C] pt-2">
+                Source:{' '}
+                <a
+                  href="https://nutritionsource.hsph.harvard.edu/what-should-you-eat/protein/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#9CA3AF] hover:text-[#F5F4F2] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
+                >
+                  <span>Harvard T.H. Chan School of Public Health — Nutrition Source</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+              </p>
             </div>
           </div>
         </div>

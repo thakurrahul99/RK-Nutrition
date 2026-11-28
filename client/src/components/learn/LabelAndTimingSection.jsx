@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Info } from 'lucide-react';
+import { Clock, Info, ExternalLink } from 'lucide-react';
 
 const LABEL_HOTSPOTS = [
   {
@@ -59,10 +59,9 @@ export default function LabelAndTimingSection() {
   return (
     <>
       {/* 07 — When Is Timing Important? */}
-      <section id="timing" className="scroll-mt-8 bg-[#131313] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="timing" className="scroll-mt-20 bg-[#131313] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left: Visual 3-Layer Priority Pyramid */}
             <div className="lg:col-span-5 space-y-2">
               <div className="mx-auto w-[72%] py-3 px-4 bg-[#1D1D1D] text-center">
                 <span className="text-[10px] font-mono uppercase text-[#E11D2E] font-bold block">Top • Smallest Impact</span>
@@ -78,7 +77,6 @@ export default function LabelAndTimingSection() {
               </div>
             </div>
 
-            {/* Right: Context Explanation */}
             <div className="lg:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold">
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -99,7 +97,7 @@ export default function LabelAndTimingSection() {
       </section>
 
       {/* 08 — Interactive Fictional Sample Label Explorer */}
-      <section id="labels" className="scroll-mt-8 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="labels" className="scroll-mt-20 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="max-w-3xl space-y-3">
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
@@ -115,47 +113,47 @@ export default function LabelAndTimingSection() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Fictional Sample Nutrition Label (6 cols) */}
-            <div className="lg:col-span-6 bg-[#141414] border border-[#2D2D2D] p-5 sm:p-6 font-mono text-xs space-y-3">
+            <div className="lg:col-span-6 bg-[#141414] border border-[#2D2D2D] p-4 sm:p-6 font-mono text-xs space-y-3">
               <div className="bg-[#E11D2E]/15 border border-[#E11D2E]/40 px-3 py-1.5 text-[10px] uppercase tracking-wider text-[#F5F4F2] font-bold text-center">
                 Fictional Sample Label — Educational Example Only
               </div>
 
-              <div className="border-b-2 border-[#F5F4F2] pb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="border-b-2 border-[#F5F4F2] pb-3 flex flex-wrap items-center justify-between gap-2.5">
                 <span className="font-heading text-xl uppercase font-black text-[#F5F4F2]">Nutrition Facts</span>
                 <button
                   type="button"
                   aria-pressed={activeSpot === 'serving'}
                   onClick={() => setActiveSpot('serving')}
-                  className={`px-2.5 py-1.5 min-h-[36px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                  className={`px-3 py-2 min-h-[44px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                     activeSpot === 'serving' ? 'bg-[#E11D2E] border-[#E11D2E] text-white' : 'bg-[#1E1E1E] border-[#383838] text-[#E11D2E]'
                   }`}
                 >
-                  01 Serving Size: 1 Scoop (30g)
+                  01 Sample Serving Size
                 </button>
               </div>
 
-              <div className="space-y-2 border-b border-[#2A2A2A] pb-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-2.5 border-b border-[#2A2A2A] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <span className="text-[#CCCCCC]">Energy / Carbs / Added Sugar</span>
                   <button
                     type="button"
                     aria-pressed={activeSpot === 'calories'}
                     onClick={() => setActiveSpot('calories')}
-                    className={`px-2.5 py-1.5 min-h-[36px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                    className={`px-3 py-2 min-h-[44px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                       activeSpot === 'calories' ? 'bg-[#E11D2E] border-[#E11D2E] text-white' : 'bg-[#1E1E1E] border-[#383838] text-[#E11D2E]'
                     }`}
                   >
-                    02 Sample Energy &amp; Sugar
+                    02 Energy &amp; Sugar
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <span className="text-[#F5F4F2] font-bold">Protein</span>
                   <button
                     type="button"
                     aria-pressed={activeSpot === 'protein'}
                     onClick={() => setActiveSpot('protein')}
-                    className={`px-2.5 py-1.5 min-h-[36px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                    className={`px-3 py-2 min-h-[44px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                       activeSpot === 'protein' ? 'bg-[#E11D2E] border-[#E11D2E] text-white' : 'bg-[#1E1E1E] border-[#383838] text-[#E11D2E]'
                     }`}
                   >
@@ -164,21 +162,21 @@ export default function LabelAndTimingSection() {
                 </div>
               </div>
 
-              <div className="space-y-2 text-[11px] text-[#B0B0B0]">
+              <div className="space-y-2.5 text-[11px] text-[#B0B0B0]">
                 {[
-                  { id: 'ingredients', text: 'Ingredients: Sample Protein, Cocoa, Flavour...', btn: '04 Order' },
-                  { id: 'blend', text: 'Sample "Proprietary Blend" (Combined weight)', btn: '05 Blend' },
+                  { id: 'ingredients', text: 'Ingredients: Sample Protein, Cocoa...', btn: '04 Order' },
+                  { id: 'blend', text: 'Sample "Proprietary Blend"', btn: '05 Blend' },
                   { id: 'allergens', text: 'Contains: Milk & Soy Lecithin', btn: '06 Allergens' },
-                  { id: 'caffeine', text: 'Advisory: Caffeine / Age Restriction Notice', btn: '07 Warnings' },
-                  { id: 'regulatory', text: 'Batch: XX-000 • Exp: MM/YYYY • FSSAI Lic.', btn: '08 Batch & FSSAI' }
+                  { id: 'caffeine', text: 'Advisory: Caffeine / Age Notice', btn: '07 Warnings' },
+                  { id: 'regulatory', text: 'Batch • Expiry • FSSAI Lic.', btn: '08 Batch & FSSAI' }
                 ].map((row) => (
-                  <div key={row.id} className="flex items-center justify-between gap-2 py-0.5">
-                    <span>{row.text}</span>
+                  <div key={row.id} className="flex items-center justify-between gap-2.5">
+                    <span className="min-w-0">{row.text}</span>
                     <button
                       type="button"
                       aria-pressed={activeSpot === row.id}
                       onClick={() => setActiveSpot(row.id)}
-                      className={`shrink-0 px-2.5 py-1.5 min-h-[36px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                      className={`shrink-0 px-3 py-2 min-h-[44px] min-w-[44px] text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                         activeSpot === row.id ? 'bg-[#E11D2E] border-[#E11D2E] text-white' : 'bg-[#1E1E1E] border-[#383838] text-[#E11D2E]'
                       }`}
                     >
@@ -204,14 +202,14 @@ export default function LabelAndTimingSection() {
                 </p>
               </div>
 
-              <div role="group" aria-label="Label items" className="flex flex-wrap gap-2">
+              <div role="group" aria-label="Label items" className="flex flex-wrap gap-2.5">
                 {LABEL_HOTSPOTS.map((spot) => (
                   <button
                     key={spot.id}
                     type="button"
                     aria-pressed={activeSpot === spot.id}
                     onClick={() => setActiveSpot(spot.id)}
-                    className={`px-3.5 py-2 min-h-[44px] text-xs font-mono border transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                    className={`px-3.5 py-2 min-h-[44px] min-w-[44px] text-xs font-mono border transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                       activeSpot === spot.id
                         ? 'bg-[#E11D2E] border-[#E11D2E] text-white font-bold'
                         : 'bg-[#121212] border-[#242424] text-[#8C8C8C] hover:text-[#F5F4F2]'
@@ -221,6 +219,19 @@ export default function LabelAndTimingSection() {
                   </button>
                 ))}
               </div>
+
+              <p className="text-[11px] font-mono text-[#7C7C7C]">
+                Regulatory context:{' '}
+                <a
+                  href="https://fssai.gov.in/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#9CA3AF] hover:text-[#F5F4F2] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
+                >
+                  <span>FSSAI — Food Safety and Standards Authority of India</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+              </p>
             </div>
           </div>
         </div>

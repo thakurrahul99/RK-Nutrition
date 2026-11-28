@@ -60,7 +60,7 @@ export default function LearnHero() {
               <span>Independent Nutrition Guide</span>
             </div>
 
-            <h1 className="font-heading text-4xl min-[380px]:text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[0.96] text-[#F5F4F2]">
+            <h1 className="font-heading text-3xl min-[380px]:text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[0.98] text-[#F5F4F2]">
               Beyond the <br />
               <span className="text-[#E11D2E]">Supplement</span> <br />
               Label.

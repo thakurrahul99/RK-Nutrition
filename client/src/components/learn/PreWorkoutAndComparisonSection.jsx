@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ShieldAlert, Zap, Droplets, Flame, Activity } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { ShieldAlert, Zap, Droplets, Flame, Activity, ExternalLink } from 'lucide-react';
 
 const INGREDIENT_GROUPS = [
   {
@@ -87,8 +87,23 @@ export default function PreWorkoutAndComparisonSection() {
   const [formulaMode, setFormulaMode] = useState('stim');
   const [activeIng, setActiveIng] = useState('caffeine');
   const [compareIds, setCompareIds] = useState(['protein', 'creatine']);
+  const ingTabRefs = useRef([]);
 
   const selectedIng = INGREDIENT_GROUPS.find((i) => i.id === activeIng) || INGREDIENT_GROUPS[0];
+
+  const handleIngKeyDown = (e, index) => {
+    let nextIndex = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIndex = (index + 1) % INGREDIENT_GROUPS.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIndex = (index - 1 + INGREDIENT_GROUPS.length) % INGREDIENT_GROUPS.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = INGREDIENT_GROUPS.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setActiveIng(INGREDIENT_GROUPS[nextIndex].id);
+      ingTabRefs.current[nextIndex]?.focus();
+    }
+  };
 
   const toggleCompare = (id) => {
     setCompareIds((prev) => {
@@ -104,7 +119,7 @@ export default function PreWorkoutAndComparisonSection() {
   return (
     <>
       {/* 05 — Pre-Workout Ingredients */}
-      <section id="pre-workout" className="scroll-mt-8 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="pre-workout" className="scroll-mt-20 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
@@ -120,7 +135,7 @@ export default function PreWorkoutAndComparisonSection() {
             </div>
 
             {/* Mode Toggle */}
-            <div role="group" aria-label="Formula type" className="inline-flex bg-[#0B0B0B] p-1 self-start">
+            <div role="group" aria-label="Formula type" className="inline-flex bg-[#0B0B0B] p-1 gap-1 self-start">
               <button
                 type="button"
                 aria-pressed={formulaMode === 'stim'}
@@ -164,20 +179,23 @@ export default function PreWorkoutAndComparisonSection() {
 
           {/* Interactive Ingredient Map */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div role="tablist" aria-label="Pre-workout ingredient groups" className="lg:col-span-5 grid grid-cols-2 gap-2.5">
-              {INGREDIENT_GROUPS.map((ing) => {
+            <div role="tablist" aria-label="Pre-workout ingredient groups" className="lg:col-span-5 grid grid-cols-2 gap-3">
+              {INGREDIENT_GROUPS.map((ing, idx) => {
                 const Icon = ing.icon;
                 const isSelected = ing.id === activeIng;
                 return (
                   <button
                     key={ing.id}
+                    ref={(el) => { ingTabRefs.current[idx] = el; }}
                     type="button"
                     role="tab"
                     id={`ing-tab-${ing.id}`}
                     aria-selected={isSelected}
                     aria-controls={`ing-panel-${ing.id}`}
+                    tabIndex={isSelected ? 0 : -1}
                     onClick={() => setActiveIng(ing.id)}
-                    className={`p-4 text-left border-t-2 transition-colors motion-reduce:transition-none min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                    onKeyDown={(e) => handleIngKeyDown(e, idx)}
+                    className={`p-4 text-left border-t-2 transition-colors motion-reduce:transition-none min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                       isSelected
                         ? 'bg-[#191919] border-t-[#E11D2E] text-[#F5F4F2]'
                         : 'bg-[#0D0D0D] border-t-transparent text-[#8C8C8C] hover:bg-[#151515]'
@@ -219,6 +237,18 @@ export default function PreWorkoutAndComparisonSection() {
                 <p><strong className="text-[#F5F4F2]">What people notice:</strong> {selectedIng.notice}</p>
                 <p><strong className="text-[#F5F4F2]">Limitations:</strong> {selectedIng.limits}</p>
               </div>
+              <p className="text-[11px] font-mono text-[#7C7C7C] pt-2">
+                Source:{' '}
+                <a
+                  href="https://medlineplus.gov/caffeine.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#9CA3AF] hover:text-[#F5F4F2] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
+                >
+                  <span>MedlinePlus (U.S. National Library of Medicine) — Caffeine</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+              </p>
             </div>
           </div>
 
@@ -232,7 +262,7 @@ export default function PreWorkoutAndComparisonSection() {
       </section>
 
       {/* 06 — Mobile-First Supplement Comparison */}
-      <section id="comparison" className="scroll-mt-8 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="comparison" className="scroll-mt-20 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="max-w-3xl space-y-3">
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
@@ -246,7 +276,7 @@ export default function PreWorkoutAndComparisonSection() {
             </p>
           </div>
 
-          <div role="group" aria-label="Select categories to compare" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Select categories to compare" className="flex flex-wrap gap-2.5">
             {CATEGORIES_COMPARE.map((cat) => {
               const active = compareIds.includes(cat.id);
               return (
@@ -255,7 +285,7 @@ export default function PreWorkoutAndComparisonSection() {
                   type="button"
                   onClick={() => toggleCompare(cat.id)}
                   aria-pressed={active}
-                  className={`px-3.5 py-2 min-h-[44px] text-xs font-mono uppercase tracking-wider border transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
+                  className={`px-3.5 py-2.5 min-h-[44px] text-xs font-mono uppercase tracking-wider border transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] ${
                     active
                       ? 'bg-[#E11D2E] border-[#E11D2E] text-[#F5F4F2] font-bold'
                       : 'bg-[#121212] border-[#262626] text-[#9CA3AF] hover:text-[#F5F4F2]'

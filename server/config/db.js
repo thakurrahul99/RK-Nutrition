@@ -825,6 +825,16 @@ const seedMongooseIfEmpty = async () => {
             updates[`pages.about.${key}`] = seed.content.pages.about[key];
           }
         }
+        const existingFooterLinks = existingContent.navigation?.footerLinks;
+        if (Array.isArray(existingFooterLinks) && !existingFooterLinks.some((item) => item?.path === '/learn')) {
+          const learnLink = { id: 'foot-learn', label: 'Learn', path: '/learn', visible: true };
+          const updatedFooterLinks = [
+            ...existingFooterLinks.slice(0, 4),
+            learnLink,
+            ...existingFooterLinks.slice(4)
+          ];
+          updates['navigation.footerLinks'] = updatedFooterLinks;
+        }
         if (Object.keys(updates).length > 0) {
           await Content.updateOne({ _id: existingContent._id }, { $set: updates });
           console.log(`[RK Nutrition DB] Safely migrated ${Object.keys(updates).length} legacy copy fields in MongoDB Content.`);
