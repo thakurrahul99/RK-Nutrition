@@ -56,14 +56,14 @@ export default function CategoryShowcaseSection() {
           </Link>
         </div>
 
-        {/* Responsive Grid with Staggered Scroll Reveal */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        {/* Mobile Horizontal Scroll / Tablet & Desktop Grid */}
+        <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 overflow-x-auto sm:overflow-visible gap-4 sm:gap-6 scroll-smooth snap-x snap-mandatory horizontal-scroll-track pb-3 sm:pb-0">
           {categories.map((category, idx) => (
             <Link 
               key={category.id || category.slug} 
               id={`cat-${category.slug}`}
               to={`/categories/${category.slug}`}
-              className={`reveal-init stagger-${(idx % 4) + 1} card-hover-lift group relative bg-[#131313] border border-[#202020] hover:border-[#E11D2E]/50 flex flex-col justify-between overflow-hidden cursor-pointer transition-all duration-300`}
+              className={`reveal-init stagger-${(idx % 4) + 1} shrink-0 sm:shrink w-[260px] min-[360px]:w-[280px] sm:w-auto snap-start card-hover-lift group relative bg-[#131313] border border-[#202020] hover:border-[#E11D2E]/50 flex flex-col justify-between overflow-hidden cursor-pointer transition-all duration-300`}
             >
               {/* Cover Banner (4:3 aspect ratio) */}
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#181818]">

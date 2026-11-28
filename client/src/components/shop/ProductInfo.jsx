@@ -303,7 +303,7 @@ export default function ProductInfo({ product }) {
               type="button"
               disabled={isOutOfStock || isComingSoon}
               onClick={handleAddToCart}
-              className={`flex-1 h-12 px-6 border disabled:opacity-40 disabled:cursor-not-allowed font-heading uppercase text-sm tracking-wider font-bold transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
+              className={`w-full sm:w-auto sm:flex-1 min-h-[48px] sm:h-12 py-3.5 sm:py-0 px-6 border disabled:opacity-40 disabled:cursor-not-allowed font-heading uppercase text-sm tracking-wider font-bold transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
                 justAdded
                   ? 'bg-emerald-950/40 text-emerald-400 border-emerald-600/80 shadow-lg shadow-emerald-950/50'
                   : 'bg-[#181818] hover:bg-[#222222] text-[#F5F4F2] hover:text-white border-[#333333] hover:border-[#8C8C8C]'
@@ -327,7 +327,7 @@ export default function ProductInfo({ product }) {
               type="button"
               disabled={isOutOfStock || isComingSoon}
               onClick={handleBuyNow}
-              className="flex-1 h-12 px-6 bg-[#E11D2E] hover:bg-[#C81A27] text-[#F5F4F2] disabled:opacity-40 disabled:cursor-not-allowed font-heading uppercase text-sm tracking-widest font-black transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#E11D2E]/25 btn-shimmer relative overflow-hidden group/btn active:scale-[0.98] cursor-pointer"
+              className="w-full sm:w-auto sm:flex-1 min-h-[48px] sm:h-12 py-3.5 sm:py-0 px-6 bg-[#E11D2E] hover:bg-[#C81A27] text-[#F5F4F2] disabled:opacity-40 disabled:cursor-not-allowed font-heading uppercase text-sm tracking-widest font-black transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#E11D2E]/25 btn-shimmer relative overflow-hidden group/btn active:scale-[0.98] cursor-pointer"
             >
               <Zap className="w-4 h-4" />
               <span>Buy Now</span>

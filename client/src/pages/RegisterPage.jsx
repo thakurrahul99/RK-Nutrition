@@ -7,7 +7,7 @@ import DocumentMeta from '../components/common/DocumentMeta';
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectPath = searchParams.get('redirect') || '/account';
+  const redirectPath = searchParams.get('redirect') || '/';
 
   const { register, isAuthenticated, user } = useAuth();
 

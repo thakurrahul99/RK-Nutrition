@@ -118,8 +118,6 @@ export default function HeroSection() {
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[10px] min-[360px]:text-[11px] sm:text-[10px] font-mono text-[#9CA3AF] sm:text-[#666666] uppercase tracking-wide sm:tracking-widest">
-                <span>EST. 2026</span>
-                <span>•</span>
                 <span className="text-[#E11D2E] font-bold">BATCH CODED & SEALED</span>
               </div>
             </div>
