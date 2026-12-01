@@ -28,7 +28,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!llms\\.txt|robots\\.txt|sitemap\\.xml|\\.well-known/).*)",
+      "source": "/((?!llms\\.txt|robots\\.txt|sitemap\\.xml|googlea61484d0093b6a65\\.html|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ]
