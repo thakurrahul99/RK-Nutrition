@@ -47,7 +47,21 @@ export default function AdminStoreSettingsPage() {
       setIsLoading(true);
       const res = await apiRequest('/store/settings');
       if (res.success && res.settings) {
-        setSettings((prev) => ({ ...prev, ...res.settings }));
+        const rawAnn = res.settings.announcement;
+        const normalizedAnn = rawAnn
+          ? {
+              ...rawAnn,
+              enabled: Boolean(rawAnn.enabled ?? rawAnn.isActive),
+              isActive: Boolean(rawAnn.isActive ?? rawAnn.enabled),
+              linkText: rawAnn.linkText || rawAnn.ctaText || 'SHOP NOW',
+              linkHref: rawAnn.linkHref || rawAnn.link || '/products'
+            }
+          : undefined;
+        setSettings((prev) => ({
+          ...prev,
+          ...res.settings,
+          ...(normalizedAnn ? { announcement: { ...prev.announcement, ...normalizedAnn } } : {})
+        }));
       }
       setIsLoading(false);
     }
@@ -63,7 +77,8 @@ export default function AdminStoreSettingsPage() {
       ...prev,
       announcement: {
         ...(prev.announcement || {}),
-        [field]: value
+        [field]: value,
+        ...(field === 'enabled' ? { isActive: Boolean(value) } : {})
       }
     }));
   };

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { getDb, saveDb, addLog, Inquiry, Newsletter, StoreSettings, Order } from '../config/db.js';
+import { getDb, saveDb, addLog, Inquiry, Newsletter, StoreSettings, Order, Content } from '../config/db.js';
 import { authenticateToken, requireClientAdmin } from '../middleware/auth.js';
 import { apiMutationLimiter } from '../middleware/rateLimiter.js';
 import { isValidEmail, sanitizeInput } from '../utils/security.js';
@@ -19,7 +19,21 @@ router.get('/settings', (req, res) => {
 // PUT /api/store/settings (Client Admin updates store settings)
 router.put('/settings', authenticateToken, requireClientAdmin, async (req, res) => {
   const db = getDb();
-  const updates = req.body;
+  const { _id: _ignoredId, ...updates } = req.body || {};
+
+  if (updates.announcement) {
+    const enabledFlag = Boolean(updates.announcement.enabled ?? updates.announcement.isActive);
+    updates.announcement = {
+      ...(db.storeSettings?.announcement || {}),
+      ...updates.announcement,
+      enabled: enabledFlag,
+      isActive: enabledFlag,
+      link: updates.announcement.linkHref || updates.announcement.link || '/products',
+      linkHref: updates.announcement.linkHref || updates.announcement.link || '/products',
+      ctaText: updates.announcement.linkText || updates.announcement.ctaText || 'SHOP NOW',
+      linkText: updates.announcement.linkText || updates.announcement.ctaText || 'SHOP NOW'
+    };
+  }
 
   db.storeSettings = {
     ...db.storeSettings,
@@ -32,16 +46,26 @@ router.put('/settings', authenticateToken, requireClientAdmin, async (req, res) 
     if (!db.content.homepage) db.content.homepage = {};
     db.content.homepage.banner = {
       ...db.content.homepage.banner,
-      ...updates.announcement,
-      enabled: Boolean(updates.announcement.enabled ?? updates.announcement.isActive),
-      isActive: Boolean(updates.announcement.isActive ?? updates.announcement.enabled)
+      ...updates.announcement
     };
   }
 
   saveDb(db);
 
   if (mongoose.connection.readyState === 1) {
-    await StoreSettings.findOneAndUpdate({}, db.storeSettings).catch(() => {});
+    const { _id: _dbId, ...settingsToPersist } = db.storeSettings;
+    await StoreSettings.findOneAndUpdate({}, { $set: settingsToPersist }, { upsert: true }).catch((err) => {
+      console.warn('[Store Route] MongoDB StoreSettings sync error:', err.message);
+    });
+    if (updates.announcement && db.content?.homepage?.banner) {
+      await Content.findOneAndUpdate(
+        {},
+        { $set: { 'homepage.banner': db.content.homepage.banner } },
+        { upsert: true }
+      ).catch((err) => {
+        console.warn('[Store Route] MongoDB Content banner sync error:', err.message);
+      });
+    }
   }
 
   addLog('INFO', 'STORE', `Store operations settings updated by ${req.user.name}`);

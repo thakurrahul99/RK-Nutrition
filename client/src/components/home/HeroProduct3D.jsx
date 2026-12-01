@@ -81,12 +81,18 @@ export function HeroProductFallback({ className = '' }) {
   );
 }
 
-// Lazy-load Three.js canvas strictly on desktop
-const LazyThreeCanvas = lazy(() => import('./HeroThreeCanvas'));
+// Preload Three.js canvas immediately on desktop so it loads alongside the site,
+// while keeping mobile (< 1024px) free of the Three.js bundle.
+const threeCanvasPromise =
+  typeof window !== 'undefined' && window.innerWidth >= 1024
+    ? import('./HeroThreeCanvas')
+    : null;
+const LazyThreeCanvas = lazy(() => threeCanvasPromise || import('./HeroThreeCanvas'));
 
 function HeroProduct3DComponent({ className = '' }) {
-  const [isDesktop, setIsDesktop] = useState(false);
-  const [mountThree, setMountThree] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  );
   const [useFallback, setUseFallback] = useState(false);
 
   useEffect(() => {
@@ -99,25 +105,6 @@ function HeroProduct3DComponent({ className = '' }) {
     window.addEventListener('resize', checkIsDesktop);
     return () => window.removeEventListener('resize', checkIsDesktop);
   }, []);
-
-  // Defer loading 532kB Three.js bundle until first user interaction or post-TTI window
-  useEffect(() => {
-    if (!isDesktop) return undefined;
-    let cancelled = false;
-    const enableThree = () => {
-      if (!cancelled) setMountThree(true);
-    };
-
-    const events = ['pointerdown', 'pointermove', 'scroll', 'keydown', 'touchstart'];
-    events.forEach((evt) => window.addEventListener(evt, enableThree, { once: true, passive: true }));
-    const timer = window.setTimeout(enableThree, 2600);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      events.forEach((evt) => window.removeEventListener(evt, enableThree));
-    };
-  }, [isDesktop]);
 
   // On Mobile / Tablet (< 1024px): Render static high-res WebP image (Zero Three.js JS loaded!)
   if (!isDesktop) {
@@ -146,11 +133,7 @@ function HeroProduct3DComponent({ className = '' }) {
     );
   }
 
-  // On Desktop (>= 1024px): Render instant 2D fallback first, then hydrate 3D canvas after idle
-  if (!mountThree) {
-    return <HeroProductFallback className={className} />;
-  }
-
+  // On Desktop (>= 1024px): Render 3D canvas immediately with fallback only while chunk loads
   return (
     <Suspense fallback={<HeroProductFallback className={className} />}>
       <LazyThreeCanvas className={className} />
