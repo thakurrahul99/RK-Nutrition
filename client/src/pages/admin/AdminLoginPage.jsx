@@ -24,7 +24,7 @@ export default function AdminLoginPage() {
     setError('');
     setIsSubmitting(true);
 
-    const result = await login(email, password, 'CLIENT');
+    const result = await login(email, password, 'CLIENT_ADMIN');
     if (result.success) {
       navigate('/admin');
     } else {

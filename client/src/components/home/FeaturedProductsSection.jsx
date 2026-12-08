@@ -18,18 +18,18 @@ export default function FeaturedProductsSection() {
       id="featured-products"
       ref={containerRef}
       aria-label="Featured Products Showcase"
-      className="py-16 sm:py-20 lg:py-24 bg-[#0B0B0B] border-t border-[#1A1A1A] relative overflow-hidden"
+      className="py-8 sm:py-11 lg:py-14 bg-transparent relative overflow-hidden"
     >
-      {/* Background Ambient Radial Flare */}
+      {/* Subtle Ambient Radial Light */}
       <div 
-        className="absolute left-1/2 top-0 -translate-x-1/2 w-[600px] h-[300px] bg-[radial-gradient(ellipse_at_top,rgba(225,29,46,0.12)_0%,transparent_70%)] pointer-events-none" 
+        className="absolute left-1/2 top-6 -translate-x-1/2 w-[640px] h-[320px] bg-[radial-gradient(ellipse_at_top,rgba(225,29,46,0.08)_0%,transparent_72%)] pointer-events-none" 
         aria-hidden="true" 
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="reveal-init flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-12 gap-4">
+        <div className="reveal-init flex flex-col sm:flex-row sm:items-end justify-between mb-7 sm:mb-10 gap-4">
           <div>
             <div className="inline-flex items-center gap-2 mb-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />

@@ -1,28 +1,24 @@
 import { Router } from 'express';
-import mongoose from 'mongoose';
-import { getDb, Wishlist, Product } from '../config/db.js';
+import { Wishlist, Product } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { logEvent } from '../utils/logger.js';
 
 const router = Router();
-const memoryWishlists = new Map(); // userId -> Set of productIds
 
 // GET /api/wishlist (Customer Wishlist)
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
-    let productIds = [];
+    const dbWish = await Wishlist.findOne({ userId }).lean();
+    const productIds = dbWish?.productIds || [];
 
-    if (mongoose.connection.readyState === 1) {
-      const dbWish = await Wishlist.findOne({ userId });
-      if (dbWish) productIds = dbWish.productIds || [];
-    } else {
-      productIds = Array.from(memoryWishlists.get(userId) || []);
-    }
-
-    const db = getDb();
-    const items = (db.products || []).filter(
-      (p) => productIds.includes(p.id) && p.status === 'published' && p.visibility !== false
-    );
+    const items = productIds.length > 0
+      ? await Product.find({
+          id: { $in: productIds },
+          status: 'published',
+          visibility: { $ne: false }
+        }).lean()
+      : [];
 
     res.json({
       success: true,
@@ -31,7 +27,7 @@ router.get('/', authenticateToken, async (req, res) => {
       products: items
     });
   } catch (err) {
-    console.error('Wishlist error:', err);
+    logEvent('ERROR', 'WISHLIST', 'Wishlist fetch error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to retrieve wishlist.' });
   }
 });
@@ -42,19 +38,12 @@ router.post('/toggle', authenticateToken, async (req, res) => {
     const userId = req.user.id;
     const { productId } = req.body;
 
-    if (!productId) {
+    if (!productId || typeof productId !== 'string') {
       return res.status(400).json({ success: false, error: 'Product ID is required.' });
     }
 
-    let productIds = Array.from(memoryWishlists.get(userId) || []);
-    if (mongoose.connection.readyState === 1) {
-      const dbWish = await Wishlist.findOne({ userId }).lean();
-      if (dbWish && Array.isArray(dbWish.productIds)) {
-        productIds = dbWish.productIds;
-      }
-    }
-
-    const set = new Set(productIds);
+    const dbWish = await Wishlist.findOne({ userId }).lean();
+    const set = new Set(Array.isArray(dbWish?.productIds) ? dbWish.productIds : []);
     let action = 'added';
 
     if (set.has(productId)) {
@@ -65,16 +54,12 @@ router.post('/toggle', authenticateToken, async (req, res) => {
       action = 'added';
     }
 
-    memoryWishlists.set(userId, set);
     const updatedIds = Array.from(set);
-
-    if (mongoose.connection.readyState === 1) {
-      await Wishlist.findOneAndUpdate(
-        { userId },
-        { userId, productIds: updatedIds },
-        { upsert: true }
-      );
-    }
+    await Wishlist.findOneAndUpdate(
+      { userId },
+      { $set: { userId, productIds: updatedIds } },
+      { upsert: true }
+    );
 
     res.json({
       success: true,
@@ -83,7 +68,7 @@ router.post('/toggle', authenticateToken, async (req, res) => {
       wishlistIds: updatedIds
     });
   } catch (err) {
-    console.error('Wishlist toggle error:', err);
+    logEvent('ERROR', 'WISHLIST', 'Wishlist toggle error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to update wishlist.' });
   }
 });

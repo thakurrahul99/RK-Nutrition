@@ -142,7 +142,7 @@ export default function ShopPage({
   const activeCategoryObj = CATEGORY_TABS.find((c) => c.id === selectedCategory);
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2]">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2]">
       
       {/* Shop Hero */}
       <ShopHero
@@ -159,10 +159,10 @@ export default function ShopPage({
       />
 
       {/* Main Shop Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         
         {/* Top Control Bar: Search, Mobile Filter Toggle, Sort, Result Count */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-8 mb-8 border-b border-[#222222]">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-6 mb-6 border-b border-white/[0.06]">
           
           {/* Search Bar */}
           <ProductSearch
@@ -178,7 +178,7 @@ export default function ShopPage({
             <button
               type="button"
               onClick={() => setIsMobileFiltersOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#161616] border border-[#2E2E2E] hover:border-[#E11D2E] text-xs font-mono uppercase tracking-wider text-[#F5F4F2] transition-colors"
+              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#141414]/90 border border-white/[0.08] hover:border-[#E11D2E]/60 text-xs font-mono uppercase tracking-wider text-[#F5F4F2] transition-colors"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#E11D2E]" />
               <span>Filters</span>
@@ -199,10 +199,10 @@ export default function ShopPage({
               type="button"
               onClick={() => setUseSampleData(!useSampleData)}
               title="Toggle architectural test data to test populated grid and product detail views"
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-mono uppercase tracking-wider border transition-colors ${
                 useSampleData
                   ? 'bg-[#E11D2E]/20 text-[#E11D2E] border-[#E11D2E]'
-                  : 'bg-[#181818] text-[#8C8C8C] border-[#2E2E2E] hover:text-[#F5F4F2]'
+                  : 'bg-[#141414]/90 text-[#8C8C8C] border-white/[0.08] hover:text-[#F5F4F2]'
               }`}
             >
               <Eye className="w-3 h-3" />
@@ -213,7 +213,7 @@ export default function ShopPage({
         </div>
 
         {/* Content Layout: Sidebar Filters + Products Grid */}
-        <div className="flex items-start gap-10">
+        <div className="flex items-start gap-8 lg:gap-10">
           
           {/* Desktop Filter Sidebar */}
           <ProductFilters
@@ -236,7 +236,7 @@ export default function ShopPage({
           {/* Product Grid / Empty State Area */}
           <div className="flex-1 min-w-0">
             {/* Active Filters Summary Bar */}
-            <div className="flex items-center justify-between mb-6 pb-2 border-b border-[#1E1E1E] text-xs font-mono text-[#8C8C8C]">
+            <div className="flex items-center justify-between mb-6 text-xs font-mono text-[#8C8C8C]">
               <span>
                 Showing {filteredProducts.length} {filteredProducts.length === 1 ? 'Product' : 'Products'}
                 {useSampleData && ' (QA Sample Preview)'}

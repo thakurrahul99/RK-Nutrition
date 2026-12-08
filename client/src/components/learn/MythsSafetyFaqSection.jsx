@@ -91,7 +91,7 @@ export default function MythsSafetyFaqSection() {
   return (
     <>
       {/* 09 — Interactive Myths vs Facts */}
-      <section id="myths" className="scroll-mt-20 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="myths" className="scroll-mt-20 bg-transparent py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="max-w-3xl space-y-3">
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">
@@ -156,7 +156,7 @@ export default function MythsSafetyFaqSection() {
       </section>
 
       {/* 10 — Safety & Awareness */}
-      <section id="safety" className="scroll-mt-20 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="safety" className="scroll-mt-20 bg-transparent py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-[#151011] border-l-4 border-[#E11D2E] p-6 sm:p-10 space-y-6">
             <div className="flex items-center gap-3">
@@ -184,7 +184,7 @@ export default function MythsSafetyFaqSection() {
       </section>
 
       {/* 11 — Educational FAQs */}
-      <section id="learn-faq" className="scroll-mt-20 bg-[#0E0E0E] py-14 sm:py-20">
+      <section id="learn-faq" className="scroll-mt-20 bg-transparent pt-10 pb-16 sm:py-14">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="space-y-2">
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold flex items-center gap-2">

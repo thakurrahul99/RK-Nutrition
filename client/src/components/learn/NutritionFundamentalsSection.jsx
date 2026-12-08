@@ -53,7 +53,7 @@ export default function NutritionFundamentalsSection() {
   };
 
   return (
-    <section id="basics" className="scroll-mt-20 bg-[#121212] border-b border-[#1E1E1E] py-14 sm:py-20">
+    <section id="basics" className="scroll-mt-20 bg-transparent py-10 sm:py-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left: Editorial Overview (5 cols) */}

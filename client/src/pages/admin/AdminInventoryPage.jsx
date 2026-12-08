@@ -98,19 +98,22 @@ export default function AdminInventoryPage() {
     if (!edit) return;
 
     setIsSavingId(product.id);
-    const updates = {};
+    const updates = { expectedUpdatedAt: product.updatedAt };
     if (edit.stock !== undefined) updates.stock = edit.stock;
     if (edit.threshold !== undefined) updates.lowStockThreshold = edit.threshold;
 
     const res = await updateProduct(product.id, updates);
     if (res.success) {
       showToast(`Stock for "${product.name}" updated successfully.`, 'success');
-      logActivity(`Updated stock for ${product.name} to ${edit.stock ?? product.stock} units`, 'inventory');
+      logActivity(`Updated stock for ${product.name} to ${res.product?.stock ?? edit.stock ?? product.stock} units`, 'inventory');
       setLocalStockEdits((prev) => {
         const next = { ...prev };
         delete next[product.id];
         return next;
       });
+    } else if (res.code === 'CONCURRENT_MODIFICATION') {
+      await refreshProducts();
+      showToast(res.error || 'Inventory changed due to a recent order. Refreshed latest stock.', 'error');
     } else {
       showToast(res.error || 'Failed to update stock.', 'error');
     }

@@ -70,7 +70,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#0E0E0E] relative overflow-hidden page-enter">
+    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#0B0B0B] relative overflow-hidden page-enter">
       {/* Background ambient red flare */}
       <div 
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full pointer-events-none opacity-25 blur-3xl"
@@ -85,7 +85,7 @@ export default function LoginPage() {
         description="Sign in to your RK Nutrition customer account to track orders, manage delivery addresses, and view your supplement stack." 
       />
 
-      <div className="w-full max-w-md space-y-6 sm:space-y-8 bg-[#141414] border border-[#262626] p-5 sm:p-10 shadow-2xl relative z-10 card-hover-lift">
+      <div className="w-full max-w-md space-y-6 sm:space-y-8 float-surface p-5 sm:p-10 relative z-10 overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#E11D2E] via-[#FF3B4E] to-[#B01422]" />
 
         {/* Header */}

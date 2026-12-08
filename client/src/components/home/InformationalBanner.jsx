@@ -5,15 +5,10 @@ export default function InformationalBanner() {
   return (
     <section 
       aria-label="Launch Promotion Banner"
-      className="relative py-16 bg-[#0E0E0E] border-b border-[#222222] overflow-hidden"
+      className="relative py-8 sm:py-10 lg:py-12 bg-transparent overflow-hidden"
     >
-      {/* Background Molecular Texture */}
-      <div className="absolute inset-0 pointer-events-none select-none opacity-10">
-        <div className="absolute inset-0 bg-[radial-gradient(#F5F4F2_1px,transparent_1px)] [background-size:24px_24px]" />
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="relative bg-[#141414] border border-[#262626] p-8 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-2xl overflow-hidden">
+        <div className="relative float-surface p-8 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 overflow-hidden">
           {/* Signature RK red corner notch */}
           <div className="absolute top-0 right-0 w-3 h-3 bg-[#E11D2E] z-10 pointer-events-none" />
 

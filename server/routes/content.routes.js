@@ -1,161 +1,255 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { getDb, saveDb, addLog, Content, StoreSettings } from '../config/db.js';
+import { getDb, saveDb, addLog, Content, StoreSettings, AuditLog } from '../config/db.js';
 import { authenticateToken, requireSuperAdmin, requireClientAdmin } from '../middleware/auth.js';
+import { isSafeUrl } from '../utils/security.js';
+import { logEvent } from '../utils/logger.js';
 
 const router = Router();
 
-// Helper to persist content updates to MongoDB Atlas (prevents data loss on Render restarts)
 const syncContentToMongo = async (db) => {
   if (mongoose.connection.readyState === 1) {
-    await Content.findOneAndUpdate({}, { $set: db.content }, { upsert: true }).catch((err) => {
-      console.warn('[Content Route] MongoDB Content sync error:', err.message);
-    });
+    const { _id, __v, ...cleanContent } = db.content || {};
+    await Content.findOneAndUpdate({}, { $set: cleanContent }, { upsert: true });
   }
 };
 
 // GET /api/content (Public read of website branding and copy)
-router.get('/', (req, res) => {
-  const db = getDb();
-  res.json({
-    success: true,
-    content: db.content
-  });
+router.get('/', async (req, res) => {
+  try {
+    const db = getDb();
+    let content = db.content;
+    if (mongoose.connection.readyState === 1) {
+      const doc = await Content.findOne().lean();
+      if (doc) {
+        content = doc;
+        db.content = doc;
+        saveDb(db);
+      }
+    }
+    res.json({
+      success: true,
+      content
+    });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Content fetch error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to retrieve content.' });
+  }
 });
 
 // PUT /api/content/homepage (SUPER_ADMIN ONLY)
 router.put('/homepage', authenticateToken, requireSuperAdmin, async (req, res) => {
-  const db = getDb();
-  const { hero, sectionOrder, sectionVisibility, banner } = req.body;
+  try {
+    const db = getDb();
+    const { hero, sectionOrder, sectionVisibility, banner } = req.body;
 
-  if (hero) db.content.homepage.hero = { ...db.content.homepage.hero, ...hero };
-  if (Array.isArray(sectionOrder)) db.content.homepage.sectionOrder = sectionOrder;
-  if (sectionVisibility) db.content.homepage.sectionVisibility = { ...db.content.homepage.sectionVisibility, ...sectionVisibility };
-  if (banner) {
-    db.content.homepage.banner = { ...db.content.homepage.banner, ...banner };
-    if (!db.storeSettings) db.storeSettings = {};
-    db.storeSettings.announcement = {
-      ...db.storeSettings.announcement,
-      ...banner,
-      enabled: Boolean(banner.enabled ?? banner.isActive),
-      isActive: Boolean(banner.isActive ?? banner.enabled)
-    };
+    if (!db.content) db.content = {};
+    if (!db.content.homepage) db.content.homepage = {};
+
+    if (hero) db.content.homepage.hero = { ...db.content.homepage.hero, ...hero };
+    if (Array.isArray(sectionOrder)) db.content.homepage.sectionOrder = sectionOrder;
+    if (sectionVisibility) db.content.homepage.sectionVisibility = { ...db.content.homepage.sectionVisibility, ...sectionVisibility };
+    if (banner) {
+      db.content.homepage.banner = { ...db.content.homepage.banner, ...banner };
+      if (!db.storeSettings) db.storeSettings = {};
+      db.storeSettings.announcement = {
+        ...db.storeSettings.announcement,
+        ...banner,
+        enabled: Boolean(banner.enabled ?? banner.isActive),
+        isActive: Boolean(banner.isActive ?? banner.enabled)
+      };
+    }
+
+    await syncContentToMongo(db);
+    saveDb(db);
+    addLog('INFO', 'CONTENT', `Homepage composition updated by Super Admin (${req.user.name})`);
+
+    res.json({ success: true, homepage: db.content.homepage });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Homepage update error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update homepage content.' });
   }
-
-  saveDb(db);
-  await syncContentToMongo(db);
-  addLog('INFO', 'CONTENT', `Homepage composition updated by Super Admin (${req.user.name})`);
-
-  res.json({ success: true, homepage: db.content.homepage });
 });
 
 // PUT /api/content/announcement (Client Admin or Super Admin)
 router.put('/announcement', authenticateToken, requireClientAdmin, async (req, res) => {
-  const db = getDb();
-  const banner = req.body;
+  try {
+    const db = getDb();
+    const banner = req.body || {};
 
-  if (!db.content.homepage) db.content.homepage = {};
-  db.content.homepage.banner = {
-    ...db.content.homepage.banner,
-    ...banner,
-    enabled: Boolean(banner.enabled ?? banner.isActive),
-    isActive: Boolean(banner.isActive ?? banner.enabled)
-  };
+    if (!db.content) db.content = {};
+    if (!db.content.homepage) db.content.homepage = {};
+    const nextEnabled = Boolean(banner.enabled ?? banner.isActive);
+    const candidateHref = String(banner.ctaHref || banner.linkHref || db.content.homepage.banner?.ctaHref || '/products').trim();
+    const safeHref = isSafeUrl(candidateHref) ? candidateHref : '/products';
 
-  if (!db.storeSettings) db.storeSettings = {};
-  db.storeSettings.announcement = {
-    ...db.content.homepage.banner
-  };
+    db.content.homepage.banner = {
+      ...db.content.homepage.banner,
+      ...banner,
+      ctaHref: safeHref,
+      linkHref: safeHref,
+      enabled: nextEnabled,
+      isActive: nextEnabled
+    };
 
-  saveDb(db);
-  await syncContentToMongo(db);
-  if (mongoose.connection.readyState === 1) {
-    await StoreSettings.findOneAndUpdate({}, { $set: { announcement: db.storeSettings.announcement } }, { upsert: true }).catch(() => {});
+    if (!db.storeSettings) db.storeSettings = {};
+    db.storeSettings.announcement = {
+      ...db.content.homepage.banner
+    };
+
+    await syncContentToMongo(db);
+    await StoreSettings.findOneAndUpdate({}, { $set: { announcement: db.storeSettings.announcement } }, { upsert: true });
+    saveDb(db);
+    addLog('INFO', 'STORE', `Announcement banner updated by ${req.user.name}`);
+
+    res.json({ success: true, banner: db.content.homepage.banner });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Announcement update error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update announcement banner.' });
   }
-  addLog('INFO', 'STORE', `Announcement banner updated by ${req.user.name}`);
-
-  res.json({ success: true, banner: db.content.homepage.banner });
 });
 
 // PUT /api/content/pages (SUPER_ADMIN ONLY)
 router.put('/pages', authenticateToken, requireSuperAdmin, async (req, res) => {
-  const db = getDb();
-  const { about, contact, faq, shippingPolicy, returnPolicy, privacyPolicy, termsOfService } = req.body;
+  try {
+    const db = getDb();
+    const { about, contact, faq, shippingPolicy, returnPolicy, privacyPolicy, termsOfService } = req.body;
 
-  if (about) db.content.pages.about = { ...db.content.pages.about, ...about };
-  if (contact) db.content.pages.contact = { ...db.content.pages.contact, ...contact };
-  if (Array.isArray(faq)) db.content.pages.faq = faq;
-  if (shippingPolicy) db.content.pages.shippingPolicy = { ...db.content.pages.shippingPolicy, ...shippingPolicy };
-  if (returnPolicy) db.content.pages.returnPolicy = { ...db.content.pages.returnPolicy, ...returnPolicy };
-  if (privacyPolicy) db.content.pages.privacyPolicy = { ...db.content.pages.privacyPolicy, ...privacyPolicy };
-  if (termsOfService) db.content.pages.termsOfService = { ...db.content.pages.termsOfService, ...termsOfService };
+    if (!db.content) db.content = {};
+    if (!db.content.pages) db.content.pages = {};
 
-  saveDb(db);
-  await syncContentToMongo(db);
-  addLog('INFO', 'CONTENT', `Informational pages updated by Super Admin (${req.user.name})`);
+    if (about) db.content.pages.about = { ...db.content.pages.about, ...about };
+    if (contact) db.content.pages.contact = { ...db.content.pages.contact, ...contact };
+    if (Array.isArray(faq)) db.content.pages.faq = faq;
+    if (shippingPolicy) db.content.pages.shippingPolicy = { ...db.content.pages.shippingPolicy, ...shippingPolicy };
+    if (returnPolicy) db.content.pages.returnPolicy = { ...db.content.pages.returnPolicy, ...returnPolicy };
+    if (privacyPolicy) db.content.pages.privacyPolicy = { ...db.content.pages.privacyPolicy, ...privacyPolicy };
+    if (termsOfService) db.content.pages.termsOfService = { ...db.content.pages.termsOfService, ...termsOfService };
 
-  res.json({ success: true, pages: db.content.pages });
+    await syncContentToMongo(db);
+    saveDb(db);
+    addLog('INFO', 'CONTENT', `Informational pages updated by Super Admin (${req.user.name})`);
+
+    res.json({ success: true, pages: db.content.pages });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Pages update error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update informational pages.' });
+  }
 });
 
 // PUT /api/content/branding (SUPER_ADMIN ONLY)
 router.put('/branding', authenticateToken, requireSuperAdmin, async (req, res) => {
-  const db = getDb();
-  const updates = req.body;
+  try {
+    const db = getDb();
+    const updates = req.body || {};
 
-  db.content.branding = {
-    ...db.content.branding,
-    ...updates,
-    colors: { ...db.content.branding.colors, ...(updates.colors || {}) }
-  };
+    if (!db.content) db.content = {};
+    db.content.branding = {
+      ...db.content.branding,
+      ...updates,
+      colors: { ...(db.content.branding?.colors || {}), ...(updates.colors || {}) }
+    };
 
-  saveDb(db);
-  await syncContentToMongo(db);
-  addLog('INFO', 'BRANDING', `Visual identity palette & typography updated by Super Admin (${req.user.name})`);
+    await syncContentToMongo(db);
+    saveDb(db);
+    addLog('INFO', 'BRANDING', `Visual identity palette & typography updated by Super Admin (${req.user.name})`);
 
-  res.json({ success: true, branding: db.content.branding });
+    res.json({ success: true, branding: db.content.branding });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Branding update error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update branding.' });
+  }
 });
 
 // PUT /api/content/navigation (SUPER_ADMIN ONLY)
 router.put('/navigation', authenticateToken, requireSuperAdmin, async (req, res) => {
-  const db = getDb();
-  const { headerLinks, footerLinks, socialLinks } = req.body;
+  try {
+    const db = getDb();
+    const { headerLinks, footerLinks, socialLinks } = req.body;
 
-  if (Array.isArray(headerLinks)) db.content.navigation.headerLinks = headerLinks;
-  if (Array.isArray(footerLinks)) db.content.navigation.footerLinks = footerLinks;
-  if (socialLinks) db.content.navigation.socialLinks = { ...db.content.navigation.socialLinks, ...socialLinks };
+    if (!db.content) db.content = {};
+    if (!db.content.navigation) db.content.navigation = {};
 
-  saveDb(db);
-  await syncContentToMongo(db);
-  addLog('INFO', 'NAVIGATION', `Header & footer navigation updated by Super Admin (${req.user.name})`);
+    const sanitizeLinkList = (list) =>
+      list.map((item) => ({
+        ...item,
+        path: item?.path && isSafeUrl(String(item.path)) ? String(item.path).trim() : '/'
+      }));
 
-  res.json({ success: true, navigation: db.content.navigation });
+    if (Array.isArray(headerLinks)) db.content.navigation.headerLinks = sanitizeLinkList(headerLinks);
+    if (Array.isArray(footerLinks)) db.content.navigation.footerLinks = sanitizeLinkList(footerLinks);
+    if (socialLinks && typeof socialLinks === 'object') {
+      const safeSocial = { ...db.content.navigation.socialLinks };
+      for (const [k, v] of Object.entries(socialLinks)) {
+        if (!v || isSafeUrl(String(v))) safeSocial[k] = v;
+      }
+      db.content.navigation.socialLinks = safeSocial;
+    }
+
+    await syncContentToMongo(db);
+    saveDb(db);
+    addLog('INFO', 'NAVIGATION', `Header & footer navigation updated by Super Admin (${req.user.name})`);
+
+    res.json({ success: true, navigation: db.content.navigation });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Navigation update error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update navigation.' });
+  }
 });
 
 // PUT /api/content/advanced (SUPER_ADMIN ONLY: Maintenance mode, analytics, SMTP, SEO)
 router.put('/advanced', authenticateToken, requireSuperAdmin, async (req, res) => {
-  const db = getDb();
-  const { analytics, smtp, maintenanceMode, maintenanceMessage, seo } = req.body;
+  try {
+    const db = getDb();
+    const { analytics, smtp, maintenanceMode, maintenanceMessage, seo } = req.body;
 
-  if (seo) db.content.advanced.seo = { ...(db.content.advanced.seo || {}), ...seo };
-  if (analytics) db.content.advanced.analytics = { ...db.content.advanced.analytics, ...analytics };
-  if (smtp) db.content.advanced.smtp = { ...db.content.advanced.smtp, ...smtp };
-  if (maintenanceMode !== undefined) db.content.advanced.maintenanceMode = Boolean(maintenanceMode);
-  if (maintenanceMessage !== undefined) db.content.advanced.maintenanceMessage = maintenanceMessage.trim();
+    if (!db.content) db.content = {};
+    if (!db.content.advanced) db.content.advanced = {};
 
-  saveDb(db);
-  await syncContentToMongo(db);
-  addLog('WARN', 'CONFIG', `Advanced configuration & SEO metadata updated by Super Admin (${req.user.name})`);
+    if (seo) db.content.advanced.seo = { ...(db.content.advanced.seo || {}), ...seo };
+    if (analytics) db.content.advanced.analytics = { ...(db.content.advanced.analytics || {}), ...analytics };
+    if (smtp) db.content.advanced.smtp = { ...(db.content.advanced.smtp || {}), ...smtp };
+    if (maintenanceMode !== undefined) db.content.advanced.maintenanceMode = Boolean(maintenanceMode);
+    if (maintenanceMessage !== undefined) db.content.advanced.maintenanceMessage = String(maintenanceMessage).trim();
 
-  res.json({ success: true, advanced: db.content.advanced });
+    await syncContentToMongo(db);
+    saveDb(db);
+    addLog('WARN', 'CONFIG', `Advanced configuration & SEO metadata updated by Super Admin (${req.user.name})`);
+
+    res.json({ success: true, advanced: db.content.advanced });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Advanced config update error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update advanced settings.' });
+  }
 });
 
-// GET /api/super-admin/logs (SUPER_ADMIN ONLY)
-router.get('/logs', authenticateToken, requireSuperAdmin, (req, res) => {
-  const db = getDb();
-  res.json({
-    success: true,
-    logs: db.logs || []
-  });
+// GET /api/super-admin/logs & /api/content/logs (SUPER_ADMIN ONLY)
+router.get('/logs', authenticateToken, requireSuperAdmin, async (req, res) => {
+  try {
+    const db = getDb();
+    let logs = db.logs || [];
+    if (mongoose.connection.readyState === 1) {
+      const mongoLogs = await AuditLog.find().sort({ createdAt: -1 }).limit(200).lean();
+      if (Array.isArray(mongoLogs) && mongoLogs.length > 0) {
+        logs = mongoLogs.map((l) => ({
+          id: l._id?.toString() || l.id,
+          timestamp: l.createdAt || l.timestamp,
+          level: l.level,
+          module: l.module,
+          category: l.module,
+          message: l.message,
+          userId: l.userId || null
+        }));
+      }
+    }
+    res.json({
+      success: true,
+      logs
+    });
+  } catch (err) {
+    logEvent('ERROR', 'CONTENT', 'Logs fetch error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to retrieve audit logs.' });
+  }
 });
 
 // GET /api/content/backup (SUPER_ADMIN ONLY: Redacted Database JSON Export)
@@ -195,7 +289,6 @@ router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) =
     }
 
     const currentDb = getDb();
-    // Preserve existing password hashes and gateway secrets when restoring redacted backups
     const restoredDb = {
       ...currentDb,
       ...database,
@@ -203,8 +296,8 @@ router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) =
       gatewayConfig: currentDb.gatewayConfig
     };
 
-    saveDb(restoredDb);
     await syncContentToMongo(restoredDb);
+    saveDb(restoredDb);
     addLog('WARN', 'BACKUP', `Database restored from backup snapshot by Super Admin (${req.user.name})`);
 
     res.json({
@@ -212,7 +305,7 @@ router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) =
       message: 'Database backup snapshot successfully restored.'
     });
   } catch (err) {
-    console.error('Database restore error:', err);
+    logEvent('ERROR', 'CONTENT', 'Database restore error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to restore database backup.' });
   }
 });

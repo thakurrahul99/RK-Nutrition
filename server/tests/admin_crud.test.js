@@ -2,6 +2,7 @@ process.env.NODE_ENV = 'test';
 import http from 'http';
 import assert from 'assert';
 import mongoose from 'mongoose';
+import { connectIsolatedTestDb, disconnectIsolatedTestDb } from './helpers/testDb.js';
 import { connectDb } from '../config/db.js';
 import app from '../index.js';
 
@@ -258,7 +259,7 @@ async function runAdminCrudTests() {
 
 const startAdminCrudTests = async () => {
   try {
-    // This test runs in a separate Node process; it must establish its own DB connection.
+    await connectIsolatedTestDb();
     await connectDb();
     await new Promise((resolve, reject) => {
       server = app.listen(5001, '127.0.0.1', resolve);
@@ -266,12 +267,12 @@ const startAdminCrudTests = async () => {
     });
     await runAdminCrudTests();
     await new Promise((resolve) => server.close(resolve));
-    await mongoose.disconnect();
+    await disconnectIsolatedTestDb();
     process.exit(0);
   } catch (err) {
     console.error('Admin CRUD test execution failed:', err);
     if (server?.listening) await new Promise((resolve) => server.close(resolve));
-    await mongoose.disconnect().catch(() => {});
+    await disconnectIsolatedTestDb();
     process.exit(1);
   }
 };

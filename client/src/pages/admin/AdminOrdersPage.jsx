@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { apiRequest } from '../../services/api';
+import { apiRequest, createIdempotencyKey } from '../../services/api';
 import { useContent } from '../../context/ContentContext';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirmation } from '../../context/ConfirmationContext';
@@ -35,6 +35,10 @@ export default function AdminOrdersPage() {
   const [isUpdatingTracking, setIsUpdatingTracking] = useState(false);
   const [trackingForm, setTrackingForm] = useState({ carrier: '', trackingNumber: '', estimatedDelivery: '' });
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [isRefunding, setIsRefunding] = useState(false);
+  const [syncingRefundId, setSyncingRefundId] = useState(null);
 
   const fetchOrders = async () => {
     setIsLoading(true);
@@ -60,6 +64,9 @@ export default function AdminOrdersPage() {
       trackingNumber: order.tracking?.trackingNumber || '',
       estimatedDelivery: est
     });
+    const remaining = Math.max(0, Number(order.total || 0) - Number(order.refundedAmount || 0));
+    setRefundAmount(remaining > 0 ? String(remaining) : '');
+    setRefundReason('');
   };
 
   const handleUpdateStatus = async (newStatus) => {
@@ -94,7 +101,54 @@ export default function AdminOrdersPage() {
       setOrders((prev) => prev.map((o) => (o.id === res.order.id ? res.order : o)));
       showToast(`Payment status updated to ${newPaymentStatus}.`, 'success');
       logActivity(`Updated Order #${selectedOrder.id} payment status to ${newPaymentStatus}`, 'orders');
+    } else {
+      showToast(res.error || 'Failed to update payment status.', 'error');
     }
+  };
+
+  const handleIssueRefund = async (e) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+    setIsRefunding(true);
+    const key = createIdempotencyKey(`ref_${selectedOrder.id}`);
+    const parsedAmt = refundAmount === '' ? null : Number(refundAmount);
+    const res = await apiRequest(`/orders/${encodeURIComponent(selectedOrder.id)}/refund`, {
+      method: 'POST',
+      idempotencyKey: key,
+      body: JSON.stringify({
+        amount: parsedAmt,
+        reason: refundReason.trim() || 'Admin initiated refund'
+      })
+    });
+
+    if (res.success && res.order) {
+      setSelectedOrder(res.order);
+      setOrders((prev) => prev.map((o) => (o.id === res.order.id ? res.order : o)));
+      const nextRemaining = Math.max(0, Number(res.order.total || 0) - Number(res.order.refundedAmount || 0));
+      setRefundAmount(nextRemaining > 0 ? String(nextRemaining) : '');
+      setRefundReason('');
+      showToast(`Refund ${res.refund?.refundId || ''} submitted (${res.refund?.status || 'PENDING'}).`, 'success');
+      logActivity(`Issued refund for Order #${selectedOrder.id}: ₹${res.refund?.amount || parsedAmt} (${res.refund?.status})`, 'orders');
+    } else {
+      showToast(res.error || 'Failed to process refund.', 'error');
+    }
+    setIsRefunding(false);
+  };
+
+  const handleSyncRefund = async (refundId) => {
+    if (!selectedOrder || !refundId) return;
+    setSyncingRefundId(refundId);
+    const res = await apiRequest(`/orders/${encodeURIComponent(selectedOrder.id)}/refund/${encodeURIComponent(refundId)}/sync`, {
+      method: 'POST'
+    });
+    if (res.success && res.order) {
+      setSelectedOrder(res.order);
+      setOrders((prev) => prev.map((o) => (o.id === res.order.id ? res.order : o)));
+      showToast(`Refund ${refundId} status synced: ${res.refund?.status}`, 'info');
+    } else {
+      showToast(res.error || 'Failed to sync refund status.', 'error');
+    }
+    setSyncingRefundId(null);
   };
 
   const handleSaveTracking = async (e) => {
@@ -598,22 +652,119 @@ export default function AdminOrdersPage() {
                     <span>Subtotal:</span>
                     <span>{formatCurrency(selectedOrder.subtotal)}</span>
                   </div>
-                  {selectedOrder.discountAmount > 0 && (
+                  {(selectedOrder.discount ?? selectedOrder.discountAmount ?? 0) > 0 && (
                     <div className="flex justify-between text-[#4CAF50]">
                       <span>Discount ({selectedOrder.couponCode || 'Promo'}):</span>
-                      <span>-{formatCurrency(selectedOrder.discountAmount)}</span>
+                      <span>-{formatCurrency(selectedOrder.discount ?? selectedOrder.discountAmount ?? 0)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-[#8C8C8C]">
                     <span>Shipping Fee:</span>
                     <span>{selectedOrder.shippingFee === 0 ? 'FREE' : formatCurrency(selectedOrder.shippingFee)}</span>
                   </div>
+                  {(selectedOrder.refundedAmount || 0) > 0 && (
+                    <div className="flex justify-between text-[#38BDF8]">
+                      <span>Refunded Amount:</span>
+                      <span>-{formatCurrency(selectedOrder.refundedAmount)}</span>
+                    </div>
+                  )}
                   <div className="pt-2 border-t border-[#242424] flex justify-between text-sm font-heading font-bold text-[#F5F4F2] uppercase">
                     <span>Grand Total:</span>
                     <span className="text-[#E11D2E] font-mono font-black">{formatCurrency(selectedOrder.total)}</span>
                   </div>
                 </div>
               </div>
+
+              {/* Refunds Management (Prepaid Gateway Orders) */}
+              {(selectedOrder.paymentMethod !== 'COD' && (['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(selectedOrder.paymentStatus) || (selectedOrder.refunds || []).length > 0 || selectedOrder.needsManualRefund)) && (
+                <div className="p-4 bg-[#111111] border border-[#242424] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#E11D2E] font-bold">
+                      Gateway Refunds & Settlement History
+                    </span>
+                    <span className="text-[10px] font-mono text-[#8C8C8C]">
+                      Refunded: <strong className="text-[#F5F4F2]">{formatCurrency(selectedOrder.refundedAmount || 0)}</strong> / {formatCurrency(selectedOrder.total)}
+                    </span>
+                  </div>
+
+                  {selectedOrder.needsManualRefund && selectedOrder.paymentStatus !== 'REFUNDED' && (
+                    <div className="p-2.5 bg-amber-950/30 border border-amber-800/50 text-[11px] font-mono text-amber-300">
+                      This paid online order was cancelled and requires refund processing.
+                    </div>
+                  )}
+
+                  {['PAID', 'PARTIALLY_REFUNDED'].includes(selectedOrder.paymentStatus) && selectedOrder.paymentDetails?.gatewayPaymentId && (
+                    <form onSubmit={handleIssueRefund} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-[#8C8C8C] mb-1">Refund Amount (₹)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="1"
+                          max={Math.max(1, Number(selectedOrder.total || 0) - Number(selectedOrder.refundedAmount || 0))}
+                          value={refundAmount}
+                          onChange={(e) => setRefundAmount(e.target.value)}
+                          required
+                          className="w-full bg-[#181818] border border-[#2C2C2C] px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-[#8C8C8C] mb-1">Reason</label>
+                        <input
+                          type="text"
+                          value={refundReason}
+                          onChange={(e) => setRefundReason(e.target.value)}
+                          placeholder="e.g. Cancelled before dispatch"
+                          className="w-full bg-[#181818] border border-[#2C2C2C] px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={isRefunding}
+                        className="px-4 py-1.5 bg-[#E11D2E] hover:bg-[#AC1721] disabled:opacity-50 text-xs font-heading uppercase tracking-wider text-[#F5F4F2] font-bold transition-colors h-[30px]"
+                      >
+                        {isRefunding ? 'Processing...' : 'Issue Refund'}
+                      </button>
+                    </form>
+                  )}
+
+                  {Array.isArray(selectedOrder.refunds) && selectedOrder.refunds.length > 0 && (
+                    <div className="divide-y divide-[#202020] border-t border-[#202020] pt-2">
+                      {selectedOrder.refunds.map((rf) => (
+                        <div key={rf.refundId} className="py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                          <div>
+                            <span className="text-[#F5F4F2] font-bold">{rf.refundId}</span>
+                            {rf.gatewayRefundId && <span className="text-[#8C8C8C] ml-2">({rf.gatewayRefundId})</span>}
+                            <span className="block text-[10px] text-[#777]">{rf.reason || 'Refund'}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[#F5F4F2] font-bold">{formatCurrency(rf.amount)}</span>
+                            <span className={`px-1.5 py-0.5 text-[9px] border uppercase ${
+                              rf.status === 'SUCCEEDED'
+                                ? 'border-[#4CAF50]/40 text-[#4CAF50]'
+                                : rf.status === 'FAILED'
+                                ? 'border-[#E11D2E]/40 text-[#E11D2E]'
+                                : 'border-[#EAB308]/40 text-[#EAB308]'
+                            }`}>
+                              {rf.status}
+                            </span>
+                            {rf.status === 'PENDING' && rf.gatewayRefundId && (
+                              <button
+                                type="button"
+                                disabled={syncingRefundId === rf.refundId}
+                                onClick={() => handleSyncRefund(rf.refundId)}
+                                className="px-2 py-0.5 bg-[#1C1C1C] hover:bg-[#252525] border border-[#333] text-[10px] text-[#38BDF8]"
+                              >
+                                {syncingRefundId === rf.refundId ? '...' : 'Sync'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Shipping Tracking Update Form */}
               <form onSubmit={handleSaveTracking} className="p-4 bg-[#111111] border border-[#242424] space-y-3">
@@ -775,10 +926,10 @@ export default function AdminOrdersPage() {
                   <span>Subtotal:</span>
                   <span>{formatCurrency(selectedOrder.subtotal)}</span>
                 </div>
-                {selectedOrder.discountAmount > 0 && (
+                {(selectedOrder.discount ?? selectedOrder.discountAmount ?? 0) > 0 && (
                   <div className="flex justify-between text-green-700">
                     <span>Discount:</span>
-                    <span>-{formatCurrency(selectedOrder.discountAmount)}</span>
+                    <span>-{formatCurrency(selectedOrder.discount ?? selectedOrder.discountAmount ?? 0)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-gray-600">

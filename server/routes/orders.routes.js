@@ -1,103 +1,50 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { getDb, saveDb, addLog, Order, Product, Coupon, Cart, User } from '../config/db.js';
+import { getDb, saveDb, addLog, Order, Product, Coupon, StoreSettings, User } from '../config/db.js';
 import { authenticateToken, requireClientAdmin, optionalAuthenticateToken } from '../middleware/auth.js';
 import { apiMutationLimiter } from '../middleware/rateLimiter.js';
-import { isValidEmail, isValidPhone, sanitizeInput } from '../utils/security.js';
+import { isValidEmail, sanitizeInput } from '../utils/security.js';
 import { sendOrderConfirmationEmail } from '../utils/mailer.js';
+import { extractIdempotencyKey, executeIdempotent } from '../utils/idempotency.js';
+import {
+  runWithOptionalTransaction,
+  resolveAndAggregateOrderItems,
+  executeAtomicOrderPlacement,
+  restoreInventoryForOrder
+} from '../utils/inventory.js';
+import { executeOrderRefund, syncPendingRefund } from '../utils/refunds.js';
+import { logEvent } from '../utils/logger.js';
 
 const router = Router();
 
-// Public order-lookup rate limiter: per-IP sliding window
+const ALLOWED_ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+const ALLOWED_PAYMENT_STATUSES = ['PENDING', 'AUTHORIZED', 'PAID', 'FAILED', 'PARTIALLY_REFUNDED', 'REFUNDED'];
+
+// Bounded per-IP sliding-window rate limiter for public order tracking
 const publicLookupAttempts = new Map();
 const PUBLIC_LOOKUP_WINDOW_MS = 15 * 60 * 1000;
 const PUBLIC_LOOKUP_MAX_ATTEMPTS = 10;
 
-// Helper to look up an order from MongoDB first, then fallback to db.orders
-async function findOrder(id, db) {
-  let order = null;
-
-  if (mongoose.connection.readyState === 1) {
-    try {
-      const doc = await Order.findOne({
-        $or: [
-          { id },
-          { orderNumber: Number(id) || -1 },
-          ...(mongoose.Types.ObjectId.isValid(id) ? [{ _id: id }] : [])
-        ]
-      }).lean();
-      if (doc) {
-        order = doc;
-      }
-    } catch (e) {
-      console.warn('[Orders Route] Order lookup in MongoDB failed:', e.message);
-    }
-  }
-
-  if (!order) {
-    order = (db.orders || []).find((o) => o.id === id || String(o.orderNumber) === id || String(o._id) === id) || null;
-  }
-
-  return order;
+async function findOrder(id) {
+  if (mongoose.connection.readyState !== 1) return null;
+  const doc = await Order.findOne({
+    $or: [
+      { id },
+      { orderNumber: Number(id) || -1 },
+      ...(mongoose.Types.ObjectId.isValid(id) ? [{ _id: id }] : [])
+    ]
+  }).lean();
+  return doc || null;
 }
 
-// Helper to restore product inventory for a cancelled order (awaited & synchronized)
-async function restoreOrderInventory(order, db) {
-  for (const item of order.items || []) {
-    const qty = Math.max(1, Number(item.quantity) || 1);
-    const product = (db.products || []).find((p) => p.id === item.productId || p.slug === item.productId);
-    if (product) {
-      if (product.stock !== undefined) {
-        product.stock += qty;
-        if (product.stock > 0 && product.availability === 'out-of-stock') {
-          product.availability = 'in-stock';
-        }
-      }
-
-      let matchedVariant = null;
-      if (item.variant) {
-        matchedVariant = (product.variants || []).find(
-          (v) => v.name.toLowerCase() === item.variant.toLowerCase() || v.sku === item.sku
-        );
-        if (matchedVariant && matchedVariant.stock !== undefined) {
-          matchedVariant.stock += qty;
-        }
-      }
-
-      if (mongoose.connection.readyState === 1) {
-        try {
-          if (matchedVariant) {
-            await Product.findOneAndUpdate(
-              { $or: [{ id: product.id }, { sku: product.sku }], 'variants.id': matchedVariant.id },
-              { $inc: { stock: qty, 'variants.$.stock': qty }, $set: { availability: product.availability } }
-            );
-          } else {
-            await Product.findOneAndUpdate(
-              { $or: [{ id: product.id }, { sku: product.sku }] },
-              { $inc: { stock: qty }, $set: { availability: product.availability } }
-            );
-          }
-        } catch (e) {
-          console.warn('Product stock sync on cancel error:', e.message);
-        }
-      }
-    }
-  }
-}
-
-// Helper to synchronize order changes across MongoDB and local cache
 async function syncOrderUpdate(order, db) {
   if (mongoose.connection.readyState === 1) {
-    try {
-      const { _id, __v, ...updateData } = order;
-      await Order.findOneAndUpdate(
-        { $or: [{ id: order.id }, { orderNumber: order.orderNumber }] },
-        { $set: updateData },
-        { new: true, upsert: true }
-      );
-    } catch (err) {
-      console.error('[Orders Route] MongoDB syncOrderUpdate error:', err.message);
-    }
+    const { _id, __v, ...updateData } = order;
+    await Order.findOneAndUpdate(
+      { $or: [{ id: order.id }, { orderNumber: order.orderNumber }] },
+      { $set: updateData },
+      { returnDocument: 'after', upsert: true }
+    );
   }
 
   db.orders = db.orders || [];
@@ -110,48 +57,49 @@ async function syncOrderUpdate(order, db) {
   saveDb(db);
 }
 
+async function refreshProductsCacheFromMongo(productIds = []) {
+  if (mongoose.connection.readyState !== 1 || !Array.isArray(productIds) || productIds.length === 0) return;
+  try {
+    const fresh = await Product.find({ id: { $in: productIds } }).lean();
+    const db = getDb();
+    db.products = db.products || [];
+    for (const p of fresh) {
+      const idx = db.products.findIndex((cached) => cached.id === p.id);
+      if (idx !== -1) db.products[idx] = p;
+      else db.products.push(p);
+    }
+    saveDb(db);
+  } catch {
+    // Non-fatal cache sync
+  }
+}
+
 // GET /api/orders (Client Admin list with search and filters)
 router.get('/', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
     const { status, paymentMethod, paymentStatus, search, page = 1, limit = 500 } = req.query;
-    let orders = [];
+    const mongoOrders = await Order.find().sort({ createdAt: -1 }).lean();
 
-    // 1. Authoritative lookup from MongoDB Atlas
-    if (mongoose.connection.readyState === 1) {
-      try {
-        const mongoOrders = await Order.find().sort({ createdAt: -1 }).lean();
-        if (Array.isArray(mongoOrders)) {
-          orders = mongoOrders;
-          // Keep in-memory cache synchronized with authoritative MongoDB state
-          const db = getDb();
-          db.orders = mongoOrders;
-          saveDb(db);
-        }
-      } catch (e) {
-        console.warn('[Orders Route] MongoDB query failed, falling back to cache:', e.message);
-      }
-    }
+    const db = getDb();
+    db.orders = mongoOrders;
+    saveDb(db);
 
-    // 2. Fallback to cache if MongoDB is offline or disconnected
-    if (!orders || orders.length === 0) {
-      const db = getDb();
-      orders = [...(db.orders || [])];
-    }
+    let orders = mongoOrders;
 
     if (status && status !== 'all') {
-      orders = orders.filter((o) => o.orderStatus?.toLowerCase() === status.toLowerCase());
+      orders = orders.filter((o) => o.orderStatus?.toLowerCase() === String(status).toLowerCase());
     }
 
     if (paymentMethod && paymentMethod !== 'all') {
-      orders = orders.filter((o) => o.paymentMethod?.toLowerCase() === paymentMethod.toLowerCase());
+      orders = orders.filter((o) => o.paymentMethod?.toLowerCase() === String(paymentMethod).toLowerCase());
     }
 
     if (paymentStatus && paymentStatus !== 'all') {
-      orders = orders.filter((o) => o.paymentStatus?.toLowerCase() === paymentStatus.toLowerCase());
+      orders = orders.filter((o) => o.paymentStatus?.toLowerCase() === String(paymentStatus).toLowerCase());
     }
 
     if (search) {
-      const q = search.trim().toLowerCase();
+      const q = String(search).trim().toLowerCase();
       orders = orders.filter(
         (o) =>
           o.id?.toLowerCase().includes(q) ||
@@ -163,11 +111,8 @@ router.get('/', authenticateToken, requireClientAdmin, async (req, res) => {
       );
     }
 
-    // Sort newest first
-    orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.max(1, parseInt(limit, 10) || 500);
+    const limitNum = Math.min(1000, Math.max(1, parseInt(limit, 10) || 500));
     const totalCount = orders.length;
     const paginatedOrders = orders.slice((pageNum - 1) * limitNum, pageNum * limitNum);
 
@@ -179,7 +124,7 @@ router.get('/', authenticateToken, requireClientAdmin, async (req, res) => {
       orders: paginatedOrders
     });
   } catch (err) {
-    console.error('Orders listing error:', err);
+    logEvent('ERROR', 'ORDERS', 'Orders listing error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to retrieve orders.' });
   }
 });
@@ -189,28 +134,15 @@ router.get('/my-orders', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
     const userEmail = (req.user.email || '').toLowerCase();
-    let orders = [];
 
-    if (mongoose.connection.readyState === 1) {
-      try {
-        orders = await Order.find({
-          $or: [
-            { userId: userId },
-            { 'customer.email': userEmail }
-          ]
-        }).sort({ createdAt: -1 }).lean();
-      } catch (e) {
-        console.warn('MongoDB my-orders query error:', e.message);
-      }
-    }
-
-    if (!orders || orders.length === 0) {
-      const db = getDb();
-      orders = (db.orders || []).filter(
-        (o) => o.userId === userId || o.customer?.email?.toLowerCase() === userEmail
-      );
-      orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    }
+    const orders = await Order.find({
+      $or: [
+        { userId },
+        ...(userEmail ? [{ userId: null, 'customer.email': userEmail }] : [])
+      ]
+    })
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json({
       success: true,
@@ -218,7 +150,7 @@ router.get('/my-orders', authenticateToken, async (req, res) => {
       orders
     });
   } catch (err) {
-    console.error('My-orders error:', err);
+    logEvent('ERROR', 'ORDERS', 'My-orders query error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to retrieve customer orders.' });
   }
 });
@@ -226,21 +158,28 @@ router.get('/my-orders', authenticateToken, async (req, res) => {
 // GET /api/orders/public/:id (Public tracking with phone number verification)
 router.get('/public/:id', async (req, res) => {
   try {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown-ip';
-    const now = Date.now();
-    const attempt = publicLookupAttempts.get(ip);
+    if (process.env.NODE_ENV !== 'test' || process.env.ENABLE_RATE_LIMIT_IN_TEST === 'true') {
+      const ip = req.ip || req.socket?.remoteAddress || 'unknown-ip';
+      const now = Date.now();
+      const attempt = publicLookupAttempts.get(ip);
 
-    if (!attempt || now - attempt.firstAttemptTime >= PUBLIC_LOOKUP_WINDOW_MS) {
-      publicLookupAttempts.set(ip, { count: 1, firstAttemptTime: now });
-    } else if (attempt.count >= PUBLIC_LOOKUP_MAX_ATTEMPTS) {
-      const remainingSecs = Math.ceil((PUBLIC_LOOKUP_WINDOW_MS - (now - attempt.firstAttemptTime)) / 1000);
-      return res.status(429).json({
-        success: false,
-        error: `Too many lookup attempts. Please retry in ${remainingSecs} seconds.`
-      });
-    } else {
-      attempt.count += 1;
-      publicLookupAttempts.set(ip, attempt);
+      if (!attempt || now - attempt.firstAttemptTime >= PUBLIC_LOOKUP_WINDOW_MS) {
+        if (publicLookupAttempts.size >= 5000) {
+          for (const [k, v] of publicLookupAttempts.entries()) {
+            if (now - v.firstAttemptTime >= PUBLIC_LOOKUP_WINDOW_MS) publicLookupAttempts.delete(k);
+          }
+        }
+        publicLookupAttempts.set(ip, { count: 1, firstAttemptTime: now });
+      } else if (attempt.count >= PUBLIC_LOOKUP_MAX_ATTEMPTS) {
+        const remainingSecs = Math.ceil((PUBLIC_LOOKUP_WINDOW_MS - (now - attempt.firstAttemptTime)) / 1000);
+        return res.status(429).json({
+          success: false,
+          error: `Too many lookup attempts. Please retry in ${remainingSecs} seconds.`
+        });
+      } else {
+        attempt.count += 1;
+        publicLookupAttempts.set(ip, attempt);
+      }
     }
 
     const { id } = req.params;
@@ -249,18 +188,9 @@ router.get('/public/:id', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Enter the 10-digit mobile number used for this order.' });
     }
 
-    // Production orders are stored in MongoDB; retain the cache lookup for legacy/local orders.
-    let order = null;
-    if (mongoose.connection.readyState === 1) {
-      order = await Order.findOne({
-        $or: [{ id }, { orderNumber: Number(id) || -1 }]
-      }).lean();
-    }
-
-    if (!order) {
-      const db = getDb();
-      order = (db.orders || []).find((o) => o.id === id || String(o.orderNumber) === id) || null;
-    }
+    const order = await Order.findOne({
+      $or: [{ id }, { orderNumber: Number(id) || -1 }]
+    }).lean();
 
     const orderPhone = String(order?.customer?.phone || '').replace(/\D/g, '');
     if (!order || phone.slice(-10) !== orderPhone.slice(-10)) {
@@ -285,31 +215,37 @@ router.get('/public/:id', async (req, res) => {
         total: order.total,
         paymentMethod: order.paymentMethod,
         paymentStatus: order.paymentStatus,
+        refundStatus: order.refundStatus || 'NONE',
+        refundedAmount: order.refundedAmount || 0,
         orderStatus: order.orderStatus,
         tracking: order.tracking,
         createdAt: order.createdAt
       }
     });
   } catch (err) {
-    console.error('Public order lookup error:', err);
+    logEvent('ERROR', 'ORDERS', 'Public order lookup error', { error: err.message });
     return res.status(500).json({ success: false, error: 'Unable to retrieve this order right now. Please try again.' });
   }
 });
 
-// GET /api/orders/:id (Order Details)
+// GET /api/orders/:id (Order Details — strictly Admin or Order Owner)
 router.get('/:id', optionalAuthenticateToken, async (req, res) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Authentication required to view order details.' });
+    }
+
     const { id } = req.params;
-    const db = getDb();
-    const order = await findOrder(id, db);
+    const order = await findOrder(id);
 
     if (!order) {
       return res.status(404).json({ success: false, error: 'Order not found.' });
     }
 
-    // Authorization check: Admin or Order owner
-    const isAdmin = req.user?.role === 'CLIENT_ADMIN' || req.user?.role === 'SUPER_ADMIN';
-    const isOwner = req.user && (order.userId === req.user.id || order.customer?.email?.toLowerCase() === (req.user.email || '').toLowerCase());
+    const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
+    const isOwner =
+      order.userId === req.user.id ||
+      (!order.userId && order.customer?.email?.toLowerCase() === (req.user.email || '').toLowerCase());
 
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ success: false, error: 'Access denied: You cannot view this order.' });
@@ -320,369 +256,239 @@ router.get('/:id', optionalAuthenticateToken, async (req, res) => {
       order
     });
   } catch (err) {
-    console.error('Order retrieval error:', err);
+    logEvent('ERROR', 'ORDERS', 'Order retrieval error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to retrieve order details.' });
   }
 });
 
-// POST /api/orders (Customer Checkout Creation)
+// POST /api/orders (Customer Checkout Creation — Atomic Inventory + Idempotency Key)
 router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
   try {
-    const { customer, items, paymentMethod, couponCode } = req.body;
-    const db = getDb();
+    const { customer, items, paymentMethod, couponCode, notes } = req.body;
+    const idempotencyKey = extractIdempotencyKey(req);
 
-    // 1. Customer Details Validation
-    if (!customer || !customer.name || !customer.phone || !customer.address || !customer.city || !customer.pincode) {
+    // 1. Validate request before acquiring idempotency lock on malformed payload
+    if (!customer || typeof customer !== 'object' || !customer.name || !customer.phone || !customer.address || !customer.city || !customer.pincode) {
       return res.status(400).json({ success: false, error: 'Full delivery name, phone, address, city, and PIN code are required.' });
     }
 
-    const cleanEmail = (customer.email || req.user?.email || '').trim().toLowerCase();
-    const cleanPhone = customer.phone.replace(/\D/g, '');
+    const cleanEmail = String(customer.email || req.user?.email || '').trim().toLowerCase();
+    if (!cleanEmail || !isValidEmail(cleanEmail)) {
+      return res.status(400).json({ success: false, error: 'A valid email address is required for order confirmation.' });
+    }
+
+    const cleanPhone = String(customer.phone).replace(/\D/g, '');
     if (cleanPhone.length < 10) {
       return res.status(400).json({ success: false, error: 'Valid 10-digit phone number is required.' });
     }
 
-    // 2. Items Validation
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, error: 'Cart is empty. Please add products.' });
     }
 
-    let subtotal = 0;
-    const verifiedItems = [];
-    const prepaidRequiring = [];
-    const stockUpdates = [];
-
-    // 3. Authoritative Inventory and Pricing Verification
-    for (const item of items) {
-      const product = (db.products || []).find((p) => p.id === item.productId || p.slug === item.productId);
-      if (!product || product.status !== 'published') {
-        return res.status(400).json({ success: false, error: `Product "${item.productId}" is no longer available.` });
-      }
-
-      const qty = Math.max(1, Number(item.quantity) || 1);
-
-      // Resolve variant
-      let variant = null;
-      if (item.variantId) {
-        variant = (product.variants || []).find((v) => v.id === item.variantId);
-      } else if (item.variant && item.variant.id) {
-        variant = (product.variants || []).find((v) => v.id === item.variant.id);
-      } else if (item.variantName && item.variantName !== 'Standard') {
-        variant = (product.variants || []).find((v) => v.name.toLowerCase() === item.variantName.toLowerCase());
-      }
-
-      // Check stock
-      const availableStock = variant ? variant.stock : product.stock;
-      if (availableStock < qty) {
-        return res.status(400).json({
-          success: false,
-          error: `Insufficient stock for "${product.name}${variant ? ' (' + variant.name + ')' : ''}". Available: ${availableStock}, requested: ${qty}.`
-        });
-      }
-
-      const price = variant?.salePrice || variant?.price || product.salePrice || product.price || 0;
-      const itemTotal = price * qty;
-      subtotal += itemTotal;
-
-      if (product.paymentRule === 'PREPAID_ONLY' || product.paymentRule === 'COD_DISABLED') {
-        prepaidRequiring.push(product.name);
-      }
-
-      verifiedItems.push({
-        productId: product.id,
-        name: product.name,
-        variant: variant ? variant.name : (item.variantName || 'Standard'),
-        flavour: variant?.flavour || '',
-        sku: variant?.sku || product.sku,
-        price,
-        quantity: qty,
-        total: itemTotal,
-        image: (product.images && product.images[0]) || product.image || ''
-      });
-
-      stockUpdates.push({ product, variant, qty });
+    const normalizedMethod = String(paymentMethod || 'COD').trim().toUpperCase();
+    if (!['COD', 'UPI', 'CARD'].includes(normalizedMethod)) {
+      return res.status(400).json({ success: false, error: `Unsupported payment method "${normalizedMethod}".` });
     }
 
-    // 4. Mixed Cart Payment Rule Check
-    const normalizedMethod = (paymentMethod || 'COD').toUpperCase();
-    if (normalizedMethod === 'COD' && prepaidRequiring.length > 0) {
-      return res.status(400).json({
-        success: false,
-        error: `Cash on Delivery is unavailable for this order because the following product(s) require prepaid payment: ${prepaidRequiring.join(', ')}.`
-      });
-    }
+    const normalizedPayloadForHash = {
+      customer: {
+        name: String(customer.name).trim(),
+        email: cleanEmail,
+        phone: cleanPhone,
+        address: String(customer.address).trim(),
+        city: String(customer.city).trim(),
+        state: String(customer.state || '').trim(),
+        pincode: String(customer.pincode).trim()
+      },
+      items: items.map((it) => ({
+        productId: String(it.productId || '').trim(),
+        variantId: it.variantId || it.variant?.id || null,
+        variantName: it.variantName || null,
+        quantity: Number(it.quantity) || 1
+      })),
+      paymentMethod: normalizedMethod,
+      couponCode: couponCode ? String(couponCode).trim().toUpperCase() : null
+    };
 
-    // 5. Validate & Calculate Coupon (before mutating stock)
-    let discount = 0;
-    let appliedCoupon = null;
-    let targetCoupon = null;
-    if (couponCode) {
-      const cleanCode = couponCode.trim().toUpperCase();
-      const coupon = (db.coupons || []).find((c) => c.code.toUpperCase() === cleanCode);
-      if (coupon && coupon.isActive) {
-        const notExpired = !coupon.expiryDate || new Date(coupon.expiryDate) >= new Date();
-        const minMet = !coupon.minCartValue || subtotal >= coupon.minCartValue;
-        const underGlobalMax = !coupon.maxUses || (coupon.usedCount || 0) < coupon.maxUses;
-        const customerUses = (coupon.usedByCustomers || []).filter((uid) => uid === req.user.id).length;
-        const underCustomerLimit = !coupon.perCustomerLimit || customerUses < coupon.perCustomerLimit;
-
-        if (notExpired && minMet && underGlobalMax && underCustomerLimit) {
-          if (coupon.discountType === 'percentage') {
-            discount = Math.round((subtotal * coupon.discountValue) / 100);
-          } else {
-            discount = Math.min(coupon.discountValue, subtotal);
+    return await executeIdempotent({
+      req,
+      res,
+      scope: 'order_create',
+      userId: req.user.id,
+      key: idempotencyKey,
+      payloadForHash: normalizedPayloadForHash,
+      recoverExisting: async (existingRec) => {
+        if (!existingRec?.resourceId) return null;
+        const alreadyCreated = await Order.findOne({ id: existingRec.resourceId }).lean();
+        if (!alreadyCreated) return null;
+        return {
+          httpStatus: 201,
+          resourceId: alreadyCreated.id,
+          responseBody: {
+            success: true,
+            message: 'Order placed successfully.',
+            order: alreadyCreated
           }
+        };
+      },
+      handler: async ({ updateProgress }) => {
+        // 2. Fetch fresh StoreSettings from MongoDB
+        const db = getDb();
+        const storeSettingsDoc = await StoreSettings.findOne().lean();
+        const paymentMethodsCfg = storeSettingsDoc?.paymentMethods || db.paymentMethods || {};
+
+        if (normalizedMethod === 'COD' && paymentMethodsCfg.cod?.enabled === false) {
+          return res.status(400).json({
+            success: false,
+            error: 'Cash on Delivery is currently disabled in store settings.'
+          });
+        }
+        if (normalizedMethod === 'UPI' && paymentMethodsCfg.upi?.enabled === false) {
+          return res.status(400).json({ success: false, error: 'UPI payment is currently disabled in store settings.' });
+        }
+        if (normalizedMethod === 'CARD' && paymentMethodsCfg.card?.enabled === false) {
+          return res.status(400).json({ success: false, error: 'Card payment is currently disabled in store settings.' });
+        }
+
+        // 3. Authoritative Inventory & Pricing Verification directly from MongoDB
+        const {
+          subtotal,
+          verifiedItems,
+          prepaidRequiring,
+          stockUpdates
+        } = await resolveAndAggregateOrderItems(items);
+
+        if (normalizedMethod === 'COD' && prepaidRequiring.length > 0) {
+          return res.status(400).json({
+            success: false,
+            error: `Cash on Delivery is unavailable for this order because the following product(s) require prepaid payment: ${[...new Set(prepaidRequiring)].join(', ')}.`
+          });
+        }
+
+        // 4. Validate Coupon against authoritative MongoDB Coupon
+        let discount = 0;
+        let appliedCoupon = null;
+        let targetCoupon = null;
+        if (couponCode) {
+          const cleanCode = String(couponCode).trim().toUpperCase();
+          const coupon = await Coupon.findOne({ code: cleanCode, isActive: true }).lean();
+          if (!coupon) {
+            return res.status(400).json({ success: false, error: `Coupon "${cleanCode}" is invalid or inactive.` });
+          }
+
+          const notExpired = !coupon.expiryDate || new Date(coupon.expiryDate) >= new Date();
+          if (!notExpired) {
+            return res.status(400).json({ success: false, error: `Coupon "${cleanCode}" has expired.` });
+          }
+          if (coupon.minCartValue && subtotal < coupon.minCartValue) {
+            return res.status(400).json({
+              success: false,
+              error: `Minimum order value of ₹${coupon.minCartValue} required for coupon "${cleanCode}".`
+            });
+          }
+          if (coupon.maxUses && (coupon.usedCount || 0) >= coupon.maxUses) {
+            return res.status(400).json({ success: false, error: `Coupon "${cleanCode}" usage limit reached.` });
+          }
+          const customerUses = (coupon.usedByCustomers || []).filter((uid) => uid === req.user.id).length;
+          if (coupon.perCustomerLimit && customerUses >= coupon.perCustomerLimit) {
+            return res.status(400).json({
+              success: false,
+              error: `You have already reached the usage limit for coupon "${cleanCode}".`
+            });
+          }
+
+          discount = coupon.discountType === 'percentage'
+            ? Math.round((subtotal * coupon.discountValue) / 100)
+            : Math.min(coupon.discountValue, subtotal);
           appliedCoupon = coupon.code;
           targetCoupon = coupon;
         }
-      }
-    }
 
-    // 6. Shipping and Total
-    const freeShippingThreshold = db.storeSettings?.freeShippingThreshold || 999;
-    const standardShippingFee = db.storeSettings?.shippingFee || 99;
-    const shippingFee = subtotal >= freeShippingThreshold ? 0 : standardShippingFee;
-    const total = Math.max(0, subtotal - discount + shippingFee);
+        // 5. Shipping & Total from fresh storeSettings
+        const freeShippingThreshold = Number(storeSettingsDoc?.freeShippingThreshold ?? db.storeSettings?.freeShippingThreshold ?? 999);
+        const standardShippingFee = Number(storeSettingsDoc?.shippingFee ?? db.storeSettings?.shippingFee ?? 99);
+        const shippingFee = subtotal >= freeShippingThreshold ? 0 : standardShippingFee;
+        const total = Math.max(0, subtotal - discount + shippingFee);
 
-    // 7. Atomic Inventory & Coupon Claim (with full rollback on failure)
-    const deductedMongo = [];
-    let claimedMongoCoupon = false;
-
-    const rollbackDeductions = async () => {
-      for (const d of deductedMongo) {
-        try {
-          if (d.variantId) {
-            await Product.findOneAndUpdate(
-              { id: d.productId, 'variants.id': d.variantId },
-              { $inc: { 'variants.$.stock': d.qty, stock: d.stockDeducted }, $set: { availability: 'in-stock' } }
-            );
-          } else {
-            await Product.findOneAndUpdate(
-              { id: d.productId },
-              { $inc: { stock: d.qty }, $set: { availability: 'in-stock' } }
-            );
-          }
-        } catch (rbErr) {
-          console.error('[Orders] Stock rollback error:', rbErr.message);
-        }
-      }
-      if (claimedMongoCoupon && targetCoupon) {
-        try {
-          await Coupon.findOneAndUpdate(
-            { code: targetCoupon.code },
-            { $inc: { usedCount: -1 } }
-          );
-        } catch (rbErr) {
-          console.error('[Orders] Coupon rollback error:', rbErr.message);
-        }
-      }
-    };
-
-    if (mongoose.connection.readyState === 1) {
-      if (targetCoupon) {
-        const claimed = await Coupon.findOneAndUpdate(
-          {
-            code: targetCoupon.code,
-            isActive: true,
-            $or: [
-              { maxUses: { $lte: 0 } },
-              { $expr: { $lt: ['$usedCount', '$maxUses'] } }
-            ]
-          },
-          {
-            $inc: { usedCount: 1 },
-            $push: { usedByCustomers: req.user.id }
-          },
-          { returnDocument: 'after' }
-        );
-        if (!claimed) {
-          return res.status(400).json({
-            success: false,
-            error: `Coupon "${targetCoupon.code}" has reached its usage limit or is inactive.`
-          });
-        }
-        claimedMongoCoupon = true;
-      }
-
-      for (const { product, variant, qty } of stockUpdates) {
-        let updatedProd = null;
-        if (variant) {
-          const canDeductParent = typeof product.stock === 'number' && product.stock >= qty;
-          const stockDeducted = canDeductParent ? qty : 0;
-          updatedProd = await Product.findOneAndUpdate(
-            {
-              id: product.id,
-              variants: { $elemMatch: { id: variant.id, stock: { $gte: qty } } }
-            },
-            {
-              $inc: {
-                'variants.$.stock': -qty,
-                ...(stockDeducted > 0 ? { stock: -stockDeducted } : {})
-              }
-            },
-            { returnDocument: 'after' }
-          );
-          if (!updatedProd) {
-            await rollbackDeductions();
-            return res.status(400).json({
-              success: false,
-              error: `Insufficient stock for "${product.name} (${variant.name})".`
-            });
-          }
-          deductedMongo.push({ productId: product.id, variantId: variant.id, qty, stockDeducted });
-        } else {
-          updatedProd = await Product.findOneAndUpdate(
-            { id: product.id, stock: { $gte: qty } },
-            { $inc: { stock: -qty } },
-            { returnDocument: 'after' }
-          );
-          if (!updatedProd) {
-            await rollbackDeductions();
-            return res.status(400).json({
-              success: false,
-              error: `Insufficient stock for "${product.name}".`
-            });
-          }
-          deductedMongo.push({ productId: product.id, variantId: null, qty, stockDeducted: qty });
-        }
-
-        if (updatedProd.stock <= 0 && updatedProd.availability !== 'out-of-stock') {
-          await Product.updateOne({ id: product.id }, { $set: { availability: 'out-of-stock' } }).catch(() => {});
-        }
-      }
-    } else if (process.env.NODE_ENV === 'production') {
-      return res.status(503).json({
-        success: false,
-        error: 'Order processing service is temporarily reconnecting to the database. Please try again shortly.'
-      });
-    }
-
-    // 8. Generate Order Reference
-    let maxOrderNumber = 1000;
-    if (mongoose.connection.readyState === 1) {
-      try {
-        const topOrder = await Order.findOne().sort({ orderNumber: -1 }).select('orderNumber').lean();
-        if (topOrder && typeof topOrder.orderNumber === 'number') {
-          maxOrderNumber = Math.max(maxOrderNumber, topOrder.orderNumber);
-        }
-      } catch (e) {
-        console.warn('Could not query top order number from Mongo:', e.message);
-      }
-    }
-    if (Array.isArray(db.orders) && db.orders.length > 0) {
-      const localMax = Math.max(...db.orders.map((o) => o.orderNumber || 1000));
-      maxOrderNumber = Math.max(maxOrderNumber, localMax);
-    }
-    const newOrderNumber = maxOrderNumber + 1;
-    const newOrderId = `ORD-${new Date().getFullYear()}-${newOrderNumber}`;
-
-    const newOrder = {
-      id: newOrderId,
-      orderNumber: newOrderNumber,
-      userId: req.user?.id || null,
-      customer: {
-        name: sanitizeInput(customer.name.trim()),
-        email: cleanEmail,
-        phone: cleanPhone,
-        address: sanitizeInput(customer.address.trim()),
-        city: sanitizeInput(customer.city.trim()),
-        state: sanitizeInput(customer.state?.trim() || ''),
-        pincode: sanitizeInput(customer.pincode.trim())
-      },
-      items: verifiedItems,
-      subtotal,
-      discount,
-      couponCode: appliedCoupon,
-      shippingFee,
-      tax: 0,
-      total,
-      paymentMethod: normalizedMethod,
-      paymentStatus: 'PENDING',
-      orderStatus: 'PENDING',
-      tracking: {
-        carrier: '',
-        trackingNumber: '',
-        shippedAt: null,
-        estimatedDelivery: ''
-      },
-      createdAt: new Date().toISOString()
-    };
-
-    // Persist to MongoDB as authoritative source of truth (rollback inventory/coupon on failure)
-    if (mongoose.connection.readyState === 1) {
-      try {
-        await Order.create(newOrder);
-      } catch (orderErr) {
-        await rollbackDeductions();
-        throw orderErr;
-      }
-    }
-
-    // Synchronize in-memory cache only after DB persistence succeeded
-    for (const { product, variant, qty } of stockUpdates) {
-      if (variant && variant.stock !== undefined) {
-        variant.stock = Math.max(0, variant.stock - qty);
-      }
-      if (product.stock !== undefined) {
-        product.stock = Math.max(0, product.stock - qty);
-        if (product.stock <= 0) {
-          product.availability = 'out-of-stock';
-        }
-      }
-    }
-    if (targetCoupon) {
-      targetCoupon.usedCount = (targetCoupon.usedCount || 0) + 1;
-      targetCoupon.usedByCustomers = targetCoupon.usedByCustomers || [];
-      targetCoupon.usedByCustomers.push(req.user.id);
-    }
-
-    db.orders = db.orders || [];
-    db.orders.unshift(newOrder);
-    saveDb(db);
-
-    // 9. Automatic Delivery Address Saving to Customer Profile
-    if (req.user?.id) {
-      try {
-        const user = (db.users || []).find((u) => u.id === req.user.id);
-        const normAddr = customer.address.trim().toLowerCase();
-        const normCity = customer.city.trim().toLowerCase();
-        const normPin = customer.pincode.trim().toLowerCase();
-
-        let newAddress = null;
-
-        if (user) {
-          user.addresses = user.addresses || [];
-          const alreadyExists = user.addresses.some(
-            (a) =>
-              (a.addressLine1 || '').trim().toLowerCase() === normAddr &&
-              (a.city || '').trim().toLowerCase() === normCity &&
-              (a.postalCode || '').trim().toLowerCase() === normPin
-          );
-
-          if (!alreadyExists) {
-            newAddress = {
-              id: `addr-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-              fullName: customer.name.trim(),
-              phone: cleanPhone,
-              addressLine1: customer.address.trim(),
-              addressLine2: '',
-              city: customer.city.trim(),
-              state: customer.state?.trim() || '',
-              postalCode: customer.pincode.trim(),
-              country: 'India',
-              isDefault: user.addresses.length === 0
+        // 6. Execute atomic transaction / conditional deduction + order creation
+        const newOrder = await executeAtomicOrderPlacement({
+          stockUpdates,
+          verifiedItems,
+          targetCoupon,
+          userId: req.user.id,
+          buildOrderDoc: (newOrderNumber) => {
+            const newOrderId = `ORD-${new Date().getFullYear()}-${newOrderNumber}`;
+            return {
+              id: newOrderId,
+              orderNumber: newOrderNumber,
+              userId: req.user.id,
+              customer: {
+                name: sanitizeInput(customer.name.trim()),
+                email: cleanEmail,
+                phone: cleanPhone,
+                address: sanitizeInput(customer.address.trim()),
+                city: sanitizeInput(customer.city.trim()),
+                state: sanitizeInput(customer.state?.trim() || ''),
+                pincode: sanitizeInput(customer.pincode.trim())
+              },
+              items: verifiedItems,
+              subtotal,
+              discount,
+              couponCode: appliedCoupon,
+              shippingFee,
+              tax: 0,
+              total,
+              paymentMethod: normalizedMethod,
+              paymentStatus: 'PENDING',
+              orderStatus: 'PENDING',
+              tracking: {
+                carrier: '',
+                trackingNumber: '',
+                shippedAt: null,
+                estimatedDelivery: ''
+              },
+              paymentDetails: {
+                gateway: 'razorpay',
+                gatewayOrderId: '',
+                gatewayPaymentId: '',
+                signature: '',
+                amountPaise: Math.round(total * 100),
+                capturedAmountPaise: 0,
+                currency: 'INR',
+                method: '',
+                gatewayStatus: '',
+                failureCode: '',
+                failureReason: '',
+                verifiedAt: null
+              },
+              refundedAmount: 0,
+              refundStatus: 'NONE',
+              refunds: [],
+              needsManualRefund: false,
+              inventoryDeducted: true,
+              inventoryRestored: false,
+              notes: sanitizeInput(String(notes || customer.notes || '').trim().slice(0, 500)),
+              createdAt: new Date().toISOString()
             };
-            user.addresses.push(newAddress);
-            if (!user.phone && cleanPhone) {
-              user.phone = cleanPhone;
-            }
-            saveDb(db);
           }
-        }
+        });
 
-        // Also persist to MongoDB User collection
-        if (mongoose.connection.readyState === 1) {
+        await updateProgress(newOrder.id);
+
+        // 7. Refresh local mirror caches cleanly from committed MongoDB state
+        await refreshProductsCacheFromMongo(stockUpdates.map((s) => s.product.id));
+        db.orders = db.orders || [];
+        db.orders.unshift(newOrder);
+        saveDb(db);
+
+        // 8. Automatic Delivery Address Saving to Customer Profile (MongoDB authoritative)
+        if (req.user?.id) {
           try {
+            const normAddr = customer.address.trim().toLowerCase();
+            const normCity = customer.city.trim().toLowerCase();
+            const normPin = customer.pincode.trim().toLowerCase();
+
             const mongoUser = await User.findOne({ id: req.user.id });
             if (mongoUser) {
               mongoUser.addresses = mongoUser.addresses || [];
@@ -694,70 +500,79 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
               );
 
               if (!mongoExists) {
-                const mongoAddress = newAddress || {
+                const newAddr = {
                   id: `addr-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-                  fullName: customer.name.trim(),
+                  fullName: sanitizeInput(customer.name.trim()),
                   phone: cleanPhone,
-                  addressLine1: customer.address.trim(),
+                  addressLine1: sanitizeInput(customer.address.trim()),
                   addressLine2: '',
-                  city: customer.city.trim(),
-                  state: customer.state?.trim() || '',
-                  postalCode: customer.pincode.trim(),
+                  city: sanitizeInput(customer.city.trim()),
+                  state: sanitizeInput(customer.state?.trim() || ''),
+                  postalCode: sanitizeInput(customer.pincode.trim()),
                   country: 'India',
                   isDefault: mongoUser.addresses.length === 0
                 };
-                mongoUser.addresses.push(mongoAddress);
+                mongoUser.addresses.push(newAddr);
                 if (!mongoUser.phone && cleanPhone) {
                   mongoUser.phone = cleanPhone;
                 }
                 await mongoUser.save();
+
+                const cachedUser = (db.users || []).find((u) => u.id === req.user.id);
+                if (cachedUser) {
+                  cachedUser.addresses = mongoUser.addresses.map((a) => (a.toObject ? a.toObject() : a));
+                  if (!cachedUser.phone && cleanPhone) cachedUser.phone = cleanPhone;
+                  saveDb(db);
+                }
               }
             }
-          } catch (mErr) {
-            console.warn('[Orders] MongoDB address auto-save warning:', mErr.message);
+          } catch (addrErr) {
+            logEvent('WARN', 'ORDERS', 'Address auto-save warning', { error: addrErr.message });
           }
         }
-      } catch (addrErr) {
-        console.warn('[Orders] Address auto-save warning:', addrErr.message);
+
+        // Send confirmation email immediately for COD; prepaid orders send confirmation after payment verify
+        if (normalizedMethod === 'COD' && newOrder.customer.email) {
+          await sendOrderConfirmationEmail(newOrder).catch(() => {});
+        }
+
+        addLog('INFO', 'ORDERS', `Order created: ${newOrder.id} (₹${newOrder.total}) via ${newOrder.paymentMethod}`, req.user);
+
+        return res.status(201).json({
+          success: true,
+          message: 'Order placed successfully.',
+          order: newOrder
+        });
       }
-    }
-
-    // Dispatch confirmation email
-    if (newOrder.customer.email) {
-      await sendOrderConfirmationEmail(newOrder).catch(() => {});
-    }
-
-    addLog('INFO', 'ORDERS', `Order created: ${newOrder.id} for ${newOrder.customer.name} (₹${newOrder.total}) via ${newOrder.paymentMethod}`, req.user);
-
-    res.status(201).json({
-      success: true,
-      message: 'Order placed successfully.',
-      order: newOrder
     });
   } catch (err) {
-    console.error('Order creation error:', err);
-    res.status(500).json({ success: false, error: 'Failed to create order.' });
+    logEvent('ERROR', 'ORDERS', 'Order creation error', { error: err.message });
+    res.status(err.statusCode || 500).json({
+      success: false,
+      error: err.message || 'Failed to create order.'
+    });
   }
 });
 
-// PUT /api/orders/:id/cancel (Cancel Order & Restore Inventory)
+// PUT /api/orders/:id/cancel (Atomic Once-Only Cancellation & Stock Restoration)
 router.put('/:id/cancel', optionalAuthenticateToken, async (req, res) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Authentication required to cancel an order.' });
+    }
+
     const { id } = req.params;
-    const db = getDb();
-    const order = await findOrder(id, db);
+    const order = await findOrder(id);
 
     if (!order) {
       return res.status(404).json({ success: false, error: 'Order not found.' });
     }
 
-    // Authorization
-    const isAdmin = req.user?.role === 'CLIENT_ADMIN' || req.user?.role === 'SUPER_ADMIN';
-    const isOwner = req.user && (
+    const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
+    // Strictly check userId or guest email (never unverified editable phone number)
+    const isOwner =
       order.userId === req.user.id ||
-      (order.customer?.email && req.user.email && order.customer.email.toLowerCase() === req.user.email.toLowerCase()) ||
-      (order.customer?.phone && req.user.phone && order.customer.phone.replace(/\D/g, '') === String(req.user.phone).replace(/\D/g, ''))
-    );
+      (!order.userId && order.customer?.email && req.user.email && order.customer.email.toLowerCase() === req.user.email.toLowerCase());
 
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ success: false, error: 'Unauthorized to cancel this order.' });
@@ -772,107 +587,256 @@ router.put('/:id/cancel', optionalAuthenticateToken, async (req, res) => {
     }
 
     const nowIso = new Date().toISOString();
-    const canceller = req.user ? `${req.user.name} (${req.user.role})` : 'Customer';
+    const canceller = `${req.user.name} (${req.user.role})`;
+    const isPrepaidPaid = order.paymentMethod !== 'COD' && ['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus);
 
-    if (mongoose.connection.readyState === 1) {
+    const updatedOrder = await runWithOptionalTransaction(async (session) => {
       const claimedCancel = await Order.findOneAndUpdate(
-        { id: order.id, orderStatus: { $nin: ['CANCELLED', 'SHIPPED', 'DELIVERED'] } },
-        { $set: { orderStatus: 'CANCELLED', cancelledAt: nowIso, cancelledBy: canceller } },
-        { returnDocument: 'after' }
-      );
+        {
+          id: order.id,
+          orderStatus: { $nin: ['CANCELLED', 'SHIPPED', 'DELIVERED'] },
+          inventoryRestored: { $ne: true }
+        },
+        {
+          $set: {
+            orderStatus: 'CANCELLED',
+            cancelledAt: nowIso,
+            cancelledBy: canceller,
+            inventoryRestored: true,
+            ...(isPrepaidPaid ? { needsManualRefund: true } : {})
+          }
+        },
+        { returnDocument: 'after', ...(session ? { session } : {}) }
+      ).lean();
+
       if (!claimedCancel) {
-        return res.status(400).json({
-          success: false,
-          error: 'Order has already been cancelled or cannot be cancelled in its current status.'
-        });
+        const err = new Error('Order has already been cancelled or cannot be cancelled in its current status.');
+        err.statusCode = 400;
+        throw err;
       }
-    }
 
-    // Restore stock back to products (awaited)
-    await restoreOrderInventory(order, db);
+      try {
+        await restoreInventoryForOrder(order, session);
+      } catch (restoreErr) {
+        if (!session) {
+          // Revert claim if restoration failed cleanly
+          await Order.updateOne(
+            { id: order.id },
+            {
+              $set: {
+                orderStatus: order.orderStatus,
+                cancelledAt: null,
+                cancelledBy: '',
+                inventoryRestored: false,
+                needsManualRefund: order.needsManualRefund || false
+              }
+            }
+          ).catch(() => {});
+        }
+        throw restoreErr;
+      }
 
-    order.orderStatus = 'CANCELLED';
-    order.cancelledAt = nowIso;
-    order.cancelledBy = canceller;
+      return claimedCancel;
+    });
 
-    await syncOrderUpdate(order, db);
+    const db = getDb();
+    await refreshProductsCacheFromMongo((order.items || []).map((i) => i.productId));
+    await syncOrderUpdate(updatedOrder, db);
 
-    addLog('INFO', 'ORDERS', `Order ${order.id} cancelled. Inventory restored.`, req.user);
+    addLog('INFO', 'ORDERS', `Order ${order.id} cancelled (${order.paymentMethod}/${order.paymentStatus}). Inventory restored.`, req.user);
 
     res.json({
       success: true,
-      message: 'Order has been cancelled and stock has been restored.',
-      order
+      message: isPrepaidPaid
+        ? 'Order cancelled and inventory restored. Online payment is flagged for refund review/processing.'
+        : 'Order has been cancelled and stock has been restored.',
+      order: updatedOrder
     });
   } catch (err) {
-    console.error('Order cancellation error:', err);
-    res.status(500).json({ success: false, error: 'Failed to cancel order.' });
+    logEvent('ERROR', 'ORDERS', 'Order cancellation error', { error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, error: err.message || 'Failed to cancel order.' });
   }
 });
 
-// PUT /api/orders/:id/status (Client Admin Update Status)
+// POST /api/orders/:id/refund (Admin initiates full or partial gateway refund)
+router.post('/:id/refund', apiMutationLimiter, authenticateToken, requireClientAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { amount = null, reason = 'Store refund' } = req.body || {};
+    const idempotencyKey = extractIdempotencyKey(req);
+
+    return await executeIdempotent({
+      req,
+      res,
+      scope: 'refund_create',
+      userId: req.user.id,
+      key: idempotencyKey,
+      payloadForHash: { orderId: id, amount: amount ?? null, reason },
+      handler: async ({ updateProgress }) => {
+        const result = await executeOrderRefund({
+          orderId: id,
+          amount,
+          reason,
+          idempotencyKey: typeof idempotencyKey === 'string' ? idempotencyKey : '',
+          actorName: `${req.user.name} (${req.user.role})`
+        });
+        await updateProgress(result.refund?.refundId || result.order?.id);
+        return res.status(200).json({
+          success: true,
+          deduplicated: result.deduplicated,
+          refund: result.refund,
+          order: result.order
+        });
+      }
+    });
+  } catch (err) {
+    logEvent('ERROR', 'REFUNDS', 'Order refund error', { error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, error: err.message || 'Failed to process refund.' });
+  }
+});
+
+// POST /api/orders/:id/refund/:refundId/sync (Sync pending refund status with Razorpay)
+router.post('/:id/refund/:refundId/sync', authenticateToken, requireClientAdmin, async (req, res) => {
+  try {
+    const { id, refundId } = req.params;
+    const result = await syncPendingRefund({ orderId: id, refundId });
+    res.json({
+      success: true,
+      refund: result.refund,
+      order: result.order
+    });
+  } catch (err) {
+    logEvent('ERROR', 'REFUNDS', 'Refund status sync error', { error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, error: err.message || 'Failed to sync refund status.' });
+  }
+});
+
+// PUT /api/orders/:id/status (Client Admin Update Status with validation & safe COD/prepaid guards)
 router.put('/:id/status', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { orderStatus, paymentStatus, carrier, trackingNumber, estimatedDelivery } = req.body;
     const db = getDb();
 
-    const order = await findOrder(id, db);
+    const order = await findOrder(id);
     if (!order) {
       return res.status(404).json({ success: false, error: 'Order not found.' });
     }
 
-    // If changing to CANCELLED from another status, atomically claim & restore inventory
+    if (orderStatus && !ALLOWED_ORDER_STATUSES.includes(orderStatus)) {
+      return res.status(400).json({ success: false, error: `Invalid orderStatus "${orderStatus}".` });
+    }
+    if (paymentStatus && !ALLOWED_PAYMENT_STATUSES.includes(paymentStatus)) {
+      return res.status(400).json({ success: false, error: `Invalid paymentStatus "${paymentStatus}".` });
+    }
+
+    // Prevent fake/manual payment/refund transitions on prepaid gateway orders
+    if (paymentStatus === 'REFUNDED' && order.paymentStatus !== 'REFUNDED') {
+      return res.status(400).json({
+        success: false,
+        error: 'Use the refund endpoint to issue and record verified refunds rather than setting REFUNDED manually.'
+      });
+    }
+    if (
+      paymentStatus === 'PAID' &&
+      order.paymentMethod !== 'COD' &&
+      !order.paymentDetails?.gatewayPaymentId
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Online prepaid orders cannot be marked PAID without a verified gateway transaction ID.'
+      });
+    }
+
+    let workingOrder = { ...order };
+
+    // Atomic cancellation & stock restoration when transitioning to CANCELLED
     if (orderStatus && orderStatus === 'CANCELLED' && order.orderStatus !== 'CANCELLED') {
       const nowIso = new Date().toISOString();
       const canceller = `${req.user.name} (${req.user.role})`;
-      if (mongoose.connection.readyState === 1) {
+      const isPrepaidPaid = order.paymentMethod !== 'COD' && ['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus);
+
+      workingOrder = await runWithOptionalTransaction(async (session) => {
         const claimed = await Order.findOneAndUpdate(
-          { id: order.id, orderStatus: { $ne: 'CANCELLED' } },
-          { $set: { orderStatus: 'CANCELLED', cancelledAt: nowIso, cancelledBy: canceller } },
-          { returnDocument: 'after' }
-        );
+          { id: order.id, orderStatus: { $ne: 'CANCELLED' }, inventoryRestored: { $ne: true } },
+          {
+            $set: {
+              orderStatus: 'CANCELLED',
+              cancelledAt: nowIso,
+              cancelledBy: canceller,
+              inventoryRestored: true,
+              ...(isPrepaidPaid ? { needsManualRefund: true } : {})
+            }
+          },
+          { returnDocument: 'after', ...(session ? { session } : {}) }
+        ).lean();
+
         if (!claimed) {
-          return res.status(400).json({ success: false, error: 'Order has already been cancelled.' });
+          const err = new Error('Order has already been cancelled.');
+          err.statusCode = 400;
+          throw err;
         }
-      }
-      await restoreOrderInventory(order, db);
-      order.cancelledAt = nowIso;
-      order.cancelledBy = canceller;
+
+        try {
+          await restoreInventoryForOrder(order, session);
+        } catch (restoreErr) {
+          if (!session) {
+            await Order.updateOne(
+              { id: order.id },
+              {
+                $set: {
+                  orderStatus: order.orderStatus,
+                  cancelledAt: null,
+                  cancelledBy: '',
+                  inventoryRestored: false
+                }
+              }
+            ).catch(() => {});
+          }
+          throw restoreErr;
+        }
+        return claimed;
+      });
+
+      await refreshProductsCacheFromMongo((order.items || []).map((i) => i.productId));
     }
 
-    if (orderStatus) order.orderStatus = orderStatus;
-    if (paymentStatus) order.paymentStatus = paymentStatus;
-
-    if (!order.tracking) {
-      order.tracking = { carrier: '', trackingNumber: '', shippedAt: null, estimatedDelivery: '' };
+    if (orderStatus && workingOrder.orderStatus !== 'CANCELLED') {
+      workingOrder.orderStatus = orderStatus;
+    }
+    if (paymentStatus) {
+      workingOrder.paymentStatus = paymentStatus;
     }
 
-    if (carrier !== undefined) order.tracking.carrier = carrier.trim();
+    if (!workingOrder.tracking) {
+      workingOrder.tracking = { carrier: '', trackingNumber: '', shippedAt: null, estimatedDelivery: '' };
+    }
+
+    if (carrier !== undefined) workingOrder.tracking.carrier = String(carrier).trim();
     if (trackingNumber !== undefined) {
-      order.tracking.trackingNumber = trackingNumber.trim();
-      if (trackingNumber.trim() && !order.tracking.shippedAt) {
-        order.tracking.shippedAt = new Date().toISOString();
-        if (order.orderStatus === 'PENDING' || order.orderStatus === 'CONFIRMED') {
-          order.orderStatus = 'SHIPPED';
+      workingOrder.tracking.trackingNumber = String(trackingNumber).trim();
+      if (workingOrder.tracking.trackingNumber && !workingOrder.tracking.shippedAt) {
+        workingOrder.tracking.shippedAt = new Date().toISOString();
+        if (workingOrder.orderStatus === 'PENDING' || workingOrder.orderStatus === 'CONFIRMED') {
+          workingOrder.orderStatus = 'SHIPPED';
         }
       }
     }
     if (estimatedDelivery !== undefined) {
-      order.tracking.estimatedDelivery = estimatedDelivery.trim();
+      workingOrder.tracking.estimatedDelivery = String(estimatedDelivery).trim();
     }
 
-    await syncOrderUpdate(order, db);
+    await syncOrderUpdate(workingOrder, db);
 
-    addLog('INFO', 'ORDERS', `Order ${order.id} updated: Status=${order.orderStatus}, Payment=${order.paymentStatus} by ${req.user.name}`);
+    addLog('INFO', 'ORDERS', `Order ${workingOrder.id} updated: Status=${workingOrder.orderStatus}, Payment=${workingOrder.paymentStatus} by ${req.user.name}`);
 
     res.json({
       success: true,
-      order
+      order: workingOrder
     });
   } catch (err) {
-    console.error('Order status update error:', err);
-    res.status(500).json({ success: false, error: 'Failed to update order status.' });
+    logEvent('ERROR', 'ORDERS', 'Order status update error', { error: err.message });
+    res.status(err.statusCode || 500).json({ success: false, error: err.message || 'Failed to update order status.' });
   }
 });
 
@@ -883,7 +847,7 @@ router.put('/:id/tracking', authenticateToken, requireClientAdmin, async (req, r
     const { carrier, trackingNumber, estimatedDelivery } = req.body;
     const db = getDb();
 
-    const order = await findOrder(id, db);
+    const order = await findOrder(id);
     if (!order) {
       return res.status(404).json({ success: false, error: 'Order not found.' });
     }
@@ -892,10 +856,10 @@ router.put('/:id/tracking', authenticateToken, requireClientAdmin, async (req, r
       order.tracking = { carrier: '', trackingNumber: '', shippedAt: null, estimatedDelivery: '' };
     }
 
-    if (carrier !== undefined) order.tracking.carrier = carrier.trim();
+    if (carrier !== undefined) order.tracking.carrier = String(carrier).trim();
     if (trackingNumber !== undefined) {
-      order.tracking.trackingNumber = trackingNumber.trim();
-      if (trackingNumber.trim() && !order.tracking.shippedAt) {
+      order.tracking.trackingNumber = String(trackingNumber).trim();
+      if (order.tracking.trackingNumber && !order.tracking.shippedAt) {
         order.tracking.shippedAt = new Date().toISOString();
         if (order.orderStatus === 'PENDING' || order.orderStatus === 'CONFIRMED') {
           order.orderStatus = 'SHIPPED';
@@ -903,7 +867,7 @@ router.put('/:id/tracking', authenticateToken, requireClientAdmin, async (req, r
       }
     }
     if (estimatedDelivery !== undefined) {
-      order.tracking.estimatedDelivery = estimatedDelivery.trim();
+      order.tracking.estimatedDelivery = String(estimatedDelivery).trim();
     }
 
     await syncOrderUpdate(order, db);
@@ -915,7 +879,7 @@ router.put('/:id/tracking', authenticateToken, requireClientAdmin, async (req, r
       order
     });
   } catch (err) {
-    console.error('Order tracking update error:', err);
+    logEvent('ERROR', 'ORDERS', 'Order tracking update error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to update order tracking.' });
   }
 });
@@ -926,20 +890,18 @@ router.delete('/:id', authenticateToken, requireClientAdmin, async (req, res) =>
     const { id } = req.params;
     const db = getDb();
 
-    const order = await findOrder(id, db);
+    const order = await findOrder(id);
     if (!order) {
       return res.status(404).json({ success: false, error: 'Order not found.' });
     }
 
-    if (mongoose.connection.readyState === 1) {
-      await Order.deleteOne({
-        $or: [
-          { id: order.id },
-          { orderNumber: order.orderNumber },
-          ...(mongoose.Types.ObjectId.isValid(id) ? [{ _id: id }] : [])
-        ]
-      }).catch((e) => console.warn('Order delete Mongo error:', e.message));
-    }
+    await Order.deleteOne({
+      $or: [
+        { id: order.id },
+        { orderNumber: order.orderNumber },
+        ...(mongoose.Types.ObjectId.isValid(id) ? [{ _id: id }] : [])
+      ]
+    });
 
     db.orders = (db.orders || []).filter((o) => o.id !== order.id && o.orderNumber !== order.orderNumber);
     saveDb(db);
@@ -951,7 +913,7 @@ router.delete('/:id', authenticateToken, requireClientAdmin, async (req, res) =>
       message: `Order #${order.id} deleted successfully.`
     });
   } catch (err) {
-    console.error('Order delete error:', err);
+    logEvent('ERROR', 'ORDERS', 'Order delete error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to delete order.' });
   }
 });

@@ -14,7 +14,7 @@ export default function ProductDetailsPage() {
 
   if (!product || (product.status === 'draft' && !isAuthenticated)) {
     return (
-      <div className="min-h-[70vh] bg-[#111111] text-[#F5F4F2] flex items-center justify-center p-8 text-center">
+      <div className="min-h-[70vh] bg-[#0B0B0B] text-[#F5F4F2] flex items-center justify-center p-8 text-center">
         <div className="max-w-md space-y-4">
           <h2 className="font-heading text-3xl uppercase font-bold text-[#F5F4F2]">
             Product Not Found

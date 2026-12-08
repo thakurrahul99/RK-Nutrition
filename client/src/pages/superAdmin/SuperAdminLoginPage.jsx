@@ -24,7 +24,7 @@ export default function SuperAdminLoginPage() {
     setError('');
     setIsSubmitting(true);
 
-    const result = await login(email, password, 'SUPER');
+    const result = await login(email, password, 'SUPER_ADMIN');
     if (result.success) {
       navigate('/super-admin');
     } else {

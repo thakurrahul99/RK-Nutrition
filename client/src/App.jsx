@@ -138,7 +138,7 @@ function PublicLayout({ onOpenPrivacy, onOpenTerms }) {
       />
 
       {/* Dedicated Route Views with Suspense */}
-      <main className="flex-1 route-fade-enter">
+      <main className="flex-1 route-fade-enter bg-[#0B0B0B] relative">
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>

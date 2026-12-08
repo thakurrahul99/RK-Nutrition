@@ -20,7 +20,7 @@ export default function ProductFilters({
     <div className="space-y-8 font-body">
       
       {/* Header & Reset Action */}
-      <div className="flex items-center justify-between pb-4 border-b border-[#262626]">
+      <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-[#E11D2E]" />
           <span className="font-heading uppercase text-sm tracking-widest text-[#F5F4F2] font-bold">
@@ -50,15 +50,15 @@ export default function ProductFilters({
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className={`w-full flex items-center justify-between px-3 py-2 text-xs font-heading uppercase tracking-wider transition-colors text-left ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-heading uppercase tracking-wider transition-colors text-left cursor-pointer ${
                 selectedCategory === cat.id
-                  ? 'bg-[#1E1E1E] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
-                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-[#161616]'
+                  ? 'bg-white/[0.06] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
+                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-white/[0.03]'
               }`}
             >
               <span>{cat.label}</span>
               {selectedCategory === cat.id && (
-                <span className="w-1.5 h-1.5 bg-[#E11D2E]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
               )}
             </button>
           ))}
@@ -77,10 +77,10 @@ export default function ProductFilters({
                 key={v}
                 type="button"
                 onClick={() => onSelectVariant(selectedVariant === v ? '' : v)}
-                className={`px-3 py-1.5 text-xs font-mono transition-colors border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors border cursor-pointer ${
                   selectedVariant === v
                     ? 'bg-[#E11D2E] text-[#F5F4F2] border-[#E11D2E]'
-                    : 'bg-[#161616] text-[#8C8C8C] border-[#2E2E2E] hover:border-[#8C8C8C] hover:text-[#F5F4F2]'
+                    : 'bg-white/[0.03] text-[#8C8C8C] border-white/[0.08] hover:border-white/[0.25] hover:text-[#F5F4F2]'
                 }`}
               >
                 {v}
@@ -100,10 +100,10 @@ export default function ProductFilters({
             <button
               type="button"
               onClick={() => onSelectPriceRange('all')}
-              className={`w-full text-left px-3 py-2 text-xs font-mono transition-colors ${
+              className={`w-full text-left px-3 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
                 selectedPriceRange === 'all'
-                  ? 'bg-[#1E1E1E] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
-                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-[#161616]'
+                  ? 'bg-white/[0.06] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
+                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-white/[0.03]'
               }`}
             >
               All Prices
@@ -111,10 +111,10 @@ export default function ProductFilters({
             <button
               type="button"
               onClick={() => onSelectPriceRange('under-3000')}
-              className={`w-full text-left px-3 py-2 text-xs font-mono transition-colors ${
+              className={`w-full text-left px-3 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
                 selectedPriceRange === 'under-3000'
-                  ? 'bg-[#1E1E1E] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
-                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-[#161616]'
+                  ? 'bg-white/[0.06] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
+                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-white/[0.03]'
               }`}
             >
               Under ₹3,000
@@ -122,10 +122,10 @@ export default function ProductFilters({
             <button
               type="button"
               onClick={() => onSelectPriceRange('3000-plus')}
-              className={`w-full text-left px-3 py-2 text-xs font-mono transition-colors ${
+              className={`w-full text-left px-3 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
                 selectedPriceRange === '3000-plus'
-                  ? 'bg-[#1E1E1E] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
-                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-[#161616]'
+                  ? 'bg-white/[0.06] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
+                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-white/[0.03]'
               }`}
             >
               ₹3,000 & Above
@@ -142,7 +142,7 @@ export default function ProductFilters({
       {/* Desktop Sidebar Filters */}
       <aside 
         aria-label="Catalogue filters" 
-        className="hidden lg:block w-64 shrink-0 bg-[#141414] border border-[#242424] p-6 h-fit"
+        className="hidden lg:block w-64 shrink-0 float-surface p-6 h-fit"
       >
         {content}
       </aside>
@@ -154,8 +154,8 @@ export default function ProductFilters({
           role="dialog"
           aria-modal="true"
         >
-          <div className="absolute inset-y-0 right-0 w-full max-w-xs bg-[#141414] border-l border-[#262626] p-5 sm:p-6 flex flex-col justify-between shadow-2xl max-h-screen">
-            <div className="flex items-center justify-between pb-4 border-b border-[#262626] mb-4 shrink-0">
+          <div className="absolute inset-y-0 right-0 w-full max-w-xs bg-[#0F0F0F]/95 backdrop-blur-xl border-l border-white/[0.08] p-5 sm:p-6 flex flex-col justify-between shadow-2xl max-h-screen">
+            <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-4 shrink-0">
               <span className="font-heading uppercase text-lg text-[#F5F4F2] font-bold tracking-wider">
                 Filter Products
               </span>
@@ -163,7 +163,7 @@ export default function ProductFilters({
                 type="button"
                 onClick={onCloseMobileDrawer}
                 aria-label="Close filters"
-                className="p-1.5 text-[#8C8C8C] hover:text-[#F5F4F2] bg-[#1E1E1E]"
+                className="p-1.5 rounded-lg text-[#8C8C8C] hover:text-[#F5F4F2] bg-white/[0.04]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -173,11 +173,11 @@ export default function ProductFilters({
               {content}
             </div>
 
-            <div className="pt-4 border-t border-[#262626] shrink-0 mt-4">
+            <div className="pt-4 border-t border-white/[0.06] shrink-0 mt-4">
               <button
                 type="button"
                 onClick={onCloseMobileDrawer}
-                className="w-full py-3 bg-[#E11D2E] hover:bg-[#AC1721] text-[#F5F4F2] font-heading uppercase text-sm tracking-wider transition-colors"
+                className="w-full py-3 rounded-lg bg-[#E11D2E] hover:bg-[#AC1721] text-[#F5F4F2] font-heading uppercase text-sm tracking-wider transition-colors"
               >
                 Apply Filters
               </button>

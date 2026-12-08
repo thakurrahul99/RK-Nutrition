@@ -73,12 +73,12 @@ export default function WishlistDrawer() {
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
-        <div className="w-full sm:max-w-md bg-[#111111] border-l border-[#262626] shadow-2xl flex flex-col justify-between text-[#F5F4F2] relative">
+        <div className="w-full sm:max-w-md bg-[#0E0E0E]/95 backdrop-blur-xl border-l border-white/[0.08] shadow-2xl flex flex-col justify-between text-[#F5F4F2] relative">
           
           {/* Header */}
-          <div className="p-4 sm:p-6 border-b border-[#222222] flex items-center justify-between bg-[#141414]">
+          <div className="p-4 sm:p-6 border-b border-white/[0.06] flex items-center justify-between bg-transparent">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-[#1C1C1C] border border-[#2E2E2E] text-[#E11D2E]">
+              <div className="p-2 rounded-lg bg-[#E11D2E]/10 border border-[#E11D2E]/25 text-[#E11D2E]">
                 <Heart className="w-5 h-5 fill-current animate-pulse" />
               </div>
               <div>
@@ -94,7 +94,7 @@ export default function WishlistDrawer() {
             <button
               type="button"
               onClick={closeWishlist}
-              className="p-2 text-[#8C8C8C] hover:text-[#F5F4F2] bg-[#1A1A1A] border border-[#2E2E2E] hover:border-[#E11D2E] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E11D2E] cursor-pointer"
+              className="p-2 rounded-lg text-[#8C8C8C] hover:text-[#F5F4F2] bg-white/[0.03] border border-white/[0.08] hover:border-[#E11D2E] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E11D2E] cursor-pointer"
               aria-label="Close wishlist drawer"
             >
               <X className="w-5 h-5" />
@@ -138,13 +138,13 @@ export default function WishlistDrawer() {
                   return (
                     <div
                       key={product.id}
-                      className="p-4 bg-[#161616] border border-[#262626] hover:border-[#383838] transition-all flex gap-4 items-center group relative"
+                      className="p-4 blend-tile flex gap-4 items-center group relative"
                     >
                       {/* Product Thumbnail */}
                       <button
                         type="button"
                         onClick={() => handleProductClick(product.id)}
-                        className="w-16 h-16 sm:w-20 sm:h-20 bg-[#1C1C1C] border border-[#2E2E2E] group-hover:border-[#E11D2E]/50 shrink-0 flex items-center justify-center overflow-hidden cursor-pointer transition-colors"
+                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-white/[0.03] border border-white/[0.08] group-hover:border-[#E11D2E]/50 shrink-0 flex items-center justify-center overflow-hidden cursor-pointer transition-colors"
                       >
                         {mainImage ? (
                           <img
@@ -211,7 +211,7 @@ export default function WishlistDrawer() {
 
           {/* Footer Bar */}
           {wishlistCount > 0 && (
-            <div className="p-5 sm:p-6 border-t border-[#222222] bg-[#141414] space-y-3">
+            <div className="p-5 sm:p-6 border-t border-white/[0.06] bg-white/[0.02] space-y-3">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[#8C8C8C]">TOTAL SAVED</span>
                 <span className="text-[#F5F4F2] font-bold">{wishlistCount} Formulations</span>

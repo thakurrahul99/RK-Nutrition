@@ -2,7 +2,9 @@ import { Router } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
 import { authenticateToken, requireClientAdmin } from '../middleware/auth.js';
+import { apiMutationLimiter } from '../middleware/rateLimiter.js';
 import { addLog } from '../config/db.js';
+import { logEvent } from '../utils/logger.js';
 
 const router = Router();
 
@@ -31,32 +33,44 @@ const hasValidImageSignature = (buffer, mimetype) => {
 };
 
 const createCloudinarySignature = (params, secret) => {
-  const canonical = Object.keys(params).sort().map(key => `${key}=${params[key]}`).join('&');
+  const canonical = Object.keys(params).sort().map((key) => `${key}=${params[key]}`).join('&');
   return crypto.createHash('sha1').update(canonical + secret).digest('hex');
 };
 
-const uploadToCloudinary = async (file) => {
+const uploadToCloudinary = async (file, parentSignal = null) => {
   const timestamp = Math.floor(Date.now() / 1000);
   const paramsToSign = { folder: 'rk-nutrition/products', timestamp };
   const signature = createCloudinarySignature(paramsToSign, process.env.CLOUDINARY_API_SECRET);
   const form = new FormData();
-  form.append('file', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
+  const safeName = String(file.originalname || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+  form.append('file', new Blob([file.buffer], { type: file.mimetype }), safeName);
   form.append('api_key', process.env.CLOUDINARY_API_KEY);
   form.append('timestamp', String(timestamp));
   form.append('folder', paramsToSign.folder);
   form.append('signature', signature);
 
-  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME)}/image/upload`;
-  const response = await fetch(endpoint, { method: 'POST', body: form });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(result.error?.message || 'Cloudinary rejected the upload.');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  if (parentSignal) {
+    if (parentSignal.aborted) controller.abort();
+    else parentSignal.addEventListener('abort', () => controller.abort(), { once: true });
   }
-  return result;
+
+  try {
+    const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME)}/image/upload`;
+    const response = await fetch(endpoint, { method: 'POST', body: form, signal: controller.signal });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error?.message || 'Cloudinary rejected the upload.');
+    }
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 // POST /api/upload — Admin-only Cloudinary image upload
-router.post('/', authenticateToken, requireClientAdmin, (req, res) => {
+router.post('/', apiMutationLimiter, authenticateToken, requireClientAdmin, (req, res) => {
   if (!cloudinaryConfigured) {
     return res.status(503).json({
       success: false,
@@ -81,7 +95,7 @@ router.post('/', authenticateToken, requireClientAdmin, (req, res) => {
     }
 
     try {
-      const uploaded = await uploadToCloudinary(req.file);
+      const uploaded = await uploadToCloudinary(req.file, req.abortController?.signal || null);
       addLog('INFO', 'MEDIA', `Cloudinary asset uploaded (${Math.round(req.file.size / 1024)} KB) by ${req.user.name}`);
       return res.json({
         success: true,
@@ -93,8 +107,13 @@ router.post('/', authenticateToken, requireClientAdmin, (req, res) => {
         provider: 'cloudinary'
       });
     } catch (uploadError) {
-      console.error('[Cloudinary] Upload failed:', uploadError.message);
-      return res.status(502).json({ success: false, error: 'Image hosting upload failed. Please try again.' });
+      logEvent('ERROR', 'MEDIA', 'Cloudinary upload failed', { error: uploadError.message });
+      return res.status(uploadError.name === 'AbortError' ? 504 : 502).json({
+        success: false,
+        error: uploadError.name === 'AbortError'
+          ? 'Image upload timed out. Please try again.'
+          : 'Image hosting upload failed. Please try again.'
+      });
     }
   });
 });

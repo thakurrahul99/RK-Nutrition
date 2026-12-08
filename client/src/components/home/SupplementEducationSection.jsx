@@ -37,12 +37,12 @@ export default function SupplementEducationSection() {
       id="supplement-education"
       ref={containerRef}
       aria-label="Supplement Education Teaser"
-      className="py-16 sm:py-20 lg:py-24 bg-[#0D0D0D] border-t border-[#1A1A1A] relative overflow-hidden"
+      className="py-8 sm:py-11 lg:py-14 bg-transparent relative overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="reveal-init flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12 gap-4">
+        <div className="reveal-init flex flex-col md:flex-row md:items-end justify-between mb-7 sm:mb-10 gap-4">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 mb-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
@@ -75,14 +75,14 @@ export default function SupplementEducationSection() {
               <Link
                 key={tile.title}
                 to="/learn"
-                className={`reveal-init stagger-${idx + 1} card-hover-lift group relative p-4 sm:p-5 bg-[#121212] border border-[#202020] hover:border-[#E11D2E]/50 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer`}
+                className={`reveal-init stagger-${idx + 1} float-card-category group relative p-4 sm:p-5 flex flex-col justify-between overflow-hidden cursor-pointer`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <div className="w-9 h-9 bg-[#1A1A1A] border border-[#262626] text-[#8C8C8C] group-hover:text-[#E11D2E] group-hover:border-[#E11D2E]/40 flex items-center justify-center transition-colors shadow-sm">
+                    <div className="w-9 h-9 rounded-lg bg-[#E11D2E]/10 border border-[#E11D2E]/20 text-[#E11D2E] group-hover:bg-[#E11D2E]/15 group-hover:border-[#E11D2E]/45 flex items-center justify-center transition-colors">
                       <Icon className="w-4 h-4" />
                     </div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#777777] bg-[#181818] px-2 py-0.5 border border-[#222222]">
+                    <span className="rounded-md text-[10px] font-mono uppercase tracking-wider text-[#9CA3AF] bg-white/[0.04] px-2 py-0.5 border border-white/[0.06]">
                       {tile.badge}
                     </span>
                   </div>
@@ -94,13 +94,10 @@ export default function SupplementEducationSection() {
                   </p>
                 </div>
 
-                <div className="pt-3 mt-4 border-t border-[#1C1C1C] flex items-center justify-between text-[11px] font-mono text-[#777777] group-hover:text-[#F5F4F2] transition-colors">
+                <div className="pt-3 mt-4 border-t border-white/[0.05] flex items-center justify-between text-[11px] font-mono text-[#8C8C8C] group-hover:text-[#F5F4F2] transition-colors">
                   <span>Read Guide</span>
                   <span className="text-[#E11D2E] transition-transform duration-200 group-hover:translate-x-1">→</span>
                 </div>
-
-                {/* Bottom Hairline Red Accent */}
-                <div className="absolute bottom-0 left-0 h-[2px] w-0 group-hover:w-full bg-[#E11D2E] transition-all duration-300 pointer-events-none" />
               </Link>
             );
           })}

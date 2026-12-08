@@ -34,7 +34,7 @@ const CHAPTER_GROUPS = [
 
 export default function LearnHero() {
   return (
-    <section className="relative bg-[#0B0B0B] border-b border-[#1D1D1D] overflow-hidden">
+    <section className="relative bg-transparent overflow-hidden">
       <div
         className="absolute -top-24 right-0 w-[420px] h-[420px] bg-[radial-gradient(circle,rgba(225,29,46,0.1)_0%,transparent_70%)] pointer-events-none"
         aria-hidden="true"
@@ -88,7 +88,7 @@ export default function LearnHero() {
 
           {/* Right: Conceptual 4-Lens Framework Diagram */}
           <div className="lg:col-span-5 flex justify-center">
-            <div className="w-full max-w-sm bg-[#111111] border border-[#222222] p-6 sm:p-7">
+            <div className="w-full max-w-sm float-surface p-6 sm:p-7">
               <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] mb-4">
                 <span>How to evaluate any supplement</span>
               </div>

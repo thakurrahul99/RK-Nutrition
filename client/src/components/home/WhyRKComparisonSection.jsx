@@ -37,18 +37,18 @@ export default function WhyRKComparisonSection() {
       id="why-rk"
       ref={containerRef}
       aria-label="RK Nutrition Formulation Standards Comparison"
-      className="py-16 sm:py-20 lg:py-24 bg-[#0B0B0B] border-t border-[#1C1C1C] relative overflow-hidden"
+      className="py-8 sm:py-11 lg:py-14 bg-transparent relative overflow-hidden"
     >
       {/* Background Ambience */}
       <div 
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-[radial-gradient(circle,rgba(225,29,46,0.08)_0%,transparent_70%)] pointer-events-none" 
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-[radial-gradient(circle,rgba(225,29,46,0.07)_0%,transparent_70%)] pointer-events-none" 
         aria-hidden="true" 
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="reveal-init text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3">
+        <div className="reveal-init text-center max-w-3xl mx-auto mb-8 sm:mb-10 space-y-3">
           <div className="inline-flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#9CA3AF] font-bold">
@@ -69,14 +69,14 @@ export default function WhyRKComparisonSection() {
         {/* 2-Column Comparison Layout */}
         <div className="reveal-init grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
           
-          {/* RK Nutrition Column (Highlighted) */}
-          <div className="bg-[#131313] border-2 border-[#E11D2E]/60 p-6 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col justify-between">
+          {/* RK Nutrition Column (Highlighted Floating Surface) */}
+          <div className="float-surface !border-[#E11D2E]/45 p-6 sm:p-8 relative overflow-hidden flex flex-col justify-between">
             {/* Ambient Highlight */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-[#E11D2E]/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute top-0 right-0 w-36 h-36 bg-[#E11D2E]/12 rounded-full blur-2xl pointer-events-none" />
             
             <div className="relative z-10">
               {/* Column Header */}
-              <div className="flex items-center justify-between pb-5 border-b border-[#242424] mb-6">
+              <div className="flex items-center justify-between pb-5 border-b border-white/[0.07] mb-6">
                 <div>
                   <span className="text-[10px] font-mono text-[#E11D2E] uppercase tracking-widest font-bold block">
                     RK NUTRITION STANDARD
@@ -93,7 +93,7 @@ export default function WhyRKComparisonSection() {
               {/* Rows */}
               <div className="space-y-5">
                 {comparisonRows.map((row, idx) => (
-                  <div key={idx} className="space-y-1 pb-4 border-b border-[#1E1E1E] last:border-0 last:pb-0">
+                  <div key={idx} className="space-y-1 pb-4 border-b border-white/[0.05] last:border-0 last:pb-0">
                     <span className="text-[10px] font-mono uppercase tracking-wider text-[#9CA3AF] font-bold block">
                       {row.metric}
                     </span>
@@ -108,18 +108,18 @@ export default function WhyRKComparisonSection() {
               </div>
             </div>
 
-            <div className="mt-8 pt-4 border-t border-[#222222] text-center">
+            <div className="mt-8 pt-4 border-t border-white/[0.06] text-center">
               <span className="text-[11px] font-mono text-[#22C55E] uppercase tracking-wider font-bold">
                 ✓ Clear batch details & expiry on every tub
               </span>
             </div>
           </div>
 
-          {/* Industry Standard Column (Muted) */}
-          <div className="bg-[#101010] border border-[#222222] p-6 sm:p-8 flex flex-col justify-between">
+          {/* Industry Standard Column (Blended Subtle Panel) */}
+          <div className="blend-tile !rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
             <div>
               {/* Column Header */}
-              <div className="flex items-center justify-between pb-5 border-b border-[#202020] mb-6">
+              <div className="flex items-center justify-between pb-5 border-b border-white/[0.06] mb-6">
                 <div>
                   <span className="text-[10px] font-mono text-[#777777] uppercase tracking-widest font-bold block">
                     THINGS TO WATCH OUT FOR
@@ -128,7 +128,7 @@ export default function WhyRKComparisonSection() {
                     COMMON LABEL CONFUSION
                   </h3>
                 </div>
-                <span className="w-8 h-8 rounded-full bg-[#202020] border border-[#333333] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center shrink-0">
                   <X className="w-4 h-4 text-[#777777]" />
                 </span>
               </div>
@@ -136,7 +136,7 @@ export default function WhyRKComparisonSection() {
               {/* Rows */}
               <div className="space-y-5">
                 {comparisonRows.map((row, idx) => (
-                  <div key={idx} className="space-y-1 pb-4 border-b border-[#1A1A1A] last:border-0 last:pb-0">
+                  <div key={idx} className="space-y-1 pb-4 border-b border-white/[0.04] last:border-0 last:pb-0">
                     <span className="text-[10px] font-mono uppercase tracking-wider text-[#666666] font-semibold block">
                       {row.metric}
                     </span>
@@ -151,7 +151,7 @@ export default function WhyRKComparisonSection() {
               </div>
             </div>
 
-            <div className="mt-8 pt-4 border-t border-[#1C1C1C] text-center">
+            <div className="mt-8 pt-4 border-t border-white/[0.05] text-center">
               <span className="text-[11px] font-mono text-[#777777] uppercase tracking-wider">
                 ✕ Guesswork on dosages & ingredients
               </span>

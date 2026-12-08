@@ -19,6 +19,9 @@ import StoreSettings from '../models/StoreSettings.js';
 import Content from '../models/Content.js';
 import AuditLog from '../models/AuditLog.js';
 import Counter from '../models/Counter.js';
+import IdempotencyRecord from '../models/IdempotencyRecord.js';
+import WebhookEvent from '../models/WebhookEvent.js';
+import { redactLogMeta, logEvent } from '../utils/logger.js';
 
 export {
   User,
@@ -34,14 +37,16 @@ export {
   StoreSettings,
   Content,
   AuditLog,
-  Counter
+  Counter,
+  IdempotencyRecord,
+  WebhookEvent
 };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_FILE = path.join(DATA_DIR, 'rk_database.json');
+const DB_FILE = path.join(DATA_DIR, process.env.NODE_ENV === 'test' ? 'rk_database.test.json' : 'rk_database.json');
 const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
 
 // Ensure directories exist
@@ -350,8 +355,10 @@ export const getInitialSeed = () => {
       keyId: process.env.RAZORPAY_KEY_ID || '',
       keySecret: process.env.RAZORPAY_KEY_SECRET || '',
       webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
-      isConfigured: Boolean(process.env.RAZORPAY_KEY_ID),
-      statusMessage: process.env.RAZORPAY_KEY_ID ? 'Razorpay active.' : 'Payment Gateway credentials pending Super Admin configuration.'
+      isConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+      statusMessage: (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
+        ? 'Razorpay active.'
+        : 'Payment Gateway credentials pending Super Admin configuration.'
     },
     storeSettings: {
       storeName: 'RK Nutrition Official Store',
@@ -611,6 +618,11 @@ export const getDb = () => {
 
 export const saveDb = (newData) => {
   dbCache = newData;
+  // Security: ensure gateway secrets are never leaked into public storeSettings
+  if (dbCache?.storeSettings && typeof dbCache.storeSettings === 'object') {
+    delete dbCache.storeSettings.gatewayConfig;
+    delete dbCache.storeSettings._id;
+  }
   try {
     fs.writeFileSync(DB_FILE, JSON.stringify(newData, null, 2), 'utf-8');
   } catch (err) {
@@ -621,21 +633,27 @@ export const saveDb = (newData) => {
 
 export const addLog = (level, module, message, user = null) => {
   const db = getDb();
+  const safeMessage = redactLogMeta(String(message || ''));
   const entry = {
     id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     timestamp: new Date().toISOString(),
     level,
     module: String(module).toUpperCase(),
-    message,
+    message: safeMessage,
     userId: user?.id || null,
     userEmail: user?.email || null
   };
   db.logs = [entry, ...(db.logs || []).slice(0, 199)];
   saveDb(db);
 
+  // Also emit structured operational log
+  logEvent(level, module, safeMessage, user?.id ? { userId: user.id } : null);
+
   // If MongoDB is connected, record audit log asynchronously
   if (mongoose.connection.readyState === 1) {
-    AuditLog.create(entry).catch(() => {});
+    AuditLog.create(entry).catch((err) => {
+      logEvent('WARN', 'AUDIT', 'Failed to persist audit log to MongoDB', { error: err.message });
+    });
   }
 };
 
@@ -651,6 +669,53 @@ export const getMaskedUri = (uri) => {
 
 let isConnecting = false;
 let retryTimer = null;
+let retryAttempt = 0;
+let isShuttingDown = false;
+let connectionEventsBound = false;
+
+export const setDbShuttingDown = (flag) => {
+  isShuttingDown = Boolean(flag);
+  if (isShuttingDown && retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+};
+
+export const stopDbRetryTimer = () => {
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+};
+
+const bindConnectionEvents = () => {
+  if (connectionEventsBound) return;
+  connectionEventsBound = true;
+
+  mongoose.connection.on('connected', () => {
+    retryAttempt = 0;
+    logEvent('INFO', 'DB', 'Mongoose connection established.');
+  });
+
+  mongoose.connection.on('reconnected', () => {
+    retryAttempt = 0;
+    logEvent('INFO', 'DB', 'Mongoose reconnected to MongoDB.');
+    syncFromMongoToMemory().catch((err) => {
+      logEvent('WARN', 'DB', 'Cache resync after reconnect failed', { error: err.message });
+    });
+  });
+
+  mongoose.connection.on('disconnected', () => {
+    logEvent('WARN', 'DB', 'Mongoose disconnected from MongoDB.');
+    if (!isShuttingDown && process.env.NODE_ENV !== 'test') {
+      connectDbWithRetry(3000);
+    }
+  });
+
+  mongoose.connection.on('error', (err) => {
+    logEvent('ERROR', 'DB', 'Mongoose runtime error', { error: err.message });
+  });
+};
 
 // Mongoose Database Connection & Automated Seeder
 export const connectDb = async () => {
@@ -663,6 +728,7 @@ export const connectDb = async () => {
     throw new Error('MongoDB connection is required. MONGODB_URI is not configured.');
   }
 
+  bindConnectionEvents();
   const masked = getMaskedUri(uri);
   console.log(`[RK Nutrition DB] Connecting to MongoDB Atlas: ${masked}`);
 
@@ -670,8 +736,12 @@ export const connectDb = async () => {
     await mongoose.connect(uri, {
       dbName: 'rk_nutrition',
       serverSelectionTimeoutMS: 15000,
-      connectTimeoutMS: 15000
+      connectTimeoutMS: 15000,
+      socketTimeoutMS: 25000,
+      maxPoolSize: 20,
+      minPoolSize: 2
     });
+    retryAttempt = 0;
     console.log('[RK Nutrition DB] MongoDB connection established successfully.');
     await seedMongooseIfEmpty();
     await syncFromMongoToMemory();
@@ -688,21 +758,31 @@ export const connectDb = async () => {
   }
 };
 
-// Resilient background connector with automated retry
-export const connectDbWithRetry = async (retryDelayMs = 10000) => {
-  if (mongoose.connection.readyState === 1 || isConnecting) {
+// Resilient background connector with bounded exponential backoff and single-timer guard
+export const connectDbWithRetry = async (baseDelayMs = 5000) => {
+  if (isShuttingDown || mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2 || isConnecting) {
     return;
   }
   isConnecting = true;
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+
   try {
     await connectDb();
+    retryAttempt = 0;
   } catch (err) {
-    console.warn(`[RK Nutrition DB] Background connection attempt failed (${err.message}). Retrying in ${retryDelayMs / 1000}s...`);
-    if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = setTimeout(() => {
-      isConnecting = false;
-      connectDbWithRetry(retryDelayMs);
-    }, retryDelayMs);
+    retryAttempt = Math.min(retryAttempt + 1, 6);
+    const backoffMs = Math.min(baseDelayMs * Math.pow(1.5, retryAttempt - 1), 30000);
+    console.warn(`[RK Nutrition DB] Connection attempt #${retryAttempt} failed (${err.message}). Retrying in ${Math.round(backoffMs / 1000)}s...`);
+    if (!isShuttingDown) {
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        connectDbWithRetry(baseDelayMs);
+      }, backoffMs);
+      if (typeof retryTimer.unref === 'function') retryTimer.unref();
+    }
   } finally {
     isConnecting = false;
   }
@@ -869,7 +949,10 @@ export const syncFromMongoToMemory = async () => {
     if (Array.isArray(orders)) db.orders = orders;
     if (coupons && coupons.length > 0) db.coupons = coupons;
     if (settings) {
-      db.storeSettings = { ...db.storeSettings, ...settings };
+      const { _id: _sId, __v: _sV, gatewayConfig: _gw, ...publicSettings } = settings;
+      db.storeSettings = { ...db.storeSettings, ...publicSettings };
+      delete db.storeSettings.gatewayConfig;
+      delete db.storeSettings._id;
       if (settings.paymentMethods) db.paymentMethods = settings.paymentMethods;
       if (settings.gatewayConfig) db.gatewayConfig = settings.gatewayConfig;
     }

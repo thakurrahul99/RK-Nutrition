@@ -104,7 +104,7 @@ export default function OrderConfirmationPage() {
   if (!order) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4 py-12">
-        <div className="max-w-md w-full bg-[#161616] border border-[#262626] p-6 sm:p-8 space-y-5">
+        <div className="max-w-md w-full float-surface p-6 sm:p-8 space-y-5">
           <div className="text-center space-y-3">
             <AlertCircle className="w-10 h-10 text-[#E11D2E] mx-auto" />
             <h1 className="font-heading text-xl uppercase tracking-wider text-[#F5F4F2] font-bold">

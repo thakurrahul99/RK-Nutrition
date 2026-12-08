@@ -65,13 +65,12 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2] page-enter">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter">
       
       {/* Contact Hero */}
-      <section className="relative bg-[#141414] border-b border-[#222222] pt-14 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative bg-transparent pt-14 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none select-none">
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#E11D2E]/10 rounded-full blur-3xl -translate-y-1/2" />
-          <div className="absolute inset-0 opacity-[0.05] [background-image:linear-gradient(to_right,#F5F4F2_1px,transparent_1px),linear-gradient(to_bottom,#F5F4F2_1px,transparent_1px)] [background-size:48px_48px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto">
@@ -118,7 +117,7 @@ export default function ContactPage() {
             </div>
 
             {/* 1. Official Business Address Card */}
-            <div className="p-6 bg-[#161616] border border-[#282828] space-y-3 shadow-lg">
+            <div className="p-6 float-surface space-y-3">
               <div className="flex items-center gap-2.5 text-xs text-[#E11D2E] font-mono">
                 <MapPin className="w-4 h-4" />
                 <span className="uppercase">Marketed By / Business Address</span>
@@ -153,7 +152,7 @@ export default function ContactPage() {
             </div>
 
             {/* 2. Direct Calling Desk */}
-            <div className="p-6 bg-[#161616] border border-[#282828] space-y-3 shadow-lg">
+            <div className="p-6 float-surface space-y-3">
               <div className="flex items-center gap-2.5 text-xs text-[#E11D2E] font-mono">
                 <Phone className="w-4 h-4" />
                 <span className="uppercase">Direct Phone Lines</span>
@@ -199,7 +198,7 @@ export default function ContactPage() {
             </div>
 
             {/* 3. WhatsApp Instant Support Desk */}
-            <div className="p-6 bg-[#161616] border border-[#282828] space-y-3 shadow-lg">
+            <div className="p-6 float-surface space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 text-xs text-[#25D366] font-mono">
                   <span className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse" />
@@ -227,7 +226,7 @@ export default function ContactPage() {
             </div>
 
             {/* 4. Electronic Mail Card */}
-            <div className="p-6 bg-[#161616] border border-[#282828] space-y-2 shadow-lg">
+            <div className="p-6 float-surface space-y-2">
               <div className="flex items-center gap-2.5 text-xs text-[#E11D2E] font-mono">
                 <Mail className="w-4 h-4" />
                 <span className="uppercase">Official Email Desk</span>
@@ -244,7 +243,7 @@ export default function ContactPage() {
             </div>
 
             {/* 5. Operating Schedule & Response Standard */}
-            <div className="p-6 bg-[#161616] border border-[#282828] space-y-2">
+            <div className="p-6 blend-tile space-y-2">
               <div className="flex items-center gap-2.5 text-xs text-[#E11D2E] font-mono">
                 <Clock className="w-4 h-4" />
                 <span className="uppercase">Operating Schedule</span>
@@ -258,7 +257,7 @@ export default function ContactPage() {
             </div>
 
             {/* Direct FAQ Callout */}
-            <div className="p-6 bg-[#1A1A1A] border-l-2 border-[#E11D2E] space-y-3">
+            <div className="p-6 blend-tile !border-l-2 !border-l-[#E11D2E] space-y-3">
               <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#E11D2E]">
                 <HelpCircle className="w-4 h-4" />
                 <span>Quick Answers</span>
@@ -280,8 +279,8 @@ export default function ContactPage() {
           </div>
 
           {/* Right Column: Contact Form (7 cols) */}
-          <div className="lg:col-span-7 bg-[#161616] border border-[#282828] p-8 sm:p-10 shadow-2xl">
-            <div className="pb-6 border-b border-[#262626] mb-8">
+          <div className="lg:col-span-7 float-surface p-8 sm:p-10">
+            <div className="pb-6 border-b border-white/[0.06] mb-8">
               <span className="text-xs font-mono uppercase tracking-widest text-[#E11D2E] block mb-1">
                 MESSAGE FORM
               </span>

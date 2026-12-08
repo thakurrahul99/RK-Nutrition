@@ -11,7 +11,7 @@ export default function InfiniteMarqueeStrip() {
 
   return (
     <div 
-      className="relative w-full bg-[#111111] border-y border-[#202020] py-3 overflow-hidden select-none group"
+      className="relative w-full bg-transparent py-4 overflow-hidden select-none group"
       aria-hidden="true"
     >
       {/* Subtle red edge vignettes */}

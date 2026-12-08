@@ -4,12 +4,11 @@ export default function ShopHero({ onBackToHome, activeCategoryLabel }) {
   return (
     <section 
       aria-label="Shop Hero" 
-      className="relative bg-[#111111] border-b border-[#222222] pt-12 pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden"
+      className="relative bg-transparent pt-12 pb-10 px-4 sm:px-6 lg:px-8 overflow-hidden"
     >
-      {/* Subtle Atmospheric Grid & Ambient Red Accent */}
+      {/* Subtle Ambient Red Accent */}
       <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#E11D2E]/10 rounded-full blur-3xl -translate-y-1/2" />
-        <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,#F5F4F2_1px,transparent_1px),linear-gradient(to_bottom,#F5F4F2_1px,transparent_1px)] [background-size:48px_48px]" />
       </div>
 
       <div className="relative max-w-7xl mx-auto">

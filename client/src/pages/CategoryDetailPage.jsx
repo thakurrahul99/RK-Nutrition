@@ -33,7 +33,7 @@ export default function CategoryDetailPage() {
 
   if (!categoryMeta) {
     return (
-      <div className="min-h-[70vh] bg-[#111111] text-[#F5F4F2] flex items-center justify-center p-8 text-center">
+      <div className="min-h-[70vh] bg-[#0B0B0B] text-[#F5F4F2] flex items-center justify-center p-8 text-center">
         <div className="max-w-md space-y-4">
           <Layers className="w-12 h-12 text-[#E11D2E] mx-auto" />
           <h2 className="font-heading text-3xl uppercase font-bold text-[#F5F4F2]">
@@ -45,14 +45,14 @@ export default function CategoryDetailPage() {
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               to="/categories"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#E11D2E] text-[#F5F4F2] font-heading uppercase tracking-wider text-xs font-bold"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#E11D2E] text-[#F5F4F2] font-heading uppercase tracking-wider text-xs font-bold"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>All Categories</span>
             </Link>
             <Link
               to="/products"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#1A1A1A] text-[#8C8C8C] hover:text-[#F5F4F2] border border-[#2E2E2E] font-mono uppercase tracking-wider text-xs"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white/[0.04] text-[#8C8C8C] hover:text-[#F5F4F2] border border-white/[0.08] font-mono uppercase tracking-wider text-xs"
             >
               <span>View All Products</span>
             </Link>
@@ -63,10 +63,10 @@ export default function CategoryDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2]">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2]">
       
       {/* Category Header */}
-      <section className="bg-[#141414] border-b border-[#222222] py-12 px-4 sm:px-6 lg:px-8">
+      <section className="bg-transparent py-10 sm:py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           
           {/* Breadcrumb Navigation */}
@@ -82,10 +82,10 @@ export default function CategoryDetailPage() {
             <span className="text-[#E11D2E]">{categoryMeta.name.toUpperCase()}</span>
           </nav>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-4">
             <div className="lg:col-span-8 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#1E1E1E] border border-[#2E2E2E] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#E11D2E]/10 border border-[#E11D2E]/25 flex items-center justify-center">
                   {getCategoryIcon(categoryMeta.slug)}
                 </div>
                 <span className="text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold">
@@ -109,7 +109,7 @@ export default function CategoryDetailPage() {
             </div>
 
             <div className="lg:col-span-4">
-              <div className="aspect-[4/3] w-full max-w-sm rounded border border-[#282828] overflow-hidden bg-[#181818] relative shadow-xl">
+              <div className="aspect-[4/3] w-full max-w-sm rounded-2xl border border-white/[0.08] overflow-hidden bg-[#141414] relative shadow-2xl">
                 <img
                   src={categoryMeta.image || `/images/category-${categoryMeta.slug}.webp`}
                   alt={categoryMeta.name}
@@ -123,7 +123,7 @@ export default function CategoryDetailPage() {
                     }
                   }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#141414]/80 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0B]/70 via-transparent to-transparent pointer-events-none" />
               </div>
             </div>
           </div>
@@ -132,8 +132,8 @@ export default function CategoryDetailPage() {
       </section>
 
       {/* Product Grid Area */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-8 border-b border-[#222222] text-xs font-mono text-[#8C8C8C]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-8 border-b border-white/[0.06] text-xs font-mono text-[#8C8C8C]">
           <span className="flex items-center gap-2">
             <Package className="w-4 h-4 text-[#E11D2E]" />
             <strong className="text-[#F5F4F2]">{categoryProducts.length}</strong> {categoryProducts.length === 1 ? 'Product' : 'Products'} available in {categoryMeta.name}

@@ -16,7 +16,9 @@ process.env.NODE_ENV = 'test';
 import http from 'http';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
+import { connectIsolatedTestDb, disconnectIsolatedTestDb } from './helpers/testDb.js';
 import { connectDb } from '../config/db.js';
+import { setRazorpayTransportForTests } from '../utils/razorpay.js';
 import app from '../index.js';
 
 const PORT = 5555;
@@ -462,43 +464,102 @@ async function runTests() {
       logFail('Public order verification', e.message);
     }
 
-    // 20. Cryptographic Razorpay Signature Verification
+    // 20. Cryptographic Razorpay Order Creation & Signature Verification
     try {
-      const keySecret = 'rzp_test_secret_sample_key';
-      const razorpayOrderId = 'order_test_12345';
-      const razorpayPaymentId = 'pay_test_67890';
+      const testKeySecret = 'rzp_test_secret_sample_key';
+      await request('/payments/gateway-config', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${superAdminToken}` },
+        body: JSON.stringify({
+          provider: 'razorpay',
+          mode: 'test',
+          keyId: 'rzp_test_key_12345',
+          keySecret: testKeySecret,
+          webhookSecret: 'whsec_test_12345'
+        })
+      });
+
+      const onlineOrderRes = await request('/orders', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${customerToken}` },
+        body: JSON.stringify({
+          customer: {
+            name: 'Rohit Sharma',
+            phone: '9876543210',
+            email: testCustomerEmail,
+            address: '402 High Performance Tower',
+            city: 'Mumbai',
+            state: 'Maharashtra',
+            pincode: '400001'
+          },
+          items: [{ productId: 'rk-whey-protein-isolate', variantId: 'var-1', quantity: 1 }],
+          paymentMethod: 'UPI'
+        })
+      });
+      assert(onlineOrderRes.status === 201, `Online order should create pending order, got ${onlineOrderRes.status}`);
+      const onlineOrder = onlineOrderRes.body.order;
+      const expectedPaise = Math.round(onlineOrder.total * 100);
+      const mockRzpOrderId = 'order_test_12345';
+      const mockRzpPaymentId = 'pay_test_67890';
+
+      setRazorpayTransportForTests(async ({ path, method }) => {
+        if (method === 'POST' && path === '/orders') {
+          return { id: mockRzpOrderId, amount: expectedPaise, currency: 'INR', receipt: onlineOrder.id, status: 'created' };
+        }
+        if (method === 'GET' && path === `/payments/${mockRzpPaymentId}`) {
+          return { id: mockRzpPaymentId, order_id: mockRzpOrderId, amount: expectedPaise, currency: 'INR', status: 'captured', method: 'upi' };
+        }
+        throw new Error(`Unexpected Razorpay call: ${method} ${path}`);
+      });
+
+      const createGwRes = await request('/payments/create-order', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${customerToken}` },
+        body: JSON.stringify({ orderId: onlineOrder.id })
+      });
+      assert(createGwRes.status === 200 && createGwRes.body.razorpayOrderId === mockRzpOrderId, 'Gateway order should be created');
+
+      // Reject tampered signature first
+      const tamperedRes = await request('/payments/verify', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${customerToken}` },
+        body: JSON.stringify({
+          razorpay_order_id: mockRzpOrderId,
+          razorpay_payment_id: mockRzpPaymentId,
+          razorpay_signature: 'invalid_forged_signature_hex',
+          internalOrderId: onlineOrder.id
+        })
+      });
+      assert(tamperedRes.status === 400 && tamperedRes.body.verified === false, 'Tampered signature must be rejected with 400');
+
       const validSignature = crypto
-        .createHmac('sha256', keySecret)
-        .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+        .createHmac('sha256', testKeySecret)
+        .update(`${mockRzpOrderId}|${mockRzpPaymentId}`)
         .digest('hex');
 
       const res = await request('/payments/verify', {
         method: 'POST',
+        headers: { Authorization: `Bearer ${customerToken}` },
         body: JSON.stringify({
-          razorpay_order_id: razorpayOrderId,
-          razorpay_payment_id: razorpayPaymentId,
+          razorpay_order_id: mockRzpOrderId,
+          razorpay_payment_id: mockRzpPaymentId,
           razorpay_signature: validSignature,
-          internalOrderId: placedOrder.id
+          internalOrderId: onlineOrder.id
         })
       });
+      assert(res.status === 200 && res.body.verified === true, `Valid signature must verify, got ${res.status}`);
+      assert(res.body.order.paymentStatus === 'PAID', 'Order paymentStatus must transition to PAID');
 
-      assert(res.status === 503, 'Online payment verification should remain disabled until a secure gateway flow exists');
-      assert(res.body.verified === false, 'Disabled verification must not claim success');
-
-      // Reject tampered signature
-      const tamperedRes = await request('/payments/verify', {
-        method: 'POST',
-        body: JSON.stringify({
-          razorpay_order_id: razorpayOrderId,
-          razorpay_payment_id: razorpayPaymentId,
-          razorpay_signature: 'invalid_forged_signature_hex',
-          internalOrderId: placedOrder.id
-        })
+      setRazorpayTransportForTests(null);
+      await request(`/orders/${onlineOrder.id}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${superAdminToken}` }
       });
-      assert(tamperedRes.status === 503, 'Verification endpoint must remain disabled while secure order binding is unavailable');
+
       passedCount++;
-      logPass('Cryptographic HMAC-SHA256 Razorpay signature validation and anti-tamper check');
+      logPass('Cryptographic HMAC-SHA256 Razorpay order creation, validation and anti-tamper check');
     } catch (e) {
+      setRazorpayTransportForTests(null);
       logFail('Payment signature verification', e.message);
     }
 
@@ -575,6 +636,7 @@ async function runTests() {
 server = http.createServer(app);
 const startApiTestServer = async () => {
   try {
+    await connectIsolatedTestDb();
     await connectDb();
     await new Promise((resolve, reject) => {
       server.once('error', reject);
@@ -586,7 +648,7 @@ const startApiTestServer = async () => {
     console.error('Fatal API test setup error:', err);
   } finally {
     const finish = async () => {
-      await mongoose.disconnect().catch(() => {});
+      await disconnectIsolatedTestDb();
       process.exit(failedCount > 0 ? 1 : 0);
     };
     if (server.listening) server.close(finish);

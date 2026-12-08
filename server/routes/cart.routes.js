@@ -1,22 +1,30 @@
 import { Router } from 'express';
-import mongoose from 'mongoose';
-import { getDb, saveDb, Cart, Product, Coupon } from '../config/db.js';
-import { authenticateToken, optionalAuthenticateToken } from '../middleware/auth.js';
+import { getDb, Cart, Product, Coupon, StoreSettings } from '../config/db.js';
+import { authenticateToken } from '../middleware/auth.js';
+import { logEvent } from '../utils/logger.js';
 
 const router = Router();
 
-// In-memory cart store for guest sessions or offline mode
-const memoryCarts = new Map();
-
-// Helper to calculate full cart state with authoritative database pricing and inventory
-const calculateCartDetails = (cartItems, appliedCouponCode = null) => {
+// Calculate full cart state using authoritative MongoDB Product, Coupon, and StoreSettings collections
+const calculateCartDetails = async (cartItems, appliedCouponCode = null) => {
   const db = getDb();
+  const keys = [...new Set((cartItems || []).map((it) => String(it.productId || '').trim()).filter(Boolean))];
+  const [freshProducts, storeSettingsDoc, couponDoc] = await Promise.all([
+    keys.length > 0
+      ? Product.find({ $or: [{ id: { $in: keys } }, { slug: { $in: keys } }] }).lean()
+      : [],
+    StoreSettings.findOne().select('shippingFee freeShippingThreshold').lean(),
+    appliedCouponCode
+      ? Coupon.findOne({ code: String(appliedCouponCode).trim().toUpperCase(), isActive: true }).lean()
+      : null
+  ]);
+
   let subtotal = 0;
   const verifiedItems = [];
   const warnings = [];
 
-  for (const item of cartItems) {
-    const product = (db.products || []).find((p) => p.id === item.productId || p.slug === item.productId);
+  for (const item of cartItems || []) {
+    const product = freshProducts.find((p) => p.id === item.productId || p.slug === item.productId);
     if (!product || product.status !== 'published' || product.visibility === false) {
       warnings.push(`Item "${item.productId}" is no longer available.`);
       continue;
@@ -30,7 +38,6 @@ const calculateCartDetails = (cartItems, appliedCouponCode = null) => {
       variant = (product.variants || []).find((v) => v.id === item.variant.id);
     }
 
-    // Check stock
     const availableStock = variant ? variant.stock : product.stock;
     if (availableStock < qty) {
       warnings.push(`Only ${availableStock} units available for "${product.name}${variant ? ' (' + variant.name + ')' : ''}".`);
@@ -55,38 +62,30 @@ const calculateCartDetails = (cartItems, appliedCouponCode = null) => {
     });
   }
 
-  // Calculate discount
   let discountAmount = 0;
   let activeCoupon = null;
 
-  if (appliedCouponCode) {
-    const coupon = (db.coupons || []).find(
-      (c) => c.code.toUpperCase() === appliedCouponCode.trim().toUpperCase() && c.isActive
-    );
+  if (couponDoc) {
+    const isNotExpired = !couponDoc.expiryDate || new Date(couponDoc.expiryDate) >= new Date();
+    const meetsMinVal = !couponDoc.minCartValue || subtotal >= couponDoc.minCartValue;
 
-    if (coupon) {
-      const isNotExpired = !coupon.expiryDate || new Date(coupon.expiryDate) >= new Date();
-      const meetsMinVal = !coupon.minCartValue || subtotal >= coupon.minCartValue;
-
-      if (isNotExpired && meetsMinVal) {
-        if (coupon.discountType === 'percentage') {
-          discountAmount = Math.round((subtotal * coupon.discountValue) / 100);
-        } else {
-          discountAmount = Math.min(coupon.discountValue, subtotal);
-        }
-        activeCoupon = {
-          code: coupon.code,
-          discountType: coupon.discountType,
-          discountValue: coupon.discountValue,
-          description: coupon.description
-        };
+    if (isNotExpired && meetsMinVal) {
+      if (couponDoc.discountType === 'percentage') {
+        discountAmount = Math.round((subtotal * couponDoc.discountValue) / 100);
+      } else {
+        discountAmount = Math.min(couponDoc.discountValue, subtotal);
       }
+      activeCoupon = {
+        code: couponDoc.code,
+        discountType: couponDoc.discountType,
+        discountValue: couponDoc.discountValue,
+        description: couponDoc.description
+      };
     }
   }
 
-  // Shipping
-  const freeShippingThreshold = db.storeSettings?.freeShippingThreshold || 999;
-  const standardShippingFee = db.storeSettings?.shippingFee || 99;
+  const freeShippingThreshold = Number(storeSettingsDoc?.freeShippingThreshold ?? db.storeSettings?.freeShippingThreshold ?? 999);
+  const standardShippingFee = Number(storeSettingsDoc?.shippingFee ?? db.storeSettings?.shippingFee ?? 99);
   const shippingFee = (subtotal === 0 || subtotal >= freeShippingThreshold) ? 0 : standardShippingFee;
   const total = Math.max(0, subtotal - discountAmount + shippingFee);
 
@@ -106,16 +105,8 @@ const calculateCartDetails = (cartItems, appliedCouponCode = null) => {
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
-    let cart = null;
-
-    if (mongoose.connection.readyState === 1) {
-      cart = await Cart.findOne({ userId });
-    }
-    if (!cart) {
-      cart = memoryCarts.get(userId) || { userId, items: [], appliedCoupon: null };
-    }
-
-    const calculated = calculateCartDetails(cart.items || [], cart.appliedCoupon);
+    const cart = (await Cart.findOne({ userId }).lean()) || { userId, items: [], appliedCoupon: null };
+    const calculated = await calculateCartDetails(cart.items || [], cart.appliedCoupon);
 
     res.json({
       success: true,
@@ -125,7 +116,7 @@ router.get('/', authenticateToken, async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('Cart fetch error:', err);
+    logEvent('ERROR', 'CART', 'Cart fetch error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to fetch cart.' });
   }
 });
@@ -140,31 +131,27 @@ router.post('/add', authenticateToken, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Product ID is required.' });
     }
 
-    let cart = memoryCarts.get(userId) || { userId, items: [], appliedCoupon: null };
-    if (mongoose.connection.readyState === 1) {
-      const dbCart = await Cart.findOne({ userId });
-      if (dbCart) cart = { userId, items: dbCart.items, appliedCoupon: dbCart.appliedCoupon };
-    }
+    const dbCart = await Cart.findOne({ userId }).lean();
+    const cart = dbCart
+      ? { userId, items: [...(dbCart.items || [])], appliedCoupon: dbCart.appliedCoupon || null }
+      : { userId, items: [], appliedCoupon: null };
 
     const existingIdx = cart.items.findIndex(
       (it) => it.productId === productId && (it.variantId || null) === (variantId || null)
     );
-
     const addQty = Math.max(1, parseInt(quantity, 10) || 1);
 
     if (existingIdx > -1) {
-      cart.items[existingIdx].quantity += addQty;
+      cart.items[existingIdx] = {
+        ...cart.items[existingIdx],
+        quantity: cart.items[existingIdx].quantity + addQty
+      };
     } else {
       cart.items.push({ productId, variantId: variantId || null, quantity: addQty });
     }
 
-    memoryCarts.set(userId, cart);
-
-    if (mongoose.connection.readyState === 1) {
-      await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
-    }
-
-    const calculated = calculateCartDetails(cart.items, cart.appliedCoupon);
+    await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
+    const calculated = await calculateCartDetails(cart.items, cart.appliedCoupon);
 
     res.json({
       success: true,
@@ -172,7 +159,7 @@ router.post('/add', authenticateToken, async (req, res) => {
       cart: { userId, ...calculated }
     });
   } catch (err) {
-    console.error('Cart add error:', err);
+    logEvent('ERROR', 'CART', 'Cart add error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to add item to cart.' });
   }
 });
@@ -183,11 +170,10 @@ router.put('/update', authenticateToken, async (req, res) => {
     const userId = req.user.id;
     const { productId, variantId, quantity } = req.body;
 
-    let cart = memoryCarts.get(userId) || { userId, items: [], appliedCoupon: null };
-    if (mongoose.connection.readyState === 1) {
-      const dbCart = await Cart.findOne({ userId });
-      if (dbCart) cart = { userId, items: dbCart.items, appliedCoupon: dbCart.appliedCoupon };
-    }
+    const dbCart = await Cart.findOne({ userId }).lean();
+    const cart = dbCart
+      ? { userId, items: [...(dbCart.items || [])], appliedCoupon: dbCart.appliedCoupon || null }
+      : { userId, items: [], appliedCoupon: null };
 
     const itemIdx = cart.items.findIndex(
       (it) => it.productId === productId && (it.variantId || null) === (variantId || null)
@@ -201,22 +187,18 @@ router.put('/update', authenticateToken, async (req, res) => {
     if (newQty <= 0) {
       cart.items.splice(itemIdx, 1);
     } else {
-      cart.items[itemIdx].quantity = newQty;
+      cart.items[itemIdx] = { ...cart.items[itemIdx], quantity: newQty };
     }
 
-    memoryCarts.set(userId, cart);
-    if (mongoose.connection.readyState === 1) {
-      await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
-    }
-
-    const calculated = calculateCartDetails(cart.items, cart.appliedCoupon);
+    await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
+    const calculated = await calculateCartDetails(cart.items, cart.appliedCoupon);
 
     res.json({
       success: true,
       cart: { userId, ...calculated }
     });
   } catch (err) {
-    console.error('Cart update error:', err);
+    logEvent('ERROR', 'CART', 'Cart update error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to update cart.' });
   }
 });
@@ -227,22 +209,17 @@ router.delete('/remove', authenticateToken, async (req, res) => {
     const userId = req.user.id;
     const { productId, variantId } = req.body;
 
-    let cart = memoryCarts.get(userId) || { userId, items: [], appliedCoupon: null };
-    if (mongoose.connection.readyState === 1) {
-      const dbCart = await Cart.findOne({ userId });
-      if (dbCart) cart = { userId, items: dbCart.items, appliedCoupon: dbCart.appliedCoupon };
-    }
+    const dbCart = await Cart.findOne({ userId }).lean();
+    const cart = dbCart
+      ? { userId, items: [...(dbCart.items || [])], appliedCoupon: dbCart.appliedCoupon || null }
+      : { userId, items: [], appliedCoupon: null };
 
     cart.items = cart.items.filter(
       (it) => !(it.productId === productId && (it.variantId || null) === (variantId || null))
     );
 
-    memoryCarts.set(userId, cart);
-    if (mongoose.connection.readyState === 1) {
-      await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
-    }
-
-    const calculated = calculateCartDetails(cart.items, cart.appliedCoupon);
+    await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
+    const calculated = await calculateCartDetails(cart.items, cart.appliedCoupon);
 
     res.json({
       success: true,
@@ -250,7 +227,7 @@ router.delete('/remove', authenticateToken, async (req, res) => {
       cart: { userId, ...calculated }
     });
   } catch (err) {
-    console.error('Cart remove error:', err);
+    logEvent('ERROR', 'CART', 'Cart remove error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to remove item.' });
   }
 });
@@ -260,11 +237,7 @@ router.delete('/clear', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
     const emptyCart = { userId, items: [], appliedCoupon: null };
-    memoryCarts.set(userId, emptyCart);
-
-    if (mongoose.connection.readyState === 1) {
-      await Cart.findOneAndUpdate({ userId }, emptyCart, { upsert: true });
-    }
+    await Cart.findOneAndUpdate({ userId }, emptyCart, { upsert: true });
 
     res.json({
       success: true,
@@ -272,7 +245,7 @@ router.delete('/clear', authenticateToken, async (req, res) => {
       cart: { userId, items: [], itemCount: 0, subtotal: 0, total: 0 }
     });
   } catch (err) {
-    console.error('Cart clear error:', err);
+    logEvent('ERROR', 'CART', 'Cart clear error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to clear cart.' });
   }
 });
@@ -283,47 +256,41 @@ router.post('/sync', authenticateToken, async (req, res) => {
     const userId = req.user.id;
     const { items = [] } = req.body;
 
-    let cart = memoryCarts.get(userId) || { userId, items: [], appliedCoupon: null };
-    if (mongoose.connection.readyState === 1) {
-      const dbCart = await Cart.findOne({ userId });
-      if (dbCart) cart = { userId, items: dbCart.items, appliedCoupon: dbCart.appliedCoupon };
-    }
+    const dbCart = await Cart.findOne({ userId }).lean();
+    const cart = dbCart
+      ? { userId, items: [...(dbCart.items || [])], appliedCoupon: dbCart.appliedCoupon || null }
+      : { userId, items: [], appliedCoupon: null };
 
-    // Merge incoming items
     for (const guestItem of items) {
       const existing = cart.items.find(
         (it) => it.productId === guestItem.productId && (it.variantId || null) === (guestItem.variantId || null)
       );
       if (existing) {
-        existing.quantity += guestItem.quantity || 1;
+        existing.quantity += Math.max(1, Number(guestItem.quantity) || 1);
       } else {
         cart.items.push({
           productId: guestItem.productId,
           variantId: guestItem.variantId || null,
-          quantity: guestItem.quantity || 1
+          quantity: Math.max(1, Number(guestItem.quantity) || 1)
         });
       }
     }
 
-    memoryCarts.set(userId, cart);
-    if (mongoose.connection.readyState === 1) {
-      await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
-    }
-
-    const calculated = calculateCartDetails(cart.items, cart.appliedCoupon);
+    await Cart.findOneAndUpdate({ userId }, cart, { upsert: true });
+    const calculated = await calculateCartDetails(cart.items, cart.appliedCoupon);
 
     res.json({
       success: true,
       cart: { userId, ...calculated }
     });
   } catch (err) {
-    console.error('Cart sync error:', err);
+    logEvent('ERROR', 'CART', 'Cart sync error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to sync cart.' });
   }
 });
 
 // POST /api/cart/validate (Public / Customer Live Cart Validation for Checkout)
-router.post('/validate', (req, res) => {
+router.post('/validate', async (req, res) => {
   try {
     const { items = [], couponCode = null } = req.body;
 
@@ -333,14 +300,14 @@ router.post('/validate', (req, res) => {
       quantity: it.quantity || 1
     }));
 
-    const calculated = calculateCartDetails(formattedItems, couponCode);
+    const calculated = await calculateCartDetails(formattedItems, couponCode);
 
     res.json({
       success: true,
       ...calculated
     });
   } catch (err) {
-    console.error('Cart validate error:', err);
+    logEvent('ERROR', 'CART', 'Cart validate error', { error: err.message });
     res.status(500).json({ success: false, error: 'Validation failed.' });
   }
 });

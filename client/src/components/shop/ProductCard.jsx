@@ -60,11 +60,14 @@ export default function ProductCard({ product, onSelectProduct }) {
   return (
     <article
       onClick={handleProductNavigation}
-      className="card-hover-lift group relative bg-[#131313] border border-[#202020] hover:border-[#E11D2E]/50 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
+      className="float-card-product group relative flex flex-col justify-between overflow-hidden cursor-pointer"
     >
-      {/* Media Container: Square 1:1 Aspect Ratio with Dynamic Ambient Glow */}
-      <div className="relative aspect-square w-full bg-[#101010] overflow-hidden flex items-center justify-center p-3 sm:p-5 border-b border-[#1A1A1A]">
-        
+      {/* Media Container: Spacious Floating Product Stage */}
+      <div className="relative aspect-[1/1.04] w-full overflow-hidden flex items-center justify-center p-4 sm:p-6">
+        <div
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.04)_0%,transparent_68%)] pointer-events-none"
+          aria-hidden="true"
+        />
         {/* Soft Radial Ambient Glow that breathes on card hover */}
         <div 
           className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.22)_0%,transparent_70%)] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" 
@@ -88,10 +91,10 @@ export default function ProductCard({ product, onSelectProduct }) {
             width="320"
             height="320"
             onError={() => setImageError(true)}
-            className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 filter drop-shadow-lg"
+            className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.06] filter drop-shadow-[0_16px_26px_rgba(0,0,0,0.8)] relative z-[1]"
           />
         ) : (
-          <div className="w-16 h-16 rounded-sm bg-[#161616] border border-[#2A2A2A] flex flex-col items-center justify-center text-center p-2 group-hover:border-[#E11D2E]/40 transition-colors">
+          <div className="w-16 h-16 rounded-xl bg-white/[0.03] border border-white/[0.08] flex flex-col items-center justify-center text-center p-2 group-hover:border-[#E11D2E]/40 transition-colors">
             <span className="font-heading font-black text-base sm:text-lg text-[#F5F4F2] tracking-wider">
               {getInitials(name)}
             </span>
@@ -103,8 +106,8 @@ export default function ProductCard({ product, onSelectProduct }) {
 
         {/* Save Discount Badge: Top Left */}
         {hasSale && (
-          <div className="absolute top-2 left-2 z-10">
-            <span className="inline-block text-[10px] font-mono uppercase tracking-wider text-white bg-[#E11D2E] px-2 py-0.5 font-bold shadow-md shadow-[#E11D2E]/20">
+          <div className="absolute top-3 left-3 z-10">
+            <span className="inline-block rounded-md text-[10px] font-mono uppercase tracking-wider text-white bg-[#E11D2E] px-2.5 py-0.5 font-bold shadow-md shadow-[#E11D2E]/25">
               Save {discountPercent}%
             </span>
           </div>
@@ -115,10 +118,10 @@ export default function ProductCard({ product, onSelectProduct }) {
           type="button"
           onClick={handleWishlistClick}
           aria-label={isSaved ? `Remove ${name} from saved items` : `Save ${name} to wishlist`}
-          className={`absolute top-2 right-2 z-20 w-8 h-8 flex items-center justify-center border transition-all duration-200 active:scale-90 cursor-pointer ${
+          className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-lg flex items-center justify-center border transition-all duration-200 active:scale-90 cursor-pointer ${
             isSaved 
               ? 'bg-[#E11D2E] text-white border-[#E11D2E] shadow-md shadow-[#E11D2E]/30' 
-              : 'bg-[#181818]/90 text-[#8C8C8C] border-[#2A2A2A] hover:text-[#E11D2E] hover:border-[#E11D2E]/60 backdrop-blur-sm'
+              : 'bg-black/55 text-[#A1A1AA] border-white/[0.09] hover:text-[#E11D2E] hover:border-[#E11D2E]/60 backdrop-blur-md'
           }`}
         >
           <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
@@ -135,7 +138,7 @@ export default function ProductCard({ product, onSelectProduct }) {
               handleProductNavigation();
             }
           }}
-          className="hidden sm:flex absolute inset-x-0 bottom-0 py-2.5 bg-[#0E0E0E]/95 backdrop-blur-md border-t border-[#222222] translate-y-full group-hover:translate-y-0 transition-transform duration-250 ease-out items-center justify-center gap-2 text-xs font-heading font-bold uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] cursor-pointer"
+          className="hidden sm:flex absolute inset-x-3 bottom-2.5 py-2 rounded-lg bg-[#0E0E0E]/85 backdrop-blur-md border border-white/[0.08] opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-250 ease-out items-center justify-center gap-2 text-xs font-heading font-bold uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] cursor-pointer z-20 shadow-lg"
         >
           <span>View Formulation</span>
           <ArrowRight className="w-3.5 h-3.5 text-[#E11D2E] transition-transform duration-200 group-hover:translate-x-1" />
@@ -143,18 +146,18 @@ export default function ProductCard({ product, onSelectProduct }) {
       </div>
 
       {/* Product Information Details */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between space-y-2 relative">
+      <div className="px-3.5 pb-4 pt-1 sm:px-5 sm:pb-5 flex-1 flex flex-col justify-between gap-3 relative">
         <div>
           <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] block truncate mb-1">
             {category || 'Performance Formulation'}
           </span>
-          <h3 className="text-xs sm:text-sm font-body font-semibold text-[#F5F4F2] leading-tight line-clamp-2 group-hover:text-white transition-colors">
+          <h3 className="text-xs sm:text-sm font-body font-semibold text-[#F5F4F2] leading-snug line-clamp-2 group-hover:text-white transition-colors">
             {name}
           </h3>
         </div>
 
         {/* Price Row */}
-        <div className="pt-2 border-t border-[#1C1C1C] flex items-center justify-between">
+        <div className="pt-2.5 border-t border-white/[0.05] flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-1.5 sm:gap-2">
             {typeof price === 'number' ? (
               hasSale ? (
@@ -180,14 +183,11 @@ export default function ProductCard({ product, onSelectProduct }) {
 
           {/* Desktop Variants Count */}
           {variants.length > 1 && (
-            <span className="hidden sm:inline-block text-[10px] font-mono text-[#777777] uppercase bg-[#181818] px-1.5 py-0.5 border border-[#242424]">
+            <span className="hidden sm:inline-block rounded-md text-[10px] font-mono text-[#9CA3AF] uppercase bg-white/[0.04] px-2 py-0.5 border border-white/[0.06]">
               {variants.length} Sizes
             </span>
           )}
         </div>
-
-        {/* Subtle Bottom Accent Indicator on Hover */}
-        <div className="absolute bottom-0 left-0 h-[2px] w-0 group-hover:w-full bg-[#E11D2E] transition-all duration-300 pointer-events-none" />
       </div>
     </article>
   );

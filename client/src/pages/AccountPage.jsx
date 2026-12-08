@@ -197,6 +197,22 @@ export default function AccountPage() {
     }
   };
 
+  const [checkingPaymentId, setCheckingPaymentId] = useState(null);
+  const handleVerifyPaymentStatus = async (orderId) => {
+    setCheckingPaymentId(orderId);
+    try {
+      const res = await apiRequest(`/payments/status/${encodeURIComponent(orderId)}`);
+      if (res.success && res.order) {
+        await fetchOrders();
+        if (selectedOrder && selectedOrder.id === orderId) {
+          setSelectedOrder(res.order);
+        }
+      }
+    } finally {
+      setCheckingPaymentId(null);
+    }
+  };
+
   // Address Handlers
   const handleOpenAddAddress = () => {
     setEditingAddressId(null);
@@ -408,7 +424,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2] py-8 sm:py-12">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] py-8 sm:py-12">
       <DocumentMeta 
         title="My Account | RK Nutrition" 
         description="Manage your RK Nutrition athlete profile, track sports nutrition orders, and configure delivery addresses." 
@@ -417,7 +433,7 @@ export default function AccountPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         {/* Top Profile Header */}
-        <div className="bg-[#161616] border border-[#262626] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl relative overflow-hidden">
+        <div className="float-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#E11D2E] via-[#E52535] to-[#8A141D]" />
 
           <div className="flex items-center gap-4 sm:gap-6">
@@ -788,6 +804,9 @@ export default function AccountPage() {
                           <p className="text-xs text-[#8C8C8C] font-body">
                             Placed on {formatDate(order.createdAt)} • Payment:{' '}
                             <span className="uppercase font-mono text-[#F5F4F2]">{order.paymentMethod}</span> ({order.paymentStatus || 'PENDING'})
+                            {(order.refundedAmount || 0) > 0 && (
+                              <span className="ml-2 text-[#38BDF8] font-mono">• Refunded: {formatCurrency(order.refundedAmount)}</span>
+                            )}
                           </p>
                         </div>
 
@@ -850,6 +869,16 @@ export default function AccountPage() {
                         </span>
 
                         <div className="flex items-center gap-2">
+                          {order.paymentMethod !== 'COD' && ['PENDING', 'FAILED'].includes(order.paymentStatus) && order.orderStatus !== 'CANCELLED' && (
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyPaymentStatus(order.id)}
+                              disabled={checkingPaymentId === order.id}
+                              className="px-3 py-1.5 bg-[#1B1B1B] hover:bg-[#252525] border border-[#38BDF8]/40 text-[#38BDF8] text-xs font-mono uppercase tracking-wider transition-colors disabled:opacity-50"
+                            >
+                              {checkingPaymentId === order.id ? 'Checking...' : 'Check Payment'}
+                            </button>
+                          )}
                           {canCancel && (
                             <button
                               type="button"

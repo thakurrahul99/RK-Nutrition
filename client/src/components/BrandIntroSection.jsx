@@ -18,12 +18,11 @@ export default function BrandIntroSection() {
       id="brand-intro-section" 
       ref={containerRef}
       aria-label="Brand Philosophy and Nutrition Science"
-      className="relative py-16 sm:py-20 lg:py-24 bg-[#0B0B0B] border-t border-[#1A1A1A] overflow-hidden"
+      className="relative py-8 sm:py-11 lg:py-14 bg-transparent overflow-hidden"
     >
-      {/* Background Matrix & Subtle Gradient */}
-      <div className="absolute inset-0 bg-tech-grid opacity-25 pointer-events-none" />
+      {/* Subtle Ambient Accent */}
       <div 
-        className="absolute left-0 top-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(225,29,46,0.10)_0%,transparent_70%)] pointer-events-none" 
+        className="absolute left-0 top-1/2 -translate-y-1/2 w-[420px] h-[420px] bg-[radial-gradient(circle,rgba(225,29,46,0.08)_0%,transparent_70%)] pointer-events-none" 
         aria-hidden="true" 
       />
 
@@ -56,8 +55,8 @@ export default function BrandIntroSection() {
             </div>
 
             {/* Core Pillars Mini-Row */}
-            <div className="pt-5 border-t border-[#1C1C1C] grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
+            <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="p-4 blend-tile space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <FlaskConical className="w-4 h-4" />
                   <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Full Labels</span>
@@ -67,7 +66,7 @@ export default function BrandIntroSection() {
                 </p>
               </div>
 
-              <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
+              <div className="p-4 blend-tile space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <ShieldCheck className="w-4 h-4" />
                   <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Easy Mixing</span>
@@ -77,7 +76,7 @@ export default function BrandIntroSection() {
                 </p>
               </div>
 
-              <div className="p-3.5 bg-[#121212] border border-[#1E1E1E] hover:border-[#E11D2E]/40 transition-colors space-y-1.5">
+              <div className="p-4 blend-tile space-y-1.5">
                 <div className="flex items-center gap-2 text-[#E11D2E]">
                   <CheckCircle2 className="w-4 h-4" />
                   <span className="font-heading text-sm uppercase text-[#F5F4F2] font-bold tracking-wider">Direct Support</span>
@@ -102,14 +101,13 @@ export default function BrandIntroSection() {
 
           {/* Clean Graphic Composition Column (5 cols) */}
           <div className="reveal-init stagger-2 lg:col-span-5">
-            <div className="relative mx-auto max-w-md lg:max-w-none bg-[#121212] border border-[#222222] hover:border-[#E11D2E]/40 p-6 sm:p-8 transition-all duration-300 shadow-2xl shadow-black/80">
+            <div className="relative mx-auto max-w-md lg:max-w-none float-surface hover:border-[#E11D2E]/40 p-7 sm:p-9 transition-all duration-300 overflow-hidden">
               
-              {/* Corner Accent Pips */}
-              <div className="absolute top-0 right-0 w-2.5 h-2.5 bg-[#E11D2E]" />
-              <div className="absolute bottom-0 left-0 w-2.5 h-2.5 bg-[#E11D2E]" />
+              {/* Subtle Corner Crimson Accent */}
+              <div className="absolute top-0 right-0 w-10 h-10 bg-[radial-gradient(circle_at_top_right,rgba(225,29,46,0.35),transparent_70%)] pointer-events-none" />
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-[#1F1F1F] pb-3">
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
                   <span className="font-mono text-[11px] text-[#E11D2E] uppercase tracking-wider font-bold">
                     PURITY STANDARD
                   </span>
@@ -127,7 +125,7 @@ export default function BrandIntroSection() {
                   </span>
                 </div>
 
-                <div className="pt-3 border-t border-[#1F1F1F] flex items-center justify-between text-[11px] font-mono text-[#8C8C8C]">
+                <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-[#8C8C8C]">
                   <span>PURITY OVER SHORTCUTS</span>
                   <span className="text-[#F5F4F2] font-semibold">FULL DISCLOSURE</span>
                 </div>

@@ -41,13 +41,12 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0E0E0E] text-[#F5F4F2] page-enter" ref={revealContainerRef}>
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter" ref={revealContainerRef}>
       
       {/* Section A — About Hero */}
-      <section className="relative bg-[#111111] border-b border-[#222222] pt-14 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative bg-transparent pt-14 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none select-none">
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#E11D2E]/10 rounded-full blur-3xl -translate-y-1/2" />
-          <div className="absolute inset-0 opacity-[0.05] bg-tech-grid" />
         </div>
 
         <div className="relative max-w-7xl mx-auto">
@@ -77,7 +76,7 @@ export default function AboutPage() {
       </section>
 
       {/* Section B — Philosophy & Mission */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-[#222222]">
+      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           
           <div className="lg:col-span-7 space-y-6">
@@ -98,7 +97,7 @@ export default function AboutPage() {
               {missionText}
             </p>
 
-            <div className="p-6 bg-[#141414] border-l-2 border-[#E11D2E] space-y-2 mt-6">
+            <div className="p-6 blend-tile !border-l-2 !border-l-[#E11D2E] space-y-2 mt-6">
               <span className="font-heading text-lg text-[#F5F4F2] uppercase tracking-wide block">
                 Our Approach
               </span>
@@ -110,7 +109,7 @@ export default function AboutPage() {
 
           {/* Editorial Detail Card */}
           <div className="lg:col-span-5 relative">
-            <div className="bg-[#141414] border border-[#242424] p-8 sm:p-10 shadow-2xl relative overflow-hidden card-hover-lift">
+            <div className="float-surface p-8 sm:p-10 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-12 h-12 border-t-2 border-r-2 border-[#E11D2E]" />
               <div className="absolute bottom-0 left-0 w-12 h-12 border-b-2 border-l-2 border-[#E11D2E]" />
               
@@ -173,7 +172,7 @@ export default function AboutPage() {
       </section>
 
       {/* Section C — The RK Mindset (3 Interactive Cards) */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-[#222222]">
+      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-widest text-[#E11D2E] font-bold mb-3">
             <span className="w-6 h-[2px] bg-[#E11D2E]" />
@@ -192,7 +191,7 @@ export default function AboutPage() {
           {mindsetCards.map((card, idx) => (
             <div
               key={card.number}
-              className={`p-8 bg-[#141414] border border-[#242424] hover:border-[#E11D2E]/60 transition-all duration-300 relative group flex flex-col justify-between card-hover-lift reveal-init stagger-${idx + 1}`}
+              className={`p-8 float-card-category relative group flex flex-col justify-between reveal-init stagger-${idx + 1}`}
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -225,18 +224,17 @@ export default function AboutPage() {
       </section>
 
       {/* Section D — Visual Storytelling (Nutrition Science & Integrity) */}
-      <section className="relative py-24 px-4 sm:px-6 lg:px-8 border-b border-[#222222] overflow-hidden bg-black">
+      <section className="relative py-10 sm:py-14 px-4 sm:px-6 lg:px-8 overflow-hidden bg-transparent">
         {/* Background Atmosphere */}
         <div className="absolute inset-0 opacity-20 pointer-events-none select-none">
-          <div className="absolute inset-0 [background:radial-gradient(circle_at_center,_rgba(225,29,46,0.3)_0%,_transparent_70%)]" />
-          <div className="absolute inset-0 opacity-[0.05] bg-tech-grid" />
+          <div className="absolute inset-0 [background:radial-gradient(circle_at_center,_rgba(225,29,46,0.2)_0%,_transparent_70%)]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
             {/* Visual Frame 1: High-Contrast Monochromatic Editorial */}
-            <div className="lg:col-span-7 bg-[#141414] border border-[#262626] p-8 sm:p-12 relative overflow-hidden card-hover-lift">
+            <div className="lg:col-span-7 float-surface p-8 sm:p-12 relative overflow-hidden">
               <div className="text-xs font-mono text-[#E11D2E] uppercase tracking-widest mb-3">
                 FOOD FIRST • SUPPLEMENTS SECOND
               </div>
@@ -264,7 +262,7 @@ export default function AboutPage() {
             </div>
 
             {/* Visual Frame 2: Editorial Quote Block */}
-            <div className="lg:col-span-5 bg-[#141414] border border-[#262626] p-8 sm:p-10 flex flex-col justify-between card-hover-lift">
+            <div className="lg:col-span-5 float-surface p-8 sm:p-10 flex flex-col justify-between">
               <div className="space-y-4">
                 <span className="text-xs font-mono uppercase tracking-widest text-[#8C8C8C]">
                   HOW WE WORK
@@ -292,7 +290,7 @@ export default function AboutPage() {
           </div>
 
           {/* Official Business Transparency & Marketed By */}
-          <div className="mt-12 p-6 sm:p-8 bg-[#141414] border border-[#262626] grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+          <div className="mt-10 p-6 sm:p-8 blend-tile !rounded-2xl grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-mono uppercase text-[#E11D2E] font-bold">
                 <MapPin className="w-4 h-4" />
@@ -364,7 +362,7 @@ export default function AboutPage() {
       </section>
 
       {/* Section E — Return Navigation (No Dead Ends, No Misleading Buy Now) */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
+      <section className="pt-10 pb-16 sm:py-14 sm:pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
         <div className="max-w-2xl mx-auto space-y-4 mb-10">
           <div className="inline-flex items-center gap-2 text-xs font-heading uppercase tracking-widest text-[#E11D2E] font-bold">
             <Compass className="w-4 h-4" />
@@ -382,7 +380,7 @@ export default function AboutPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto">
           <Link
             to="/products"
-            className="p-5 bg-[#141414] border border-[#242424] hover:border-[#E11D2E]/60 text-left transition-all duration-300 group flex flex-col justify-between card-hover-lift"
+            className="p-5 float-card-category text-left group flex flex-col justify-between"
           >
             <div>
               <span className="text-xs font-mono uppercase text-[#E11D2E] block mb-1">01 • CATALOGUE</span>
@@ -401,7 +399,7 @@ export default function AboutPage() {
 
           <Link
             to="/categories"
-            className="p-5 bg-[#141414] border border-[#242424] hover:border-[#E11D2E]/60 text-left transition-all duration-300 group flex flex-col justify-between card-hover-lift"
+            className="p-5 float-card-category text-left group flex flex-col justify-between"
           >
             <div>
               <span className="text-xs font-mono uppercase text-[#E11D2E] block mb-1">02 • CATEGORIES</span>
@@ -420,7 +418,7 @@ export default function AboutPage() {
 
           <Link
             to="/faq"
-            className="p-5 bg-[#141414] border border-[#242424] hover:border-[#E11D2E]/60 text-left transition-all duration-300 group flex flex-col justify-between card-hover-lift"
+            className="p-5 float-card-category text-left group flex flex-col justify-between"
           >
             <div>
               <span className="text-xs font-mono uppercase text-[#E11D2E] block mb-1">03 • KNOWLEDGE</span>
@@ -439,7 +437,7 @@ export default function AboutPage() {
 
           <Link
             to="/contact"
-            className="p-5 bg-[#141414] border border-[#242424] hover:border-[#E11D2E]/60 text-left transition-all duration-300 group flex flex-col justify-between card-hover-lift"
+            className="p-5 float-card-category text-left group flex flex-col justify-between"
           >
             <div>
               <span className="text-xs font-mono uppercase text-[#E11D2E] block mb-1">04 • CONNECT</span>

@@ -51,13 +51,12 @@ export default function FAQPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2] page-enter">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter">
       
       {/* FAQ Hero */}
-      <section className="relative bg-[#141414] border-b border-[#222222] pt-14 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative bg-transparent pt-14 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none select-none">
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#E11D2E]/10 rounded-full blur-3xl -translate-y-1/2" />
-          <div className="absolute inset-0 opacity-[0.05] [background-image:linear-gradient(to_right,#F5F4F2_1px,transparent_1px),linear-gradient(to_bottom,#F5F4F2_1px,transparent_1px)] [background-size:48px_48px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto">

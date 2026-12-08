@@ -41,13 +41,13 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#111111]">
+    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#0B0B0B]">
       <DocumentMeta 
         title="Forgot Password | RK Nutrition" 
         description="Reset your RK Nutrition athlete account password securely via email recovery link." 
       />
 
-      <div className="w-full max-w-md space-y-6 sm:space-y-8 bg-[#161616] border border-[#262626] p-5 sm:p-10 shadow-2xl relative">
+      <div className="w-full max-w-md space-y-6 sm:space-y-8 float-surface p-5 sm:p-10 relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#E11D2E] via-[#E52535] to-[#8A141D]" />
 
         {/* Header */}

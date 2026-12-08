@@ -24,11 +24,25 @@ import wishlistRoutes from './routes/wishlist.routes.js';
 import storeRoutes from './routes/store.routes.js';
 import contentRoutes from './routes/content.routes.js';
 import uploadRoutes from './routes/upload.routes.js';
-import { getDb, connectDb, connectDbWithRetry } from './config/db.js';
+import {
+  getDb,
+  connectDbWithRetry,
+  setDbShuttingDown,
+  stopDbRetryTimer
+} from './config/db.js';
+import {
+  noSqlSanitizer,
+  requestTimeoutMiddleware,
+  requireDbConnection
+} from './middleware/requestSafety.js';
+import { logEvent } from './utils/logger.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 const HOST = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+
+// Trust Render/Vercel reverse proxy so req.ip & rate limiters reflect true client IP
+app.set('trust proxy', 1);
 
 // Production environment variable safety validation
 if (!process.env.JWT_SECRET) {
@@ -52,7 +66,7 @@ if (!process.env.CLIENT_ADMIN_PASSWORD) {
 // Helmet Security Headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
-  contentSecurityPolicy: false // Allows inline Three.js/scripts in development
+  contentSecurityPolicy: false // Allows inline Three.js/scripts
 }));
 
 // CORS Configuration
@@ -105,27 +119,89 @@ app.use(cors({
     }
     return callback(null, false);
   },
-  credentials: true
+  credentials: true,
+  exposedHeaders: ['Idempotency-Replayed', 'Retry-After']
 }));
 
-// Body parsers. Preserve exact webhook bytes for Razorpay signature verification.
+// Bounded body parsers. Preserve exact webhook bytes for Razorpay signature verification.
 app.use(express.json({
-  limit: '10mb',
+  limit: '1mb',
   verify: (req, res, buffer) => {
     if (req.originalUrl.startsWith('/api/payments/webhook')) {
       req.rawBody = buffer.toString('utf8');
     }
   }
 }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+// Guard API requests with timeout protection, NoSQL injection stripping, and DB readiness check
+app.use('/api', requestTimeoutMiddleware());
+app.use('/api', noSqlSanitizer);
+app.use('/api', requireDbConnection);
+app.use('/auth', requestTimeoutMiddleware(), noSqlSanitizer, requireDbConnection);
 
 // Static uploads serving
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// Liveness & Readiness checks (never report unhealthy DB as healthy)
+app.get('/api/health/live', (req, res) => {
+  res.status(200).json({
+    status: 'alive',
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString()
+  });
+});
+
+const handleReadiness = async (req, res) => {
+  const dbState = mongoose.connection.readyState;
+  const dbStateMap = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
+  const isConnected = dbState === 1;
+  let dbPingMs = null;
+  let pingOk = false;
+
+  if (isConnected && mongoose.connection.db) {
+    try {
+      const pingStart = Date.now();
+      await Promise.race([
+        mongoose.connection.db.admin().ping(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('DB ping timeout')), 3000))
+      ]);
+      dbPingMs = Date.now() - pingStart;
+      pingOk = true;
+    } catch {
+      pingOk = false;
+    }
+  }
+
+  const isHealthy = isConnected && pingOk;
+  const httpStatus = isHealthy ? 200 : 503;
+
+  res.status(httpStatus).json({
+    status: isHealthy ? 'online' : 'degraded',
+    health: isHealthy ? 'healthy' : 'unhealthy',
+    ready: isHealthy,
+    server: 'online',
+    platform: 'RK Nutrition Dual-Admin API Engine',
+    version: '2.0.0',
+    environment: process.env.NODE_ENV || 'development',
+    database: {
+      status: isHealthy ? 'connected' : (isConnected ? 'unresponsive' : dbStateMap[dbState] || 'disconnected'),
+      connected: isHealthy,
+      pingMs: dbPingMs
+    },
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString()
+  });
+};
+
+app.get('/api/health', handleReadiness);
+app.get('/api/health/ready', handleReadiness);
+app.get('/api/ready', handleReadiness);
+
 // Mount API routes
 app.use('/api/auth', authRoutes);
 app.use('/api', authRoutes); // Seamless alias for /api/register, /api/login, /api/me
-app.use('/auth', authRoutes); // Graceful alias for non-prefixed client requests (/auth/login, /auth/register)
+app.use('/auth', authRoutes); // Graceful alias for non-prefixed client requests
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -137,43 +213,6 @@ app.use('/api/store', storeRoutes);
 app.use('/api/content', contentRoutes);
 app.use('/api/super-admin', contentRoutes);
 app.use('/api/upload', uploadRoutes);
-
-// Health check
-app.get('/api/health', async (req, res) => {
-  const dbState = mongoose.connection.readyState;
-  const dbStateMap = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
-  const isConnected = dbState === 1;
-  let dbPingMs = null;
-
-  if (isConnected && mongoose.connection.db) {
-    try {
-      const pingStart = Date.now();
-      await mongoose.connection.db.admin().ping();
-      dbPingMs = Date.now() - pingStart;
-    } catch {
-      // Ping query timed out or failed
-    }
-  }
-
-  const isHealthy = isConnected;
-  const httpStatus = isHealthy ? 200 : 503;
-
-  res.status(httpStatus).json({
-    status: isHealthy ? 'online' : 'degraded',
-    health: isHealthy ? 'healthy' : 'degraded',
-    server: 'online',
-    platform: 'RK Nutrition Dual-Admin API Engine',
-    version: '2.0.0',
-    environment: process.env.NODE_ENV || 'development',
-    database: {
-      status: dbStateMap[dbState] || 'disconnected',
-      connected: isConnected,
-      pingMs: dbPingMs
-    },
-    uptime: Math.round(process.uptime()),
-    timestamp: new Date().toISOString()
-  });
-});
 
 // Global 404 handler for unmatched /api routes
 app.use((req, res, next) => {
@@ -195,34 +234,106 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
-// Global Error Handler
+// Global Error Handler (sanitized, never exposes secrets or stack traces in production)
 app.use((err, req, res, next) => {
-  console.error('Unhandled Server Error:', err);
-  res.status(500).json({
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400 && 'body' in err)) {
+    return res.status(400).json({ success: false, error: 'Malformed JSON request body.' });
+  }
+
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, error: 'Request payload too large.' });
+  }
+
+  if (err?.name === 'ValidationError' || err?.name === 'CastError') {
+    return res.status(400).json({ success: false, error: 'Invalid request data format.' });
+  }
+
+  const statusCode = Number(err?.statusCode || err?.status) >= 400 && Number(err?.statusCode || err?.status) < 500
+    ? Number(err.statusCode || err.status)
+    : 500;
+
+  logEvent('ERROR', 'SERVER', 'Unhandled HTTP error', {
+    method: req.method,
+    path: req.originalUrl,
+    statusCode,
+    error: err?.message || 'Unknown error'
+  });
+
+  res.status(statusCode).json({
     success: false,
-    error: 'Internal server error occurred.',
+    error: statusCode >= 500 ? 'Internal server error occurred.' : (err.message || 'Request failed.'),
     message: process.env.NODE_ENV === 'development' ? err.message : undefined
   });
 });
 
-// Check if this module is run directly as the application entry point
 const isMain = Boolean(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url));
 
-// Production API must not accept requests until MongoDB is ready.
 getDb();
 
+let httpServer = null;
+let isShuttingDownProcess = false;
+
+export async function gracefulShutdown(signal, exitCode = 0) {
+  if (isShuttingDownProcess) return;
+  isShuttingDownProcess = true;
+  setDbShuttingDown(true);
+  stopDbRetryTimer();
+  logEvent('WARN', 'SERVER', `Graceful shutdown initiated (${signal})`);
+
+  const failsafe = setTimeout(() => {
+    logEvent('ERROR', 'SERVER', 'Forced exit after shutdown timeout');
+    process.exit(exitCode || 1);
+  }, 10000);
+  if (typeof failsafe.unref === 'function') failsafe.unref();
+
+  try {
+    if (httpServer && httpServer.listening) {
+      await new Promise((resolve) => httpServer.close(resolve));
+    }
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect().catch(() => {});
+    }
+    logEvent('INFO', 'SERVER', 'Shutdown complete');
+    process.exit(exitCode);
+  } catch (err) {
+    logEvent('ERROR', 'SERVER', 'Error during graceful shutdown', { error: err.message });
+    process.exit(1);
+  }
+}
+
 if (isMain && process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, HOST, () => {
+  httpServer = app.listen(PORT, HOST, () => {
     console.log(`[RK Nutrition Server] API listening on http://${HOST}:${PORT}`);
     console.log(`[RK Nutrition Server] Node Environment: ${process.env.NODE_ENV || 'development'}`);
   });
 
-  // Resilient background MongoDB Atlas connection with automatic retries
+  // Render reverse proxy & timeout hardening
+  httpServer.requestTimeout = 30000;
+  httpServer.headersTimeout = 35000;
+  httpServer.keepAliveTimeout = 65000;
+
   connectDbWithRetry().catch((err) => {
     console.warn('[RK Nutrition Server] Background DB connection attempt failed:', err.message);
   });
-} else {
-  // If imported by tests or secondary tooling, do not bind listener or abort startup
+
+  process.on('SIGTERM', () => void gracefulShutdown('SIGTERM', 0));
+  process.on('SIGINT', () => void gracefulShutdown('SIGINT', 0));
+  process.on('unhandledRejection', (reason) => {
+    logEvent('ERROR', 'PROCESS', 'Unhandled Promise Rejection detected', {
+      error: reason instanceof Error ? reason.message : String(reason)
+    });
+  });
+  process.on('uncaughtException', (err) => {
+    logEvent('FATAL', 'PROCESS', 'Uncaught Exception detected; initiating controlled shutdown', {
+      error: err?.message || String(err),
+      stack: process.env.NODE_ENV === 'development' ? err?.stack : undefined
+    });
+    void gracefulShutdown('uncaughtException', 1);
+  });
 }
 
 export default app;

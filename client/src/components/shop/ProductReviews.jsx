@@ -66,7 +66,7 @@ export default function ProductReviews({ productId, productName }) {
     : null;
 
   return (
-    <div className="border-t border-[#262626] pt-10 space-y-6">
+    <div className="border-t border-white/[0.06] pt-10 space-y-6">
       
       {/* Reviews Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

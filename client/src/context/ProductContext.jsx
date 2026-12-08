@@ -123,7 +123,12 @@ export function ProductProvider({ children }) {
       return { success: true, product: res.product };
     }
 
-    return { success: false, error: res.error || 'Failed to update product on server.' };
+    return {
+      success: false,
+      status: res.status,
+      code: res.code,
+      error: res.error || 'Failed to update product on server.'
+    };
   };
 
   // Duplicate Product

@@ -9,17 +9,16 @@ export default function ClosingCtaBand() {
     <section 
       ref={containerRef}
       aria-label="Call to Action Banner"
-      className="relative py-16 sm:py-20 lg:py-24 bg-[#0B0B0B] border-t border-[#1C1C1C] overflow-hidden"
+      className="relative pt-8 pb-12 sm:pt-11 sm:pb-16 lg:pt-14 lg:pb-20 bg-transparent overflow-hidden"
     >
       {/* Background Ambience */}
       <div 
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(225,29,46,0.12)_0%,transparent_70%)] pointer-events-none" 
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(225,29,46,0.09)_0%,transparent_70%)] pointer-events-none" 
         aria-hidden="true" 
       />
-      <div className="absolute inset-0 bg-tech-grid opacity-15 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="relative bg-[#131313] border border-[#242424] p-8 sm:p-12 lg:p-16 overflow-hidden shadow-2xl">
+        <div className="relative float-surface p-8 sm:p-12 lg:p-16 overflow-hidden">
           {/* Signature RK Corner Notches */}
           <div className="absolute top-0 right-0 w-4 h-4 bg-[#E11D2E] pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-4 h-4 bg-[#E11D2E] pointer-events-none" />

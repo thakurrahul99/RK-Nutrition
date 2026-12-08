@@ -9,18 +9,15 @@ const getNormalizedApiBase = () => {
     return '/api';
   }
 
-  // Strip trailing slashes
   envBase = envBase.replace(/\/+$/, '');
-
-  // If base does not end with /api, ensure /api is appended so all backend routes match
   if (!envBase.endsWith('/api')) {
     envBase = `${envBase}/api`;
   }
-
   return envBase;
 };
 
 const API_BASE = getNormalizedApiBase();
+const DEFAULT_TIMEOUT_MS = 25000;
 
 export const getAuthToken = () => {
   try {
@@ -49,57 +46,170 @@ export const setAuthToken = (token, useSessionOnly = false) => {
   }
 };
 
+/**
+ * Generates a cryptographically random idempotency key for safe retries on orders, payments, and refunds.
+ */
+export const createIdempotencyKey = (prefix = 'rk') => {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `${prefix}_${crypto.randomUUID()}`;
+    }
+  } catch {
+    // fallback below
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+};
+
+const sleepWithAbort = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+    const timer = setTimeout(resolve, ms);
+    if (signal) {
+      signal.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        },
+        { once: true }
+      );
+    }
+  });
+
 export async function apiRequest(endpoint, options = {}) {
   const token = getAuthToken();
+  const method = String(options.method || 'GET').toUpperCase();
+  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : DEFAULT_TIMEOUT_MS;
+  const externalSignal = options.signal || null;
+
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {})
   };
 
+  if (options.idempotencyKey && !headers['Idempotency-Key']) {
+    headers['Idempotency-Key'] = options.idempotencyKey;
+  }
+
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  // If body is FormData, delete Content-Type so browser sets boundary
   if (options.body instanceof FormData) {
     delete headers['Content-Type'];
   }
 
-  try {
-    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const res = await fetch(`${API_BASE}${cleanEndpoint}`, {
-      ...options,
-      headers
-    });
+  // Only retry idempotent GET requests by default (or explicit mutations carrying an Idempotency-Key + retry: true)
+  const isSafeToRetry =
+    options.retry !== false &&
+    (method === 'GET' || (Boolean(headers['Idempotency-Key']) && options.retry === true));
+  const maxAttempts = isSafeToRetry ? Math.min(3, Math.max(1, Number(options.retries ?? (method === 'GET' ? 2 : 1)) + 1)) : 1;
 
-    const data = await res.json().catch(() => ({}));
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
 
-    if (!res.ok) {
-      const defaultError = res.status === 404
-        ? 'Service endpoint not found (404). Please verify your connection or try again.'
-        : `Request failed with status ${res.status}`;
-      return {
-        success: false,
-        status: res.status,
-        error: data.error || defaultError
-      };
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (externalSignal?.aborted) {
+      return { success: false, status: 499, aborted: true, error: 'Request cancelled.' };
     }
 
-    return {
-      success: true,
-      status: res.status,
-      ...data
-    };
-  } catch (err) {
-    return {
-      success: false,
-      status: 500,
-      error: err.message || 'Network connection to server failed.'
-    };
+    const controller = new AbortController();
+    let timedOut = false;
+
+    const onExternalAbort = () => controller.abort(externalSignal?.reason);
+    if (externalSignal) {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new Error('Request timeout'));
+    }, timeoutMs);
+
+    try {
+      const fetchOpts = { ...options };
+      delete fetchOpts.timeoutMs;
+      delete fetchOpts.retry;
+      delete fetchOpts.retries;
+      delete fetchOpts.idempotencyKey;
+
+      const res = await fetch(`${API_BASE}${cleanEndpoint}`, {
+        ...fetchOpts,
+        method,
+        headers,
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutTimer);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+
+      const data = await res.json().catch(() => ({}));
+
+      // Retry transient 502/503/504 for safe operations
+      if (!res.ok && [502, 503, 504].includes(res.status) && attempt < maxAttempts) {
+        await sleepWithAbort(350 * attempt, externalSignal);
+        continue;
+      }
+
+      if (!res.ok) {
+        const defaultError = res.status === 404
+          ? 'Service endpoint not found (404). Please verify your connection or try again.'
+          : `Request failed with status ${res.status}`;
+        return {
+          success: false,
+          status: res.status,
+          timedOut: res.status === 504,
+          code: data.code || null,
+          latestProduct: data.latestProduct || null,
+          error: data.error || defaultError
+        };
+      }
+
+      return {
+        success: true,
+        status: res.status,
+        ...data
+      };
+    } catch (err) {
+      clearTimeout(timeoutTimer);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+
+      if (err?.name === 'AbortError' || timedOut) {
+        if (timedOut) {
+          if (attempt < maxAttempts) {
+            await sleepWithAbort(400 * attempt, externalSignal).catch(() => {});
+            continue;
+          }
+          return {
+            success: false,
+            status: 504,
+            timedOut: true,
+            code: 'CLIENT_TIMEOUT',
+            error: 'Server took too long to respond. If you placed an order or payment, please verify its status before retrying.'
+          };
+        }
+        return {
+          success: false,
+          status: 499,
+          aborted: true,
+          error: 'Request cancelled.'
+        };
+      }
+
+      if (attempt < maxAttempts) {
+        await sleepWithAbort(350 * attempt, externalSignal).catch(() => {});
+        continue;
+      }
+
+      return {
+        success: false,
+        status: 500,
+        error: err.message || 'Network connection to server failed.'
+      };
+    }
   }
 }
 
-// Upload file helper
+// Upload file helper with bounded timeout
 export async function uploadFile(file) {
   const token = getAuthToken();
   const formData = new FormData();
@@ -110,11 +220,15 @@ export async function uploadFile(file) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+
   try {
     const res = await fetch(`${API_BASE}/upload`, {
       method: 'POST',
       headers,
-      body: formData
+      body: formData,
+      signal: controller.signal
     });
 
     const data = await res.json().catch(() => ({}));
@@ -123,6 +237,11 @@ export async function uploadFile(file) {
     }
     return { success: true, ...data };
   } catch (err) {
+    if (err?.name === 'AbortError') {
+      return { success: false, timedOut: true, error: 'Image upload timed out. Please try a smaller file or retry.' };
+    }
     return { success: false, error: err.message || 'File upload network error.' };
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -20,19 +20,33 @@ const TOKEN_OPTIONS = { algorithms: ['HS256'] };
 const resolveActiveUser = async (decoded) => {
   if (!decoded?.id) return null;
   const db = getDb();
-  let user = (db.users || []).find((u) => u.id === decoded.id && u.isActive !== false) || null;
-  if (!user && mongoose.connection.readyState === 1) {
+  let user = null;
+
+  // Query authoritative MongoDB user first so deactivations and tokenVersion rotations take immediate effect
+  if (mongoose.connection.readyState === 1) {
     try {
-      const mongoUser = await User.findOne({ id: decoded.id, isActive: { $ne: false } }).lean();
-      if (mongoUser) {
-        db.users = Array.isArray(db.users) ? db.users : [];
-        db.users.push(mongoUser);
-        user = mongoUser;
+      const mongoUser = await User.findOne({ id: decoded.id }).lean();
+      if (!mongoUser || mongoUser.isActive === false) {
+        return null;
       }
+      user = mongoUser;
     } catch {
-      // ignore Mongo lookup fallback errors
+      // Fallback to in-memory cache only on transient Mongo lookup errors
+      user = (db.users || []).find((u) => u.id === decoded.id && u.isActive !== false) || null;
     }
+  } else {
+    user = (db.users || []).find((u) => u.id === decoded.id && u.isActive !== false) || null;
   }
+
+  if (!user) return null;
+
+  // Verify tokenVersion to invalidate stolen/old tokens after password reset or change
+  const tokenVer = typeof decoded.tv === 'number' ? decoded.tv : 0;
+  const userVer = typeof user.tokenVersion === 'number' ? user.tokenVersion : 0;
+  if (tokenVer !== userVer) {
+    return null;
+  }
+
   return user;
 };
 
@@ -44,7 +58,8 @@ const attachUser = (req, user) => {
     role: user.role,
     phone: user.phone || '',
     avatarInitials: user.avatarInitials || 'RK',
-    addresses: user.addresses || []
+    addresses: user.addresses || [],
+    tokenVersion: user.tokenVersion || 0
   };
 };
 
@@ -71,7 +86,7 @@ export const authenticateToken = (req, res, next) => {
     if (!user) {
       return res.status(403).json({
         success: false,
-        error: 'User account is inactive or no longer available.'
+        error: 'User account is inactive, logged out, or no longer available.'
       });
     }
 
@@ -112,7 +127,7 @@ export const requireSuperAdmin = (req, res, next) => {
   next();
 };
 
-// Optional authentication: public routes remain public, valid admin tokens unlock admin-only records.
+// Optional authentication: public routes remain public, valid tokens attach req.user.
 export const optionalAuthenticateToken = (req, res, next) => {
   const authHeader = req.headers.authorization || '';
   const [scheme, token] = authHeader.split(' ');

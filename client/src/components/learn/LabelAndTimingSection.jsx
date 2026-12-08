@@ -59,7 +59,7 @@ export default function LabelAndTimingSection() {
   return (
     <>
       {/* 07 — When Is Timing Important? */}
-      <section id="timing" className="scroll-mt-20 bg-[#131313] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="timing" className="scroll-mt-20 bg-transparent py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5 space-y-2">
@@ -97,7 +97,7 @@ export default function LabelAndTimingSection() {
       </section>
 
       {/* 08 — Interactive Fictional Sample Label Explorer */}
-      <section id="labels" className="scroll-mt-20 bg-[#0B0B0B] border-b border-[#1E1E1E] py-14 sm:py-20">
+      <section id="labels" className="scroll-mt-20 bg-transparent py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="max-w-3xl space-y-3">
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#E11D2E] font-bold block">

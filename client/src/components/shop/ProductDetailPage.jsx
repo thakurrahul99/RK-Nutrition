@@ -64,7 +64,7 @@ export default function ProductDetailPage({ product, onBackToShop }) {
   }
 
   return (
-    <div className="bg-[#111111] min-h-screen py-10 px-4 sm:px-6 lg:px-8 border-b border-[#222222]">
+    <div className="bg-[#0B0B0B] min-h-screen py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         
         {/* Navigation Breadcrumb */}

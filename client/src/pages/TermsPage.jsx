@@ -11,7 +11,7 @@ export default function TermsPage() {
   const bodyText = terms.text || 'Welcome to RK Nutrition. By browsing or placing an order on this website, you agree to these terms. All product names, branding, and website content belong to RK Nutrition.';
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-[#8C8C8C] mb-8 uppercase">

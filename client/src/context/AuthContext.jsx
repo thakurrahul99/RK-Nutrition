@@ -204,6 +204,10 @@ export function AuthProvider({ children }) {
     });
 
     if (res.success) {
+      if (res.token && user) {
+        persistUserSession(user, res.token);
+        setToken(res.token);
+      }
       logActivity('Password successfully updated', 'security');
       return { success: true };
     }

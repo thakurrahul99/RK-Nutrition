@@ -13,7 +13,7 @@ export default function ProductAccordion({ items = [] }) {
   if (!items || items.length === 0) return null;
 
   return (
-    <div className="border-t border-[#262626] divide-y divide-[#222222]">
+    <div className="border-t border-white/[0.06] divide-y divide-white/[0.05]">
       {items.map((item, idx) => {
         const isOpen = openIndices.includes(idx);
 

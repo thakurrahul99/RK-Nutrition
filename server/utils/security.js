@@ -95,3 +95,27 @@ export function verifyWebhookSignature(arg1, arg2, arg3) {
 export function generateSecureToken(bytes = 32) {
   return crypto.randomBytes(bytes).toString('hex');
 }
+
+/**
+ * Hashes sensitive tokens (such as password reset tokens) before database storage.
+ */
+export function hashToken(token) {
+  if (!token || typeof token !== 'string') return '';
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+/**
+ * Validates that URLs are safe relative paths or http(s) URLs (blocks javascript:, data:text/html, vbscript:).
+ */
+export function isSafeUrl(value) {
+  if (!value || typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}

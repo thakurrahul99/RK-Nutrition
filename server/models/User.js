@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 const addressSchema = new mongoose.Schema({
+  id: { type: String, trim: true },
   fullName: { type: String, required: true, trim: true },
   phone: { type: String, required: true, trim: true },
   addressLine1: { type: String, required: true, trim: true },
@@ -34,6 +35,7 @@ const userSchema = new mongoose.Schema({
   avatarInitials: { type: String, default: 'RK' },
   addresses: [addressSchema],
   isActive: { type: Boolean, default: true },
+  tokenVersion: { type: Number, default: 0 },
   resetPasswordToken: { type: String, default: null },
   resetPasswordExpires: { type: Date, default: null },
   lastLogin: { type: Date, default: null }

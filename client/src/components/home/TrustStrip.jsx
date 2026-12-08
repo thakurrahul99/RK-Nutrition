@@ -31,18 +31,18 @@ export default function TrustStrip() {
     <section 
       ref={containerRef}
       aria-label="Athletic Trust and Quality Certifications"
-      className="bg-[#0D0D0D] border-b border-[#1C1C1C] py-8 sm:py-10 relative overflow-hidden"
+      className="bg-transparent pt-3 pb-7 sm:pt-4 sm:pb-10 relative overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
           {trustBadges.map((badge, idx) => {
             const Icon = badge.icon;
             return (
               <div 
                 key={idx}
-                className={`reveal-init stagger-${idx + 1} flex items-start gap-3.5 p-4 bg-[#121212] border border-[#202020] hover:border-[#E11D2E]/40 transition-colors group`}
+                className={`reveal-init stagger-${idx + 1} blend-tile flex items-start gap-3.5 p-4 group`}
               >
-                <div className="w-10 h-10 rounded-sm bg-[#181818] border border-[#282828] flex items-center justify-center shrink-0 group-hover:border-[#E11D2E]/60 transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#E11D2E]/10 border border-[#E11D2E]/20 flex items-center justify-center shrink-0 group-hover:bg-[#E11D2E]/15 group-hover:border-[#E11D2E]/45 transition-colors">
                   <Icon className="w-5 h-5 text-[#E11D2E]" />
                 </div>
                 <div className="space-y-1">

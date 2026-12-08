@@ -7,9 +7,9 @@ export default function ShippingPolicyPage() {
   const shippingPolicy = content?.pages?.shippingPolicy || {};
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2] page-enter">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter">
       {/* Hero Section */}
-      <section className="relative bg-[#141414] border-b border-[#222222] pt-14 pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative bg-transparent pt-14 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="relative max-w-7xl mx-auto">
           {/* Breadcrumb Navigation */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-[#8C8C8C] mb-6 uppercase">

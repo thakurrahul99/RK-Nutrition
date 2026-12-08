@@ -14,7 +14,7 @@ export default function NotFoundPage() {
   };
 
   return (
-    <div className="min-h-[80vh] bg-[#111111] text-[#F5F4F2] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-20 relative overflow-hidden">
+    <div className="min-h-[80vh] bg-[#0B0B0B] text-[#F5F4F2] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-20 relative overflow-hidden">
       {/* Background Lighting & Grid */}
       <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#E11D2E]/10 rounded-full blur-[140px]" />

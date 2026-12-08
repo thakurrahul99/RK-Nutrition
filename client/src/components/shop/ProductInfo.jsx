@@ -107,32 +107,32 @@ export default function ProductInfo({ product }) {
       
       {/* Category Tag & Stock Status Badges */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold bg-[#181818] px-2.5 py-1 border border-[#282828]">
+        <span className="rounded-lg text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold bg-white/[0.03] px-3 py-1 border border-white/[0.08]">
           {category}
         </span>
 
         <div className="flex items-center gap-2">
           {paymentRule === 'PREPAID_ONLY' && (
-            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 bg-amber-950/40 border border-amber-800/60 px-2 py-0.5">
+            <span className="rounded-md text-[10px] font-mono uppercase tracking-wider text-amber-400 bg-amber-950/40 border border-amber-800/60 px-2.5 py-0.5">
               Prepaid Only
             </span>
           )}
 
           {isComingSoon ? (
-            <span className="text-xs font-mono uppercase tracking-widest text-[#F5F4F2] bg-[#1A1A1A] px-2.5 py-1 border border-[#E11D2E]/60">
+            <span className="rounded-lg text-xs font-mono uppercase tracking-widest text-[#F5F4F2] bg-white/[0.04] px-2.5 py-1 border border-[#E11D2E]/60">
               Coming Soon
             </span>
           ) : isOutOfStock ? (
-            <span className="text-xs font-mono uppercase tracking-widest text-red-400 bg-red-950/40 px-2.5 py-1 border border-red-800/60 flex items-center gap-1.5">
+            <span className="rounded-lg text-xs font-mono uppercase tracking-widest text-red-400 bg-red-950/40 px-2.5 py-1 border border-red-800/60 flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5" />
               Out of Stock
             </span>
           ) : isLowStock ? (
-            <span className="text-xs font-mono uppercase tracking-widest text-amber-400 bg-amber-950/40 px-2.5 py-1 border border-amber-800/60">
+            <span className="rounded-lg text-xs font-mono uppercase tracking-widest text-amber-400 bg-amber-950/40 px-2.5 py-1 border border-amber-800/60">
               Only {availableStock} Left In Stock
             </span>
           ) : (
-            <span className="text-xs font-mono uppercase tracking-widest text-emerald-400 bg-emerald-950/30 px-2.5 py-1 border border-emerald-800/50 flex items-center gap-1.5">
+            <span className="rounded-lg text-xs font-mono uppercase tracking-widest text-emerald-400 bg-emerald-950/30 px-2.5 py-1 border border-emerald-800/50 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               In Stock
             </span>
@@ -146,7 +146,7 @@ export default function ProductInfo({ product }) {
       </h1>
 
       {/* Price Display */}
-      <div className="py-3.5 border-y border-[#262626] flex flex-wrap items-baseline gap-3">
+      <div className="py-3.5 border-y border-white/[0.06] flex flex-wrap items-baseline gap-3">
         {effectivePrice > 0 ? (
           <>
             <span className="font-heading text-3xl sm:text-4xl text-[#F5F4F2] font-black">
@@ -365,12 +365,12 @@ export default function ProductInfo({ product }) {
         </div>
 
         {/* Guarantees Strip */}
-        <div className="pt-2 grid grid-cols-2 gap-2 text-[11px] font-mono text-[#8C8C8C]">
-          <div className="flex items-center gap-2 p-2 bg-[#141414] border border-[#222222]">
+        <div className="pt-2 grid grid-cols-2 gap-2.5 text-[11px] font-mono text-[#8C8C8C]">
+          <div className="flex items-center gap-2 p-2.5 blend-tile">
             <ShieldCheck className="w-4 h-4 text-[#E11D2E] shrink-0" />
             <span>Label Transparency</span>
           </div>
-          <div className="flex items-center gap-2 p-2 bg-[#141414] border border-[#222222]">
+          <div className="flex items-center gap-2 p-2.5 blend-tile">
             <CheckCircle2 className="w-4 h-4 text-[#E11D2E] shrink-0" />
             <span>Free Shipping Above ₹999</span>
           </div>
@@ -378,7 +378,7 @@ export default function ProductInfo({ product }) {
 
         {/* FSSAI Statutory Dietary Supplement Disclaimer */}
         <div className="pt-2">
-          <p className="text-[11px] text-[#666666] font-body leading-relaxed border-t border-[#1F1F1F] pt-3">
+          <p className="text-[11px] text-[#666666] font-body leading-relaxed border-t border-white/[0.05] pt-3">
             * Disclaimer: These products are dietary supplements, not intended to diagnose, treat, cure, or prevent any disease.
           </p>
         </div>

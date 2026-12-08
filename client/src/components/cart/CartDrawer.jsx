@@ -99,12 +99,12 @@ export default function CartDrawer() {
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
-        <div className="w-full sm:max-w-md bg-[#111111] border-l border-[#262626] shadow-2xl flex flex-col justify-between text-[#F5F4F2] relative">
+        <div className="w-full sm:max-w-md bg-[#0E0E0E]/95 backdrop-blur-xl border-l border-white/[0.08] shadow-2xl flex flex-col justify-between text-[#F5F4F2] relative">
           
           {/* 1. Header */}
-          <div className="p-4 sm:p-6 border-b border-[#222222] flex items-center justify-between bg-[#141414]">
+          <div className="p-4 sm:p-6 border-b border-white/[0.06] flex items-center justify-between bg-transparent">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-[#1A1A1A] border border-[#2E2E2E] flex items-center justify-center font-heading font-black text-xs text-[#F5F4F2]">
+              <div className="w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center font-heading font-black text-xs text-[#F5F4F2]">
                 RK
               </div>
               <div>
@@ -120,7 +120,7 @@ export default function CartDrawer() {
             <button
               type="button"
               onClick={closeCart}
-              className="p-2 text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-[#1E1E1E] transition-colors border border-transparent hover:border-[#333333]"
+              className="p-2 rounded-lg text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-white/[0.05] transition-colors border border-transparent hover:border-white/[0.1]"
               aria-label="Close cart"
             >
               <X className="w-5 h-5" />
@@ -129,7 +129,7 @@ export default function CartDrawer() {
 
           {/* 2. Free Shipping Progress Bar */}
           {items.length > 0 && (
-            <div className="bg-[#161616] border-b border-[#222222] px-5 py-3 text-xs font-mono">
+            <div className="bg-white/[0.02] border-b border-white/[0.05] px-5 py-3 text-xs font-mono">
               <div className="flex items-center justify-between mb-1.5 text-[#CCCCCC]">
                 <span className="flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5 text-[#E11D2E]" />
@@ -141,7 +141,7 @@ export default function CartDrawer() {
                 </span>
                 <span className="text-[#888888] font-bold">{progressPercent}%</span>
               </div>
-              <div className="w-full h-1.5 bg-[#262626] overflow-hidden rounded-full">
+              <div className="w-full h-1.5 bg-white/[0.06] overflow-hidden rounded-full">
                 <div
                   className="h-full bg-gradient-to-r from-[#E11D2E] via-[#FF3B4E] to-[#E11D2E] bg-[length:200%_100%] transition-all duration-500 ease-out rounded-full"
                   style={{ width: `${progressPercent}%` }}
@@ -151,10 +151,10 @@ export default function CartDrawer() {
           )}
 
           {/* 3. Cart Items List */}
-          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 divide-y divide-[#1F1F1F]">
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3">
             {items.length === 0 ? (
               <div className="py-16 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-16 h-16 bg-[#161616] border border-[#2E2E2E] flex items-center justify-center text-[#444444] relative group">
+                <div className="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-[#444444] relative group">
                   <ShoppingBag className="w-8 h-8 text-[#E11D2E]/70 group-hover:scale-110 transition-transform" />
                   <div className="absolute inset-0 bg-[#E11D2E]/10 blur-xl pointer-events-none" />
                 </div>
@@ -169,7 +169,7 @@ export default function CartDrawer() {
                 <button
                   type="button"
                   onClick={handleContinueShopping}
-                  className="mt-4 px-6 py-2.5 bg-[#E11D2E] hover:bg-[#C81A27] text-[#F5F4F2] font-heading uppercase text-xs tracking-widest transition-all flex items-center gap-2 shadow-lg shadow-[#E11D2E]/20 btn-shimmer relative overflow-hidden group cursor-pointer active:scale-95"
+                  className="mt-4 px-6 py-2.5 rounded-lg bg-[#E11D2E] hover:bg-[#C81A27] text-[#F5F4F2] font-heading uppercase text-xs tracking-widest transition-all flex items-center gap-2 shadow-lg shadow-[#E11D2E]/20 btn-shimmer relative overflow-hidden group cursor-pointer active:scale-95"
                 >
                   <span>Explore Catalogue</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
@@ -177,12 +177,12 @@ export default function CartDrawer() {
               </div>
             ) : (
               items.map((item) => (
-                <div key={item.id} className="pt-4 first:pt-0 flex gap-4 group/item hover:bg-[#141414]/50 p-2 -mx-2 transition-colors">
+                <div key={item.id} className="flex gap-4 group/item blend-tile p-3">
                   {/* Thumbnail */}
                   <Link
                     to={`/product/${item.slug}`}
                     onClick={closeCart}
-                    className="w-20 h-20 bg-[#161616] border border-[#2A2A2A] group-hover/item:border-[#383838] shrink-0 overflow-hidden flex items-center justify-center relative group"
+                    className="w-20 h-20 rounded-lg bg-white/[0.03] border border-white/[0.08] group-hover/item:border-[#E11D2E]/40 shrink-0 overflow-hidden flex items-center justify-center relative group"
                   >
                     {item.image ? (
                       <img
@@ -219,7 +219,7 @@ export default function CartDrawer() {
 
                       {item.variant && (
                         <div className="mt-0.5">
-                          <span className="inline-block text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] bg-[#1A1A1A] px-1.5 py-0.5 border border-[#2B2B2B]">
+                          <span className="inline-block rounded-md text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] bg-white/[0.04] px-1.5 py-0.5 border border-white/[0.08]">
                             {item.variant.name}
                           </span>
                         </div>
@@ -235,7 +235,7 @@ export default function CartDrawer() {
                     {/* Price & Quantity Controls */}
                     <div className="flex items-center justify-between pt-2">
                       {/* Quantity Stepper */}
-                      <div className="flex items-center border border-[#2E2E2E] bg-[#161616]">
+                      <div className="flex items-center rounded-lg border border-white/[0.08] bg-white/[0.03] overflow-hidden">
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
@@ -278,7 +278,7 @@ export default function CartDrawer() {
 
           {/* 4. Footer & Summary Section */}
           {items.length > 0 && (
-            <div className="p-5 sm:p-6 bg-[#141414] border-t border-[#222222] space-y-4">
+            <div className="p-5 sm:p-6 bg-white/[0.02] border-t border-white/[0.06] space-y-4">
               
               {/* Coupon Code Input */}
               <div className="space-y-1.5">

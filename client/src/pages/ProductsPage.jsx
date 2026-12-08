@@ -156,7 +156,7 @@ export default function ProductsPage() {
   const activeCategoryObj = categoryTabs.find((c) => c.id === categoryParam);
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2]">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2]">
       
       {/* Products Page Hero */}
       <ShopHero
@@ -173,10 +173,10 @@ export default function ProductsPage() {
       />
 
       {/* Products Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         
         {/* Control Bar: Search, Mobile Filters, Sort */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-8 mb-8 border-b border-[#222222]">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-6 mb-6 border-b border-white/[0.06]">
           
           <ProductSearch
             searchQuery={searchQuery}
@@ -190,7 +190,7 @@ export default function ProductsPage() {
             <button
               type="button"
               onClick={() => setIsMobileFiltersOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#161616] border border-[#2E2E2E] hover:border-[#E11D2E] text-xs font-mono uppercase tracking-wider text-[#F5F4F2] transition-colors"
+              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#141414]/90 border border-white/[0.08] hover:border-[#E11D2E]/60 text-xs font-mono uppercase tracking-wider text-[#F5F4F2] transition-colors"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#E11D2E]" />
               <span>Filters</span>
@@ -210,7 +210,7 @@ export default function ProductsPage() {
         </div>
 
         {/* Content Layout: Sidebar Filters + Products Grid */}
-        <div className="flex items-start gap-10">
+        <div className="flex items-start gap-8 lg:gap-10">
           
           <ProductFilters
             categories={categoryTabs}
@@ -231,7 +231,7 @@ export default function ProductsPage() {
 
           <div className="flex-1 min-w-0">
             {/* Active Summary */}
-            <div className="flex items-center justify-between mb-6 pb-2 border-b border-[#1E1E1E] text-xs font-mono text-[#8C8C8C]">
+            <div className="flex items-center justify-between mb-6 text-xs font-mono text-[#8C8C8C]">
               <span>
                 Showing {filteredProducts.length} {filteredProducts.length === 1 ? 'Product' : 'Products'}
               </span>

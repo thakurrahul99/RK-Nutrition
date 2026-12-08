@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
   const bodyText = privacy.text || 'At RK Nutrition, we respect your privacy. We do not sell, rent, or trade your personal details. Online payments are processed securely through encrypted payment gateways.';
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-[#8C8C8C] mb-8 uppercase">

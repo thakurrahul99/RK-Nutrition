@@ -4,11 +4,14 @@ const orderItemSchema = new mongoose.Schema({
   productId: { type: String, required: true },
   name: { type: String, required: true, trim: true },
   variant: { type: String, default: '', trim: true },
+  variantId: { type: String, default: null, trim: true },
   flavour: { type: String, default: '', trim: true },
   sku: { type: String, default: '', uppercase: true, trim: true },
   price: { type: Number, required: true, min: 0 },
   quantity: { type: Number, required: true, min: 1 },
-  total: { type: Number, required: true, min: 0 }
+  total: { type: Number, required: true, min: 0 },
+  parentStockDeducted: { type: Number, default: null },
+  image: { type: String, default: '' }
 });
 
 const customerDetailsSchema = new mongoose.Schema({
@@ -17,9 +20,32 @@ const customerDetailsSchema = new mongoose.Schema({
   phone: { type: String, required: true, trim: true },
   address: { type: String, required: true, trim: true },
   city: { type: String, required: true, trim: true },
-  state: { type: String, required: true, trim: true },
+  state: { type: String, default: '', trim: true },
   pincode: { type: String, required: true, trim: true }
 });
+
+const refundEntrySchema = new mongoose.Schema(
+  {
+    refundId: { type: String, required: true, trim: true },
+    gatewayRefundId: { type: String, default: '', trim: true, index: true },
+    amount: { type: Number, required: true, min: 0 },
+    amountPaise: { type: Number, required: true, min: 0 },
+    currency: { type: String, default: 'INR', uppercase: true },
+    reason: { type: String, default: '', trim: true },
+    status: {
+      type: String,
+      enum: ['PENDING', 'SUCCEEDED', 'FAILED'],
+      default: 'PENDING'
+    },
+    idempotencyKey: { type: String, default: '', trim: true },
+    initiatedBy: { type: String, default: '', trim: true },
+    errorMessage: { type: String, default: '', trim: true },
+    gatewayStatus: { type: String, default: '', trim: true },
+    createdAt: { type: Date, default: Date.now },
+    processedAt: { type: Date, default: null }
+  },
+  { _id: false }
+);
 
 const orderSchema = new mongoose.Schema({
   id: { type: String, unique: true, index: true },
@@ -33,23 +59,23 @@ const orderSchema = new mongoose.Schema({
   shippingFee: { type: Number, default: 0, min: 0 },
   tax: { type: Number, default: 0, min: 0 },
   total: { type: Number, required: true, min: 0 },
-  paymentMethod: { 
-    type: String, 
-    enum: ['COD', 'UPI', 'CARD'], 
+  paymentMethod: {
+    type: String,
+    enum: ['COD', 'UPI', 'CARD'],
     required: true,
-    index: true 
+    index: true
   },
-  paymentStatus: { 
-    type: String, 
-    enum: ['PENDING', 'PAID', 'FAILED', 'REFUNDED'], 
+  paymentStatus: {
+    type: String,
+    enum: ['PENDING', 'AUTHORIZED', 'PAID', 'FAILED', 'PARTIALLY_REFUNDED', 'REFUNDED'],
     default: 'PENDING',
-    index: true 
+    index: true
   },
-  orderStatus: { 
-    type: String, 
-    enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'], 
+  orderStatus: {
+    type: String,
+    enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
     default: 'PENDING',
-    index: true 
+    index: true
   },
   tracking: {
     carrier: { type: String, default: '', trim: true },
@@ -59,16 +85,35 @@ const orderSchema = new mongoose.Schema({
   },
   paymentDetails: {
     gateway: { type: String, default: 'razorpay' },
-    gatewayOrderId: { type: String, default: '' },
-    gatewayPaymentId: { type: String, default: '' },
+    gatewayOrderId: { type: String, default: '', index: true },
+    gatewayPaymentId: { type: String, default: '', index: true },
     signature: { type: String, default: '' },
-    verifiedAt: { type: Date, default: null }
+    amountPaise: { type: Number, default: 0 },
+    capturedAmountPaise: { type: Number, default: 0 },
+    currency: { type: String, default: 'INR' },
+    method: { type: String, default: '' },
+    gatewayStatus: { type: String, default: '' },
+    failureCode: { type: String, default: '' },
+    failureReason: { type: String, default: '' },
+    verifiedAt: { type: Date, default: null },
+    createdAt: { type: Date, default: null }
   },
+  refundedAmount: { type: Number, default: 0, min: 0 },
+  refundStatus: {
+    type: String,
+    enum: ['NONE', 'PENDING', 'PARTIAL', 'FULL', 'FAILED'],
+    default: 'NONE',
+    index: true
+  },
+  refunds: { type: [refundEntrySchema], default: [] },
+  needsManualRefund: { type: Boolean, default: false },
+  inventoryDeducted: { type: Boolean, default: true },
+  inventoryRestored: { type: Boolean, default: false },
   cancelledAt: { type: Date, default: null },
   cancelledBy: { type: String, default: '', trim: true },
   notes: { type: String, default: '', trim: true }
-}, { 
-  timestamps: true 
+}, {
+  timestamps: true
 });
 
 export const Order = mongoose.models.Order || mongoose.model('Order', orderSchema);

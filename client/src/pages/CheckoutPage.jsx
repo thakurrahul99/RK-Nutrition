@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -19,7 +19,28 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../services/api';
+import { apiRequest, createIdempotencyKey } from '../services/api';
+
+const loadRazorpayCheckoutScript = () => {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
@@ -77,6 +98,23 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [pendingOnlineOrder, setPendingOnlineOrder] = useState(null);
+
+  // Stable idempotency key per checkout fingerprint to prevent duplicate orders on retry/timeout
+  const checkoutFingerprint = JSON.stringify({
+    items: items.map((it) => ({ id: it.productId, v: it.variant?.id || null, q: it.quantity })),
+    method: selectedPaymentMethod,
+    coupon: appliedCoupon?.code || null
+  });
+  const idempotencyRef = useRef({ fingerprint: '', key: createIdempotencyKey('ord') });
+  useEffect(() => {
+    if (idempotencyRef.current.fingerprint !== checkoutFingerprint) {
+      idempotencyRef.current = {
+        fingerprint: checkoutFingerprint,
+        key: createIdempotencyKey('ord')
+      };
+    }
+  }, [checkoutFingerprint]);
 
   // Auto-fill user contact info & saved address if available
   useEffect(() => {
@@ -215,6 +253,122 @@ export default function CheckoutPage() {
     }
   };
 
+  const openRazorpayForOrder = async (orderObj) => {
+    const gatewayCreateRes = await apiRequest('/payments/create-order', {
+      method: 'POST',
+      idempotencyKey: createIdempotencyKey(`pay_${orderObj.id}`),
+      retry: true,
+      body: JSON.stringify({ orderId: orderObj.id })
+    });
+
+    if (!gatewayCreateRes.success || !gatewayCreateRes.razorpayOrderId) {
+      throw new Error(gatewayCreateRes.error || 'Could not initialize Razorpay checkout session.');
+    }
+
+    const scriptReady = await loadRazorpayCheckoutScript();
+    if (!scriptReady || !window.Razorpay) {
+      throw new Error('Unable to load Razorpay Checkout SDK. Please check your internet connection and retry payment.');
+    }
+
+    return new Promise((resolve, reject) => {
+      const rzp = new window.Razorpay({
+        key: gatewayCreateRes.keyId,
+        amount: gatewayCreateRes.amount,
+        currency: gatewayCreateRes.currency || 'INR',
+        name: 'RK Nutrition',
+        description: `Order #${orderObj.id}`,
+        order_id: gatewayCreateRes.razorpayOrderId,
+        prefill: {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          contact: formData.phone.replace(/\D/g, '').slice(-10)
+        },
+        theme: { color: '#E11D2E' },
+        modal: {
+          ondismiss: () => {
+            reject(new Error('PAYMENT_DISMISSED'));
+          }
+        },
+        handler: async (rzpResponse) => {
+          try {
+            const verifyRes = await apiRequest('/payments/verify', {
+              method: 'POST',
+              idempotencyKey: createIdempotencyKey(`ver_${rzpResponse.razorpay_payment_id}`),
+              retry: true,
+              body: JSON.stringify({
+                razorpay_order_id: rzpResponse.razorpay_order_id,
+                razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                razorpay_signature: rzpResponse.razorpay_signature,
+                internalOrderId: orderObj.id
+              })
+            });
+
+            if (!verifyRes.success || !verifyRes.verified) {
+              reject(new Error(verifyRes.error || 'Payment verification failed on server.'));
+              return;
+            }
+            resolve(verifyRes.order || orderObj);
+          } catch (verErr) {
+            reject(verErr);
+          }
+        }
+      });
+
+      rzp.on('payment.failed', async (failEvt) => {
+        const errInfo = failEvt?.error || {};
+        await apiRequest('/payments/fail', {
+          method: 'POST',
+          body: JSON.stringify({
+            orderId: orderObj.id,
+            errorCode: errInfo.code || 'PAYMENT_FAILED',
+            errorDescription: errInfo.description || 'Payment was declined by bank or UPI app.',
+            razorpay_payment_id: errInfo.metadata?.payment_id || ''
+          })
+        }).catch(() => {});
+        reject(new Error(errInfo.description || 'Payment failed. Your order is saved—you can retry payment safely below.'));
+      });
+
+      rzp.open();
+    });
+  };
+
+  const handleCheckPendingPaymentStatus = async () => {
+    if (!pendingOnlineOrder) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const statusRes = await apiRequest(`/payments/status/${encodeURIComponent(pendingOnlineOrder.id)}`);
+      if (statusRes.success && statusRes.paymentStatus === 'PAID') {
+        clearCart();
+        await refreshUser().catch(() => {});
+        navigate(`/order-confirmation/${pendingOnlineOrder.id}`, { state: { order: statusRes.order || pendingOnlineOrder } });
+        return;
+      }
+      setSubmitError(`Order ${pendingOnlineOrder.id} is still "${statusRes.paymentStatus || 'PENDING'}". Click "Place Order" or "Retry Payment" to finish payment.`);
+    } catch {
+      setSubmitError('Unable to check payment status right now. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelPendingOnlineOrder = async () => {
+    if (!pendingOnlineOrder) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    const res = await apiRequest(`/orders/${encodeURIComponent(pendingOnlineOrder.id)}/cancel`, {
+      method: 'PUT'
+    });
+    if (res.success) {
+      setPendingOnlineOrder(null);
+      idempotencyRef.current = { fingerprint: checkoutFingerprint, key: createIdempotencyKey('ord') };
+      setSubmitError('Pending unpaid order cancelled and reserved items released. You may choose another method or retry.');
+    } else {
+      setSubmitError(res.error || 'Could not cancel pending order.');
+    }
+    setSubmitting(false);
+  };
+
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
     if (items.length === 0) return;
@@ -227,7 +381,8 @@ export default function CheckoutPage() {
     // Check payment gateway readiness for online payments
     if (selectedPaymentMethod !== 'COD' && !paymentValidation.isGatewayReady) {
       setSubmitError(
-        'Online payment gateway integration is currently in Test / Configuration mode by Super Admin. Direct online card/UPI captures will be enabled in production release. Please select Cash on Delivery or contact store for direct transfer.'
+        paymentValidation.gatewayWarning ||
+          'Online payment gateway integration requires Razorpay credentials configuration. Please select Cash on Delivery or configure gateway credentials in Super Admin.'
       );
       return;
     }
@@ -236,46 +391,66 @@ export default function CheckoutPage() {
     setSubmitError(null);
 
     try {
-      const payload = {
-        customer: {
-          name: formData.name.trim(),
-          phone: formData.phone.trim(),
-          email: formData.email.trim(),
-          address: formData.address.trim(),
-          city: formData.city.trim(),
-          state: formData.state.trim(),
-          pincode: formData.pincode.trim(),
-          notes: formData.notes.trim()
-        },
-        items: items.map((item) => ({
-          productId: item.productId,
-          variantId: item.variant?.id || null,
-          variantName: item.variant?.name || 'Standard',
-          quantity: item.quantity
-        })),
-        paymentMethod: selectedPaymentMethod,
-        couponCode: appliedCoupon?.code || null
-      };
+      let targetOrder = pendingOnlineOrder;
 
-      const data = await apiRequest('/orders', {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
+      // Only create a new internal order if we do not already have an awaiting-payment order for this checkout
+      if (!targetOrder || targetOrder.paymentMethod !== selectedPaymentMethod) {
+        const payload = {
+          customer: {
+            name: formData.name.trim(),
+            phone: formData.phone.trim(),
+            email: formData.email.trim(),
+            address: formData.address.trim(),
+            city: formData.city.trim(),
+            state: formData.state.trim(),
+            pincode: formData.pincode.trim(),
+            notes: formData.notes.trim()
+          },
+          items: items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variant?.id || null,
+            variantName: item.variant?.name || 'Standard',
+            quantity: item.quantity
+          })),
+          paymentMethod: selectedPaymentMethod,
+          couponCode: appliedCoupon?.code || null
+        };
 
-      if (!data.success || !data.order) {
-        throw new Error(data.error || 'Failed to place order.');
+        const data = await apiRequest('/orders', {
+          method: 'POST',
+          idempotencyKey: idempotencyRef.current.key,
+          body: JSON.stringify(payload)
+        });
+
+        if (!data.success || !data.order) {
+          throw new Error(data.error || 'Failed to place order.');
+        }
+
+        targetOrder = data.order;
+        if (selectedPaymentMethod !== 'COD') {
+          setPendingOnlineOrder(targetOrder);
+        }
       }
 
-      // Clear cart on successful placement
+      if (selectedPaymentMethod !== 'COD') {
+        const verifiedOrder = await openRazorpayForOrder(targetOrder);
+        clearCart();
+        setPendingOnlineOrder(null);
+        await refreshUser().catch(() => {});
+        navigate(`/order-confirmation/${verifiedOrder.id}`, { state: { order: verifiedOrder } });
+        return;
+      }
+
+      // COD order placed successfully
       clearCart();
-
-      // Refresh customer profile to ensure auto-saved addresses are immediately synced in context
       await refreshUser().catch(() => {});
-
-      // Redirect to confirmation page
-      navigate(`/order-confirmation/${data.order.id}`, { state: { order: data.order } });
+      navigate(`/order-confirmation/${targetOrder.id}`, { state: { order: targetOrder } });
     } catch (err) {
-      setSubmitError(err.message || 'An unexpected error occurred while placing your order.');
+      if (err.message === 'PAYMENT_DISMISSED') {
+        setSubmitError('Payment window closed before completion. Your order is reserved as unpaid—you can Retry Payment or Check Status below without creating a duplicate order.');
+      } else {
+        setSubmitError(err.message || 'An unexpected error occurred while placing your order.');
+      }
       setSubmitting(false);
       window.scrollTo({ top: 100, behavior: 'smooth' });
     }
@@ -324,7 +499,7 @@ export default function CheckoutPage() {
     <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       
       {/* Top Breadcrumb & Trust Header */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#222222]">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
         <Link
           to="/products"
           className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#8C8C8C] hover:text-[#F5F4F2] transition-colors"
@@ -355,15 +530,43 @@ export default function CheckoutPage() {
           {submitError && (
             <div className="p-4 bg-red-950/40 border border-red-800/80 text-red-200 text-xs font-mono flex items-start gap-3">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-              <div>
+              <div className="flex-1 space-y-2">
                 <strong className="block text-red-300 uppercase tracking-wider">Checkout Notice</strong>
-                {submitError}
+                <p>{submitError}</p>
+                {pendingOnlineOrder && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleSubmitOrder}
+                      className="px-3 py-1.5 bg-[#E11D2E] hover:bg-[#AC1721] text-white font-bold uppercase text-[11px]"
+                    >
+                      Retry Payment ({pendingOnlineOrder.id})
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleCheckPendingPaymentStatus}
+                      className="px-3 py-1.5 bg-[#1C1C1C] hover:bg-[#252525] border border-[#333] text-[#F5F4F2] uppercase text-[11px]"
+                    >
+                      Check Payment Status
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleCancelPendingOnlineOrder}
+                      className="px-3 py-1.5 bg-transparent hover:bg-red-900/30 border border-red-800/60 text-red-300 uppercase text-[11px]"
+                    >
+                      Cancel Unpaid Order
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
 
           {/* Mobile Collapsible Order Summary Accordion */}
-          <div className="lg:hidden bg-[#161616] border border-[#262626]">
+          <div className="lg:hidden float-surface overflow-hidden">
             <button
               type="button"
               onClick={() => setIsMobileSummaryOpen(!isMobileSummaryOpen)}
@@ -432,9 +635,9 @@ export default function CheckoutPage() {
           <form id="checkout-form" onSubmit={handleSubmitOrder} className="space-y-6">
             
             {/* Step 1: Customer Contact */}
-            <div className="bg-[#141414] border border-[#222222] p-4 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2 pb-3 border-b border-[#222222]">
-                <span className="w-6 h-6 bg-[#E11D2E] text-[#F5F4F2] font-heading font-black text-xs flex items-center justify-center">
+            <div className="float-surface p-4 sm:p-6 space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-white/[0.06]">
+                <span className="w-6 h-6 rounded-md bg-[#E11D2E] text-[#F5F4F2] font-heading font-black text-xs flex items-center justify-center">
                   1
                 </span>
                 <h2 className="font-heading font-bold text-base uppercase tracking-wider text-[#F5F4F2]">
@@ -494,9 +697,9 @@ export default function CheckoutPage() {
             </div>
 
             {/* Step 2: Shipping Address */}
-            <div className="bg-[#141414] border border-[#222222] p-4 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2 pb-3 border-b border-[#222222]">
-                <span className="w-6 h-6 bg-[#E11D2E] text-[#F5F4F2] font-heading font-black text-xs flex items-center justify-center">
+            <div className="float-surface p-4 sm:p-6 space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-white/[0.06]">
+                <span className="w-6 h-6 rounded-md bg-[#E11D2E] text-[#F5F4F2] font-heading font-black text-xs flex items-center justify-center">
                   2
                 </span>
                 <h2 className="font-heading font-bold text-base uppercase tracking-wider text-[#F5F4F2]">
@@ -648,10 +851,10 @@ export default function CheckoutPage() {
             </div>
 
             {/* Step 3: Payment Method Selection */}
-            <div className="bg-[#141414] border border-[#222222] p-4 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#222222]">
+            <div className="float-surface p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 bg-[#E11D2E] text-[#F5F4F2] font-heading font-black text-xs flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#E11D2E] text-[#F5F4F2] font-heading font-black text-xs flex items-center justify-center">
                     3
                   </span>
                   <h2 className="font-heading font-bold text-base uppercase tracking-wider text-[#F5F4F2]">
@@ -816,9 +1019,9 @@ export default function CheckoutPage() {
 
         {/* Right Column (5 cols): Order Summary & Final Submission */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#141414] border border-[#222222] p-6 space-y-6 sticky top-24">
+          <div className="float-surface p-6 space-y-6 sticky top-24">
             
-            <div className="flex items-center justify-between pb-3 border-b border-[#222222]">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
               <h3 className="font-heading font-bold text-base uppercase tracking-wider text-[#F5F4F2]">
                 Order Summary
               </h3>
@@ -969,7 +1172,7 @@ export default function CheckoutPage() {
             </div>
 
             {/* Dispatch Guarantee Box */}
-            <div className="p-3 bg-[#111111] border border-[#222222] text-[11px] font-mono text-[#777777] space-y-1">
+            <div className="p-3.5 blend-tile text-[11px] font-mono text-[#777777] space-y-1">
               <div className="flex items-center gap-1.5 text-[#CCCCCC]">
                 <Truck className="w-3.5 h-3.5 text-[#E11D2E]" />
                 <span className="font-semibold uppercase tracking-wider">Fast Dispatch Commitment</span>
@@ -980,7 +1183,7 @@ export default function CheckoutPage() {
             </div>
 
             {/* Direct Checkout Support */}
-            <div className="p-3 bg-[#141414] border border-[#242424] text-[11px] font-mono text-[#8C8C8C] space-y-1">
+            <div className="p-3.5 blend-tile text-[11px] font-mono text-[#8C8C8C] space-y-1">
               <span className="text-[#F5F4F2] font-semibold block uppercase">Need Checkout Help?</span>
               <p>
                 Call <a href="tel:+918630663134" className="text-[#F5F4F2] hover:text-[#E11D2E] font-bold">+91 86306 63134</a> or WhatsApp <a href="https://wa.me/918630663134?text=Hi%20RK%20Nutrition%2C%20I%20need%20help%20with%20checkout" target="_blank" rel="noopener noreferrer" className="text-[#25D366] hover:underline font-bold">8630663134</a>
