@@ -1,29 +1,5 @@
-import { RotateCcw, CheckCircle2, XCircle, ShieldCheck } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { STATUTORY_CONSUMER_NOTE } from '../../utils/returnPolicy';
-
-function PolicyStatusRow({ label, available }) {
-  return (
-    <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-white/[0.025] border border-white/[0.06]">
-      <span className="text-xs font-mono uppercase tracking-wider text-[#B5B5B5]">
-        {label}
-      </span>
-      <span
-        className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-          available
-            ? 'text-emerald-400 bg-emerald-950/35 border-emerald-800/50'
-            : 'text-[#8C8C8C] bg-white/[0.03] border-white/[0.08]'
-        }`}
-      >
-        {available ? (
-          <CheckCircle2 className="w-3 h-3 shrink-0" />
-        ) : (
-          <XCircle className="w-3 h-3 shrink-0" />
-        )}
-        <span>{available ? 'Available' : 'Not Available'}</span>
-      </span>
-    </div>
-  );
-}
 
 /**
  * Reusable Return & Replacement Policy viewer.
@@ -104,41 +80,33 @@ export default function ReturnPolicySummary({
   }
 
   return (
-    <div className="p-4 sm:p-5 rounded-xl bg-white/[0.025] border border-white/[0.07] space-y-3.5">
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
-        <div className="flex items-center gap-2">
-          <RotateCcw className="w-4 h-4 text-[#E11D2E] shrink-0" />
-          <h2 className="font-heading text-sm sm:text-base uppercase tracking-wider font-bold text-[#F5F4F2]">
-            Return &amp; Replacement
-          </h2>
-        </div>
-        <span className="text-[10px] font-mono uppercase tracking-widest text-[#8C8C8C]">
-          Product Policy
-        </span>
+    <div className="pt-3.5 border-t border-white/[0.06] space-y-2 text-xs font-body">
+      <div className="flex items-center gap-1.5 text-[#D4D4D4] font-medium">
+        <RotateCcw className="w-3.5 h-3.5 text-[#8C8C8C] shrink-0" />
+        <h2>Return &amp; Replacement</h2>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <dl className="space-y-1">
         {rows.map((r) => (
-          <PolicyStatusRow key={r.label} label={r.label} available={r.available} />
+          <div key={r.label} className="flex items-baseline gap-4">
+            <dt className="w-24 shrink-0 text-[#8C8C8C]">{r.label}:</dt>
+            <dd className={r.available ? 'text-[#E5E5E5] font-medium' : 'text-[#8C8C8C]'}>
+              {r.available ? 'Available' : 'Not Available'}
+            </dd>
+          </div>
         ))}
-      </div>
+      </dl>
 
       {details && (
-        <div className="p-3 rounded-lg bg-[#0F0F0F]/70 border border-white/[0.06] space-y-1">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] font-bold block">
-            Additional Policy Details
-          </span>
-          <p className="text-xs text-[#CCCCCC] font-body leading-relaxed whitespace-pre-line">
-            {details}
-          </p>
-        </div>
+        <p className="text-xs text-[#8C8C8C] leading-relaxed whitespace-pre-line">
+          {details}
+        </p>
       )}
 
       {showStatutoryNote && (
-        <div className="flex items-start gap-2 text-[11px] text-[#7A7A7A] font-body leading-relaxed">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#E11D2E] shrink-0 mt-0.5" />
-          <span>{STATUTORY_CONSUMER_NOTE}</span>
-        </div>
+        <p className="text-[11px] text-[#666666] leading-relaxed">
+          {STATUTORY_CONSUMER_NOTE}
+        </p>
       )}
     </div>
   );
