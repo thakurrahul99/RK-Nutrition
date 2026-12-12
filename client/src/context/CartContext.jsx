@@ -182,6 +182,12 @@ export function CartProvider({ children }) {
         quantity: requestedQuantity,
         stock: availableStock,
         paymentRule: product.paymentRule || 'ALL',
+        returnPolicy: product.returnPolicy || {
+          returnAvailable: false,
+          refundAvailable: false,
+          replacementAvailable: false,
+          additionalDetails: ''
+        },
         variant: variant
           ? {
               id: variant.id,

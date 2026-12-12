@@ -17,6 +17,11 @@ import {
   getCategorySkuPrefix
 } from '../utils/skuGenerator.js';
 import { logEvent } from '../utils/logger.js';
+import {
+  normalizeReturnPolicy,
+  validateAndBuildReturnPolicy,
+  withNormalizedReturnPolicy
+} from '../utils/returnPolicy.js';
 
 const router = Router();
 
@@ -85,7 +90,9 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
     const totalCount = items.length;
-    const paginatedItems = items.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+    const paginatedItems = items
+      .slice((pageNum - 1) * limitNum, pageNum * limitNum)
+      .map(withNormalizedReturnPolicy);
 
     res.json({
       success: true,
@@ -176,7 +183,7 @@ router.get('/:id', optionalAuthenticateToken, async (req, res) => {
     res.json({
       success: true,
       product: {
-        ...product,
+        ...withNormalizedReturnPolicy(product),
         reviewsCount: reviews.length,
         rating: parseFloat(avgRating)
       }
@@ -257,6 +264,13 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Valid product slug is required.' });
     }
 
+    let normalizedReturnPolicy;
+    try {
+      normalizedReturnPolicy = validateAndBuildReturnPolicy(data.returnPolicy);
+    } catch (policyErr) {
+      return res.status(policyErr.statusCode || 400).json({ success: false, error: policyErr.message });
+    }
+
     return await executeIdempotent({
       req,
       res,
@@ -322,6 +336,7 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
           availability: authoritativeAvailability,
           seoTitle: sanitizeInput(data.seoTitle?.trim() || `${data.name.trim()} — RK Nutrition`),
           seoDescription: sanitizeInput(data.seoDescription?.trim() || data.shortDescription?.trim() || ''),
+          returnPolicy: normalizedReturnPolicy,
           createdAt: now,
           updatedAt: now
         };
@@ -512,6 +527,13 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
     if (data.visibility !== undefined) updates.visibility = Boolean(data.visibility);
     if (data.seoTitle !== undefined) updates.seoTitle = sanitizeInput(String(data.seoTitle).trim());
     if (data.seoDescription !== undefined) updates.seoDescription = sanitizeInput(String(data.seoDescription).trim());
+    if (data.returnPolicy !== undefined) {
+      try {
+        updates.returnPolicy = validateAndBuildReturnPolicy(data.returnPolicy, existing.returnPolicy);
+      } catch (policyErr) {
+        return res.status(policyErr.statusCode || 400).json({ success: false, error: policyErr.message });
+      }
+    }
 
     updates.updatedAt = new Date().toISOString();
 
@@ -526,7 +548,7 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
 
     res.json({
       success: true,
-      product: updatedProduct
+      product: withNormalizedReturnPolicy(updatedProduct)
     });
   } catch (err) {
     logEvent('ERROR', 'PRODUCTS', 'Product update error', { error: err.message });
@@ -560,11 +582,12 @@ router.post('/:id/duplicate', authenticateToken, requireClientAdmin, async (req,
       name: `${source.name} (Copy)`,
       sku: duplicateSku,
       status: 'draft',
+      returnPolicy: normalizeReturnPolicy(cleanSource.returnPolicy),
       createdAt: now,
       updatedAt: now
     };
 
-    const created = (await Product.create(duplicatedProduct)).toObject();
+    const created = withNormalizedReturnPolicy((await Product.create(duplicatedProduct)).toObject());
     await syncProductsCache();
 
     addLog('INFO', 'PRODUCTS', `Duplicated product: ${source.name} -> ${created.name} by ${req.user.name}`);

@@ -13,8 +13,10 @@ import {
   Plus, 
   AlertCircle, 
   Check, 
-  Star
+  Star,
+  RotateCcw
 } from 'lucide-react';
+import { normalizeProductReturnPolicy, DEFAULT_RETURN_POLICY } from '../../utils/returnPolicy';
 
 const AVAILABILITY_OPTIONS = [
   { id: 'in-stock', label: 'In Stock' },
@@ -76,7 +78,8 @@ export default function AdminProductFormPage() {
         visibility: existingProduct.visibility !== false,
         availability: existingProduct.availability || 'coming-soon',
         seoTitle: existingProduct.seoTitle || `${existingProduct.name} — RK Nutrition`,
-        seoDescription: existingProduct.seoDescription || existingProduct.description || ''
+        seoDescription: existingProduct.seoDescription || existingProduct.description || '',
+        returnPolicy: normalizeProductReturnPolicy(existingProduct.returnPolicy)
       };
     }
     return {
@@ -106,7 +109,8 @@ export default function AdminProductFormPage() {
       visibility: true,
       availability: 'coming-soon',
       seoTitle: '',
-      seoDescription: ''
+      seoDescription: '',
+      returnPolicy: { ...DEFAULT_RETURN_POLICY }
     };
   });
 
@@ -150,6 +154,32 @@ export default function AdminProductFormPage() {
 
   const mainImageInputRef = useRef(null);
   const galleryImageInputRef = useRef(null);
+  const hydratedPolicyRevisionRef = useRef(existingProduct?.updatedAt || null);
+
+  // Sync returnPolicy when backend products finish refreshing on page reload (unless user already edited)
+  useEffect(() => {
+    if (!isEditMode || !existingProduct) return;
+    const rev = existingProduct.updatedAt || existingProduct.id;
+    if (hydratedPolicyRevisionRef.current !== rev) {
+      hydratedPolicyRevisionRef.current = rev;
+      setFormData((prev) => ({
+        ...prev,
+        returnPolicy: normalizeProductReturnPolicy(existingProduct.returnPolicy)
+      }));
+    }
+  }, [isEditMode, existingProduct]);
+
+  const updateReturnPolicyField = (field, value) => {
+    hydratedPolicyRevisionRef.current = 'user-dirty';
+    setFormData((prev) => ({
+      ...prev,
+      returnPolicy: {
+        ...DEFAULT_RETURN_POLICY,
+        ...(prev.returnPolicy || {}),
+        [field]: value
+      }
+    }));
+  };
 
   // Auto-generate slug from name in create mode if user hasn't manually edited it
   const handleNameChange = (e) => {
@@ -382,6 +412,12 @@ export default function AdminProductFormPage() {
       }
     }
 
+    // 6. Return policy length safeguard
+    const cleanPolicyDetails = String(formData.returnPolicy?.additionalDetails || '').trim();
+    if (cleanPolicyDetails.length > 1000) {
+      errors.push('Additional Policy Details must not exceed 1000 characters.');
+    }
+
     if (errors.length > 0) {
       setValidationErrors(errors);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -423,6 +459,12 @@ export default function AdminProductFormPage() {
       fullDescription: formData.fullDescription.trim(),
       description: formData.shortDescription.trim() || formData.fullDescription.trim(),
       variants: cleanVariants,
+      returnPolicy: {
+        returnAvailable: Boolean(formData.returnPolicy?.returnAvailable),
+        refundAvailable: Boolean(formData.returnPolicy?.refundAvailable),
+        replacementAvailable: Boolean(formData.returnPolicy?.replacementAvailable),
+        additionalDetails: cleanPolicyDetails
+      },
       // Additional Info block for backwards-compatibility with shop detail views
       additionalInfo: {
         productInfo: formData.fullDescription.trim() || formData.shortDescription.trim(),
@@ -1029,6 +1071,108 @@ export default function AdminProductFormPage() {
                   className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none p-3 text-xs text-[#F5F4F2]"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Section 5: Return & Replacement Policy */}
+          <div className="bg-[#141414] border border-[#242424] p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#242424]">
+              <div>
+                <h2 className="font-heading text-sm uppercase font-bold text-[#F5F4F2] tracking-wider flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-[#E11D2E]" />
+                  <span>5. Return &amp; Replacement Policy</span>
+                </h2>
+                <p className="text-xs text-[#8C8C8C] font-body mt-0.5">
+                  Configure independent return, refund, and replacement eligibility for this product.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                {
+                  key: 'returnAvailable',
+                  label: 'Return Available',
+                  desc: 'Customer can request a product return'
+                },
+                {
+                  key: 'refundAvailable',
+                  label: 'Refund Available',
+                  desc: 'Monetary refund eligible for valid claims'
+                },
+                {
+                  key: 'replacementAvailable',
+                  label: 'Replacement Available',
+                  desc: 'Unit swap/replacement eligible'
+                }
+              ].map((ctrl) => {
+                const isYes = Boolean(formData.returnPolicy?.[ctrl.key]);
+                return (
+                  <div key={ctrl.key} className="p-3.5 bg-[#181818] border border-[#282828] space-y-2.5">
+                    <div>
+                      <span className="block text-xs font-mono uppercase tracking-wider text-[#F5F4F2] font-semibold">
+                        {ctrl.label}
+                      </span>
+                      <span className="text-[10px] font-body text-[#777777] block mt-0.5">
+                        {ctrl.desc}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={isYes}
+                        onClick={() => updateReturnPolicyField(ctrl.key, true)}
+                        className={`py-1.5 px-3 text-xs font-heading font-bold uppercase tracking-wider transition-colors border cursor-pointer ${
+                          isYes
+                            ? 'bg-[#4CAF50]/15 border-[#4CAF50] text-[#4CAF50]'
+                            : 'bg-[#141414] border-[#2E2E2E] text-[#8C8C8C] hover:text-[#F5F4F2]'
+                        }`}
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={!isYes}
+                        onClick={() => updateReturnPolicyField(ctrl.key, false)}
+                        className={`py-1.5 px-3 text-xs font-heading font-bold uppercase tracking-wider transition-colors border cursor-pointer ${
+                          !isYes
+                            ? 'bg-[#E11D2E]/15 border-[#E11D2E] text-[#E11D2E]'
+                            : 'bg-[#141414] border-[#2E2E2E] text-[#8C8C8C] hover:text-[#F5F4F2]'
+                        }`}
+                      >
+                        No
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label
+                  htmlFor="additional-policy-details"
+                  className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0]"
+                >
+                  Additional Policy Details (Optional)
+                </label>
+                <span className="text-[10px] font-mono text-[#666666]">
+                  {(formData.returnPolicy?.additionalDetails || '').length} / 1000
+                </span>
+              </div>
+              <textarea
+                id="additional-policy-details"
+                rows={3}
+                maxLength={1000}
+                value={formData.returnPolicy?.additionalDetails || ''}
+                onChange={(e) => updateReturnPolicyField('additionalDetails', e.target.value)}
+                placeholder="Optional: specify reporting windows (e.g., within 48 hours of delivery), unboxing video requirement, intact seal condition, or special instructions..."
+                className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none p-3 text-xs text-[#F5F4F2]"
+              />
+              <p className="text-[10px] font-mono text-[#777777] mt-1.5 leading-relaxed">
+                Note: Setting “No” disables the voluntary facility only and does not override statutory remedies for damaged, defective, or incorrect items under applicable consumer protection laws.
+              </p>
             </div>
           </div>
         </div>

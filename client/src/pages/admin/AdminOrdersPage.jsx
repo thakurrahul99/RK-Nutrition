@@ -17,6 +17,8 @@ import {
   RefreshCw,
   Trash2
 } from 'lucide-react';
+import ReturnPolicySummary from '../../components/common/ReturnPolicySummary';
+import { readOrderItemPolicySnapshot, STATUTORY_CONSUMER_NOTE } from '../../utils/returnPolicy';
 
 export default function AdminOrdersPage() {
   const { showToast } = useContent();
@@ -595,20 +597,32 @@ export default function AdminOrdersPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#202020]">
-                    {selectedOrder.items?.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="p-3">
-                          <span className="font-heading font-bold uppercase text-[#F5F4F2] block">{item.name}</span>
-                          <span className="font-mono text-[10px] text-[#666666]">SKU: {item.sku}</span>
-                        </td>
-                        <td className="p-3 font-mono text-[#A0A0A0]">{item.variant || 'Standard'}</td>
-                        <td className="p-3 font-mono text-center text-[#F5F4F2]">{item.quantity}</td>
-                        <td className="p-3 font-mono text-right text-[#A0A0A0]">{formatCurrency(item.price)}</td>
-                        <td className="p-3 font-mono text-right font-bold text-[#F5F4F2]">{formatCurrency(item.itemTotal || (item.price * item.quantity))}</td>
-                      </tr>
-                    ))}
+                    {selectedOrder.items?.map((item, idx) => {
+                      const policySnap = readOrderItemPolicySnapshot(item);
+                      return (
+                        <tr key={idx}>
+                          <td className="p-3">
+                            <span className="font-heading font-bold uppercase text-[#F5F4F2] block">{item.name}</span>
+                            <span className="font-mono text-[10px] text-[#666666] block">SKU: {item.sku}</span>
+                            <ReturnPolicySummary
+                              policy={policySnap}
+                              variant="inline"
+                              historicalMissingText="Historical order — no policy snapshot recorded"
+                              showStatutoryNote={false}
+                            />
+                          </td>
+                          <td className="p-3 font-mono text-[#A0A0A0] align-top">{item.variant || 'Standard'}</td>
+                          <td className="p-3 font-mono text-center text-[#F5F4F2] align-top">{item.quantity}</td>
+                          <td className="p-3 font-mono text-right text-[#A0A0A0] align-top">{formatCurrency(item.price)}</td>
+                          <td className="p-3 font-mono text-right font-bold text-[#F5F4F2] align-top">{formatCurrency(item.itemTotal || (item.price * item.quantity))}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
+                <div className="px-3 py-2 border-t border-[#202020] bg-[#141414] text-[10px] font-mono text-[#777777]">
+                  Note: Purchase-time policy snapshots reflect voluntary facilities only; {STATUTORY_CONSUMER_NOTE}
+                </div>
               </div>
 
               {/* Financial Totals & Payment Status */}

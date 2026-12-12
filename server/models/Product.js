@@ -11,6 +11,16 @@ const variantSchema = new mongoose.Schema({
   stock: { type: Number, default: 20, min: 0 }
 });
 
+const returnPolicySchema = new mongoose.Schema(
+  {
+    returnAvailable: { type: Boolean, default: false },
+    refundAvailable: { type: Boolean, default: false },
+    replacementAvailable: { type: Boolean, default: false },
+    additionalDetails: { type: String, default: '', trim: true, maxlength: 1000 }
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema({
   id: { type: String, unique: true, index: true },
   name: { type: String, required: true, trim: true, index: true },
@@ -55,7 +65,16 @@ const productSchema = new mongoose.Schema({
     index: true 
   },
   seoTitle: { type: String, default: '', trim: true },
-  seoDescription: { type: String, default: '', trim: true }
+  seoDescription: { type: String, default: '', trim: true },
+  returnPolicy: {
+    type: returnPolicySchema,
+    default: () => ({
+      returnAvailable: false,
+      refundAvailable: false,
+      replacementAvailable: false,
+      additionalDetails: ''
+    })
+  }
 }, { 
   timestamps: true 
 });

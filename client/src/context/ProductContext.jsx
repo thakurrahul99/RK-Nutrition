@@ -48,6 +48,12 @@ const ENRICHED_DEFAULTS = initialDefaultProducts.map((p, idx) => ({
   availability: p.availability || 'in-stock',
   seoTitle: `${p.name} — RK Nutrition`,
   seoDescription: p.description || '',
+  returnPolicy: p.returnPolicy || {
+    returnAvailable: false,
+    refundAvailable: false,
+    replacementAvailable: false,
+    additionalDetails: ''
+  },
   createdAt: '2026-11-20T10:00:00.000Z',
   updatedAt: '2026-11-21T08:00:00.000Z'
 }));

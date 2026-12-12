@@ -1,5 +1,16 @@
 import mongoose from 'mongoose';
 
+const orderItemPolicySnapshotSchema = new mongoose.Schema(
+  {
+    returnAvailable: { type: Boolean, default: false },
+    refundAvailable: { type: Boolean, default: false },
+    replacementAvailable: { type: Boolean, default: false },
+    additionalDetails: { type: String, default: '', trim: true },
+    capturedAt: { type: Date, default: null }
+  },
+  { _id: false }
+);
+
 const orderItemSchema = new mongoose.Schema({
   productId: { type: String, required: true },
   name: { type: String, required: true, trim: true },
@@ -11,7 +22,11 @@ const orderItemSchema = new mongoose.Schema({
   quantity: { type: Number, required: true, min: 1 },
   total: { type: Number, required: true, min: 0 },
   parentStockDeducted: { type: Number, default: null },
-  image: { type: String, default: '' }
+  image: { type: String, default: '' },
+  returnPolicySnapshot: {
+    type: orderItemPolicySnapshotSchema,
+    default: undefined
+  }
 });
 
 const customerDetailsSchema = new mongoose.Schema({

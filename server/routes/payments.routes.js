@@ -18,6 +18,7 @@ import {
 import { apiMutationLimiter } from '../middleware/rateLimiter.js';
 import { verifyRazorpaySignature, verifyWebhookSignature } from '../utils/security.js';
 import { extractIdempotencyKey, executeIdempotent } from '../utils/idempotency.js';
+import { normalizeReturnPolicy } from '../utils/returnPolicy.js';
 import {
   resolveGatewayConfig,
   createRazorpayOrder,
@@ -288,6 +289,7 @@ router.post('/validate-cart', async (req, res) => {
     }
 
     const prepaidRequiringItems = [];
+    const itemPolicies = {};
     for (const item of items) {
       const prod = productsPool.find((p) => p.id === item.productId || p.slug === item.productId);
       if (prod) {
@@ -295,6 +297,10 @@ router.post('/validate-cart', async (req, res) => {
         if (rule === 'PREPAID_ONLY' || rule === 'COD_DISABLED') {
           prepaidRequiringItems.push(prod.name);
         }
+        const normalizedPolicy = normalizeReturnPolicy(prod.returnPolicy);
+        itemPolicies[prod.id] = normalizedPolicy;
+        if (prod.slug) itemPolicies[prod.slug] = normalizedPolicy;
+        if (item.productId) itemPolicies[item.productId] = normalizedPolicy;
       }
     }
 
@@ -319,6 +325,7 @@ router.post('/validate-cart', async (req, res) => {
       codAllowed,
       codBlockedReason,
       allowedMethods,
+      itemPolicies,
       isGatewayReady,
       gatewayProvider: gwConfig.provider,
       gatewayMode: gwConfig.mode,

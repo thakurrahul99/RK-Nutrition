@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import ReturnPolicySummary from '../components/common/ReturnPolicySummary';
+import { readOrderItemPolicySnapshot, STATUTORY_CONSUMER_NOTE } from '../utils/returnPolicy';
 import { 
   CheckCircle2, 
   Package, 
@@ -207,36 +209,53 @@ export default function OrderConfirmationPage() {
 
         {/* Items Table */}
         <div className="space-y-4 divide-y divide-[#1C1C1C]">
-          {items.map((item, idx) => (
-            <div key={idx} className="pt-4 first:pt-0 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-14 h-14 bg-[#1A1A1A] border border-[#2E2E2E] shrink-0 overflow-hidden flex items-center justify-center">
-                  {item.image ? (
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="font-heading font-black text-sm text-[#444]">RK</span>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-heading font-bold text-sm text-[#F5F4F2] uppercase truncate">
-                    {item.name}
-                  </h3>
-                  {item.variant && (
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] block">
-                      {item.variant}
-                    </span>
-                  )}
-                  <span className="text-xs font-mono text-[#8C8C8C]">
-                    Qty: {item.quantity} × {formatCurrency(item.price)}
-                  </span>
-                </div>
-              </div>
+          {items.map((item, idx) => {
+            const policySnap = readOrderItemPolicySnapshot(item);
+            return (
+              <div key={idx} className="pt-4 first:pt-0 space-y-2">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-14 h-14 bg-[#1A1A1A] border border-[#2E2E2E] shrink-0 overflow-hidden flex items-center justify-center">
+                      {item.image ? (
+                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="font-heading font-black text-sm text-[#444]">RK</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-bold text-sm text-[#F5F4F2] uppercase truncate">
+                        {item.name}
+                      </h3>
+                      {item.variant && (
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] block">
+                          {item.variant}
+                        </span>
+                      )}
+                      <span className="text-xs font-mono text-[#8C8C8C]">
+                        Qty: {item.quantity} × {formatCurrency(item.price)}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="font-heading font-bold text-sm text-[#F5F4F2] text-right shrink-0">
-                {formatCurrency(item.total || item.price * item.quantity)}
+                  <div className="font-heading font-bold text-sm text-[#F5F4F2] text-right shrink-0">
+                    {formatCurrency(item.total || item.price * item.quantity)}
+                  </div>
+                </div>
+
+                <ReturnPolicySummary
+                  policy={policySnap}
+                  variant="inline"
+                  historicalMissingText="Policy snapshot not recorded for this historical order."
+                  showStatutoryNote={false}
+                />
               </div>
-            </div>
-          ))}
+            );
+          })}
+          {items.length > 0 && (
+            <p className="pt-3 text-[11px] font-body text-[#777777] leading-relaxed">
+              {STATUTORY_CONSUMER_NOTE}
+            </p>
+          )}
         </div>
 
         {/* Financial Summary */}

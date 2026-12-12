@@ -14,6 +14,8 @@ import {
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
+import ReturnPolicySummary from '../common/ReturnPolicySummary';
+import { normalizeProductReturnPolicy } from '../../utils/returnPolicy';
 
 export default function ProductInfo({ product }) {
   const {
@@ -374,6 +376,14 @@ export default function ProductInfo({ product }) {
             <CheckCircle2 className="w-4 h-4 text-[#E11D2E] shrink-0" />
             <span>Free Shipping Above ₹999</span>
           </div>
+        </div>
+
+        {/* Return & Replacement Policy */}
+        <div className="pt-2">
+          <ReturnPolicySummary
+            policy={normalizeProductReturnPolicy(product.returnPolicy)}
+            variant="full"
+          />
         </div>
 
         {/* FSSAI Statutory Dietary Supplement Disclaimer */}

@@ -15,11 +15,15 @@ import {
   Info,
   Plus,
   ChevronDown,
-  Loader2
+  Loader2,
+  RotateCcw
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useProducts } from '../context/ProductContext';
 import { apiRequest, createIdempotencyKey } from '../services/api';
+import ReturnPolicySummary from '../components/common/ReturnPolicySummary';
+import { normalizeProductReturnPolicy, STATUTORY_CONSUMER_NOTE } from '../utils/returnPolicy';
 
 const loadRazorpayCheckoutScript = () => {
   if (typeof window === 'undefined') return Promise.resolve(false);
@@ -60,6 +64,7 @@ export default function CheckoutPage() {
   } = useCart();
 
   const { user, isAuthenticated, isLoading: authLoading, refreshUser } = useAuth();
+  const { getProductById } = useProducts();
 
   // Auth Guard: Require login for checkout
   useEffect(() => {
@@ -92,9 +97,16 @@ export default function CheckoutPage() {
     codAllowed: true,
     codBlockedReason: null,
     allowedMethods: ['COD', 'UPI', 'CARD'],
+    itemPolicies: {},
     isGatewayReady: false,
     gatewayWarning: null
   });
+
+  const getCheckoutItemPolicy = (item) => {
+    const serverPolicy = paymentValidation.itemPolicies?.[item.productId];
+    const catalogProduct = getProductById(item.productId || item.slug);
+    return normalizeProductReturnPolicy(serverPolicy || catalogProduct?.returnPolicy || item.returnPolicy);
+  };
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
@@ -182,6 +194,7 @@ export default function CheckoutPage() {
           codAllowed: res.codAllowed !== false,
           codBlockedReason: res.codBlockedReason || null,
           allowedMethods: res.allowedMethods || ['COD'],
+          itemPolicies: res.itemPolicies || {},
           isGatewayReady: Boolean(res.isGatewayReady),
           gatewayWarning: res.gatewayWarning || null
         });
@@ -609,6 +622,29 @@ export default function CheckoutPage() {
                       </span>
                     </div>
                   ))}
+                </div>
+
+                {/* Mobile Pre-Order Policy Notice */}
+                <div className="pt-2 border-t border-[#202020] space-y-2">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] font-bold">
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Return &amp; Replacement Policies</span>
+                  </div>
+                  {items.map((item) => (
+                    <div key={`mob-pol-${item.id}`} className="space-y-1">
+                      <span className="text-[11px] font-heading font-bold uppercase text-[#D4D4D4] block truncate">
+                        {item.name}
+                      </span>
+                      <ReturnPolicySummary
+                        policy={getCheckoutItemPolicy(item)}
+                        variant="compact"
+                        showStatutoryNote={false}
+                      />
+                    </div>
+                  ))}
+                  <p className="text-[10px] text-[#777777] font-body leading-relaxed">
+                    {STATUTORY_CONSUMER_NOTE}
+                  </p>
                 </div>
 
                 <div className="pt-2 border-t border-[#202020] text-xs font-mono space-y-1.5">
@@ -1062,6 +1098,36 @@ export default function CheckoutPage() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Product-Wise Return & Replacement Policy Before Order Placement */}
+            <div className="pt-3 border-t border-white/[0.06] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#E11D2E] font-bold">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Return &amp; Replacement</span>
+                </span>
+                <span className="text-[10px] font-mono uppercase text-[#777777]">Per Product</span>
+              </div>
+
+              <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                {items.map((item) => (
+                  <div key={`sum-pol-${item.id}`} className="space-y-1">
+                    <span className="text-[11px] font-heading font-bold uppercase text-[#E5E5E5] block truncate">
+                      {item.name}
+                    </span>
+                    <ReturnPolicySummary
+                      policy={getCheckoutItemPolicy(item)}
+                      variant="compact"
+                      showStatutoryNote={false}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-[10px] text-[#7A7A7A] font-body leading-relaxed">
+                {STATUTORY_CONSUMER_NOTE}
+              </p>
             </div>
 
             {/* Coupon Code Section */}

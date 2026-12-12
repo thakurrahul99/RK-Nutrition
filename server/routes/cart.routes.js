@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getDb, Cart, Product, Coupon, StoreSettings } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { logEvent } from '../utils/logger.js';
+import { normalizeReturnPolicy } from '../utils/returnPolicy.js';
 
 const router = Router();
 
@@ -58,7 +59,8 @@ const calculateCartDetails = async (cartItems, appliedCouponCode = null) => {
       quantity: qty,
       itemTotal,
       stock: availableStock,
-      paymentRule: product.paymentRule || 'ALL'
+      paymentRule: product.paymentRule || 'ALL',
+      returnPolicy: normalizeReturnPolicy(product.returnPolicy)
     });
   }
 

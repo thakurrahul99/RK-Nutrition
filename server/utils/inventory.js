@@ -4,6 +4,7 @@ import Coupon from '../models/Coupon.js';
 import Counter from '../models/Counter.js';
 import Order from '../models/Order.js';
 import { logEvent } from './logger.js';
+import { buildOrderPolicySnapshot } from './returnPolicy.js';
 
 /**
  * Checks whether a MongoDB error indicates transactions are not supported on the topology
@@ -177,7 +178,8 @@ export async function resolveAndAggregateOrderItems(rawItems) {
       quantity: qty,
       total: itemTotal,
       parentStockDeducted: qty,
-      image: (product.images && product.images[0]) || product.image || ''
+      image: (product.images && product.images[0]) || product.image || '',
+      returnPolicySnapshot: buildOrderPolicySnapshot(product.returnPolicy)
     });
 
     stockUpdates.push({ product, variant, qty });
