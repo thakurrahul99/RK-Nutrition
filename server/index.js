@@ -36,6 +36,7 @@ import {
   requireDbConnection
 } from './middleware/requestSafety.js';
 import { logEvent } from './utils/logger.js';
+import { isAllowedCorsOrigin } from './utils/origins.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -69,52 +70,10 @@ app.use(helmet({
   contentSecurityPolicy: false // Allows inline Three.js/scripts
 }));
 
-// CORS Configuration
-const defaultOrigins = [
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  'http://localhost:5174',
-  'http://127.0.0.1:5174',
-  'http://localhost:5175',
-  'http://127.0.0.1:5175',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'https://www.rknutrition.com'
-];
-
-const envOrigins = (process.env.CLIENT_ORIGIN || '')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-const allowedOrigins = [...new Set([
-  ...defaultOrigins,
-  'https://rknutrition.com',
-  'https://rk-nutrition.vercel.app',
-  'https://rk-nutrition-rahulsinghdev.vercel.app',
-  'https://rk-nutrition-git-main-rahulsinghdev.vercel.app',
-  ...envOrigins
-])];
-
-const isAllowedVercelOrigin = (origin) => {
-  try {
-    const { protocol, hostname } = new URL(origin);
-    return protocol === 'https:' && hostname === 'rk-nutrition.vercel.app';
-  } catch {
-    return false;
-  }
-};
-
-const isDev = process.env.NODE_ENV !== 'production';
-
+// CORS Configuration (supports local dev, rknutrition.com, Vercel, and Cloudflare Pages)
 app.use(cors({
   origin: (origin, callback) => {
-    if (
-      !origin ||
-      allowedOrigins.includes(origin) ||
-      isAllowedVercelOrigin(origin) ||
-      (isDev && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')))
-    ) {
+    if (isAllowedCorsOrigin(origin)) {
       return callback(null, true);
     }
     return callback(null, false);

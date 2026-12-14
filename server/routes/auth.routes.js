@@ -10,6 +10,7 @@ import { authRateLimiter, apiMutationLimiter } from '../middleware/rateLimiter.j
 import { isValidEmail, sanitizeInput, hashToken } from '../utils/security.js';
 import { sendPasswordResetEmail } from '../utils/mailer.js';
 import { logEvent } from '../utils/logger.js';
+import { resolveClientBaseOrigin } from '../utils/origins.js';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -229,8 +230,7 @@ router.post('/forgot-password', authRateLimiter, async (req, res) => {
       user.resetPasswordExpires = expires;
       await user.save();
 
-      const configuredOrigins = String(process.env.CLIENT_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean);
-      const origin = configuredOrigins[0] || 'https://rknutrition.com';
+      const origin = resolveClientBaseOrigin(req);
       const resetUrl = `${origin.replace(/\/+$/, '')}/reset-password?token=${rawToken}`;
       await sendPasswordResetEmail({ to: cleanEmail, name: user.name || 'Customer', resetUrl });
       addLog('INFO', 'AUTH', `Password reset token generated for ${cleanEmail}`);
