@@ -16,11 +16,52 @@ const DEFAULT_ORIGINS = [
 
 const SUBDOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
+const PAAS_SHARED_SUFFIXES = ['.vercel.app', '.pages.dev', '.workers.dev', '.onrender.com'];
+
+const normalizeSingleOriginEntry = (rawEntry) => {
+  const cleaned = String(rawEntry || '').trim();
+  if (!cleaned) return [];
+
+  const withScheme = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return [];
+    const exact = parsed.origin.toLowerCase();
+    const out = [exact];
+
+    const host = parsed.hostname.toLowerCase();
+    const isSharedPaaS = PAAS_SHARED_SUFFIXES.some((sfx) => host.endsWith(sfx));
+    const portSuffix = parsed.port ? `:${parsed.port}` : '';
+
+    if (parsed.protocol === 'https:' && !isSharedPaaS && host !== 'localhost' && host !== '127.0.0.1') {
+      if (host.startsWith('www.')) {
+        const apex = host.slice(4);
+        if (apex) out.push(`https://${apex}${portSuffix}`);
+      } else if (host.split('.').length === 2) {
+        out.push(`https://www.${host}${portSuffix}`);
+      }
+    }
+
+    return out;
+  } catch {
+    return [];
+  }
+};
+
 export function getConfiguredOrigins() {
-  return String(process.env.CLIENT_ORIGIN || '')
-    .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
+  const rawCombined = [
+    process.env.CLIENT_ORIGIN || '',
+    process.env.CUSTOM_DOMAIN || '',
+    process.env.FRONTEND_URL || ''
+  ].join(',');
+
+  const results = [];
+  for (const token of rawCombined.split(/[\s,;]+/)) {
+    for (const normalized of normalizeSingleOriginEntry(token)) {
+      results.push(normalized);
+    }
+  }
+  return [...new Set(results)];
 }
 
 export function getAllowedOrigins() {

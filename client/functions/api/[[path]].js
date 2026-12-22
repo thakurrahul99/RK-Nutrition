@@ -1,6 +1,20 @@
 const DEFAULT_BACKEND_ORIGIN = 'https://rk-nutrition.onrender.com';
 const UPSTREAM_TIMEOUT_MS = 48000;
 
+const HOP_BY_HOP_HEADERS = new Set([
+  'host',
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailers',
+  'transfer-encoding',
+  'upgrade',
+  'content-length',
+  'cdn-loop'
+]);
+
 /**
  * Cloudflare Pages Function fallback proxy for /api/* requests.
  * Allows the frontend to communicate seamlessly with the Render Express backend
@@ -13,8 +27,15 @@ export async function onRequest(context) {
   const backendOrigin = rawBackend.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
   const targetUrl = `${backendOrigin}${incomingUrl.pathname}${incomingUrl.search}`;
 
-  const upstreamHeaders = new Headers(request.headers);
-  upstreamHeaders.delete('host');
+  const upstreamHeaders = new Headers();
+  for (const [key, value] of request.headers.entries()) {
+    const lowerKey = key.toLowerCase();
+    // Strip hop-by-hop and Cloudflare edge loop headers before calling Render (also behind Cloudflare)
+    if (HOP_BY_HOP_HEADERS.has(lowerKey) || lowerKey.startsWith('cf-')) {
+      continue;
+    }
+    upstreamHeaders.set(key, value);
+  }
   upstreamHeaders.set('X-Forwarded-Host', incomingUrl.host);
   upstreamHeaders.set('X-Forwarded-Proto', incomingUrl.protocol.replace(':', ''));
 

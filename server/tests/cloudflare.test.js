@@ -47,7 +47,22 @@ async function runTests() {
     );
   });
 
-  await check('Cloudflare Pages Function forwards API method, path, query, headers and no-store cache', async () => {
+  await check('CLIENT_ORIGIN normalizes custom domain with path/whitespace and apex/www sibling safely', () => {
+    const prevOrigin = process.env.CLIENT_ORIGIN;
+    process.env.CLIENT_ORIGIN = 'https://rk-store.in/admin , myshop.example/';
+    try {
+      assert.strictEqual(isAllowedCorsOrigin('https://rk-store.in'), true);
+      assert.strictEqual(isAllowedCorsOrigin('https://www.rk-store.in'), true);
+      assert.strictEqual(isAllowedCorsOrigin('https://myshop.example'), true);
+      assert.strictEqual(isAllowedCorsOrigin('https://www.myshop.example'), true);
+      assert.strictEqual(isAllowedCorsOrigin('https://evil.pages.dev'), false);
+    } finally {
+      if (prevOrigin === undefined) delete process.env.CLIENT_ORIGIN;
+      else process.env.CLIENT_ORIGIN = prevOrigin;
+    }
+  });
+
+  await check('Cloudflare Pages Function forwards API method/headers while stripping cf-* & cdn-loop', async () => {
     const mockServer = http.createServer((req, res) => {
       let body = '';
       req.on('data', (chunk) => { body += chunk; });
@@ -60,6 +75,7 @@ async function runTests() {
           auth: req.headers.authorization || '',
           idemp: req.headers['idempotency-key'] || '',
           forwardedHost: req.headers['x-forwarded-host'] || '',
+          hasCfHeader: Object.keys(req.headers).some((h) => h.startsWith('cf-') || h === 'cdn-loop'),
           body: body ? JSON.parse(body) : null
         }));
       });
@@ -69,12 +85,15 @@ async function runTests() {
     const { port } = mockServer.address();
 
     try {
-      const request = new Request('https://rk-nutrition.pages.dev/api/orders?limit=5', {
+      const request = new Request('https://custom.example.com/api/orders?limit=5', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer test-jwt-token',
-          'Idempotency-Key': 'rk_cf_123'
+          'Idempotency-Key': 'rk_cf_123',
+          'cf-connecting-ip': '203.0.113.10',
+          'cf-ray': 'abc123-DEL',
+          'cdn-loop': 'cloudflare'
         },
         body: JSON.stringify({ paymentMethod: 'COD' })
       });
@@ -91,7 +110,8 @@ async function runTests() {
       assert.strictEqual(payload.url, '/api/orders?limit=5');
       assert.strictEqual(payload.auth, 'Bearer test-jwt-token');
       assert.strictEqual(payload.idemp, 'rk_cf_123');
-      assert.strictEqual(payload.forwardedHost, 'rk-nutrition.pages.dev');
+      assert.strictEqual(payload.forwardedHost, 'custom.example.com');
+      assert.strictEqual(payload.hasCfHeader, false);
       assert.deepStrictEqual(payload.body, { paymentMethod: 'COD' });
     } finally {
       await new Promise((resolve) => mockServer.close(resolve));

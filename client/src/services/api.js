@@ -142,7 +142,27 @@ export async function apiRequest(endpoint, options = {}) {
       clearTimeout(timeoutTimer);
       if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
 
-      const data = await res.json().catch(() => ({}));
+      const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+      const rawText = await res.text().catch(() => '');
+      let data = {};
+      let invalidJsonResponse = false;
+
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          invalidJsonResponse = true;
+        }
+      }
+
+      if (res.ok && (invalidJsonResponse || (contentType.includes('text/html') && !contentType.includes('json')))) {
+        return {
+          success: false,
+          status: 502,
+          code: 'INVALID_API_RESPONSE',
+          error: 'API endpoint returned HTML instead of JSON. Please check your custom domain API routing or VITE_API_URL.'
+        };
+      }
 
       // Retry transient 502/503/504 for safe operations
       if (!res.ok && [502, 503, 504].includes(res.status) && attempt < maxAttempts) {

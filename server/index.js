@@ -76,6 +76,7 @@ app.use(cors({
     if (isAllowedCorsOrigin(origin)) {
       return callback(null, true);
     }
+    logEvent('WARN', 'CORS', 'Blocked cross-origin request from untrusted origin', { origin });
     return callback(null, false);
   },
   credentials: true,

@@ -98,7 +98,7 @@ export function AuthProvider({ children }) {
       }
 
       const hasSessionToken = Boolean(sessionStorage.getItem('rk_auth_token'));
-      const res = await apiRequest('/auth/me');
+      const res = await apiRequest('/auth/me', { timeoutMs: 45000 });
       if (res.success && res.user) {
         // Require explicit active tab/session token for Admin & Super Admin consoles
         if (isPrivilegedRole(res.user.role) && !hasSessionToken) {
@@ -111,8 +111,8 @@ export function AuthProvider({ children }) {
           setUser(res.user);
           persistUserSession(res.user, existingToken);
         }
-      } else {
-        // Token expired or invalid
+      } else if (res.status === 401 || res.status === 403 || res.status === 404) {
+        // Only clear credentials when the server explicitly rejects/invalidates the token
         setAuthToken(null);
         setToken(null);
         setUser(null);
@@ -128,6 +128,7 @@ export function AuthProvider({ children }) {
   const login = async (email, password, requestedPortal = null) => {
     const res = await apiRequest('/auth/login', {
       method: 'POST',
+      timeoutMs: 50000,
       body: JSON.stringify({ email, password, requestedPortal })
     });
 
@@ -148,6 +149,7 @@ export function AuthProvider({ children }) {
   const register = async (name, email, password, phone) => {
     const res = await apiRequest('/auth/register', {
       method: 'POST',
+      timeoutMs: 50000,
       body: JSON.stringify({ name, email, password, phone })
     });
 
