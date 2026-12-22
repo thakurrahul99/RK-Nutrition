@@ -9,11 +9,20 @@ export default function ProductCard({ product, onSelectProduct }) {
     id,
     name,
     category,
+    shortDescription,
+    description,
+    servingInfo,
+    availability,
     images = [],
     price,
     salePrice,
     variants = []
   } = product;
+
+  const summaryText = (shortDescription || description || '').trim();
+  const primarySpec =
+    (servingInfo && servingInfo.split('|')[0]?.trim()) ||
+    (variants.length === 1 ? (variants[0].size || variants[0].name || '') : '');
 
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isSaved = isInWishlist(id);
@@ -147,13 +156,30 @@ export default function ProductCard({ product, onSelectProduct }) {
 
       {/* Product Information Details */}
       <div className="px-3.5 pb-4 pt-1 sm:px-5 sm:pb-5 flex-1 flex flex-col justify-between gap-3 relative">
-        <div>
-          <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] block truncate mb-1">
-            {category || 'Performance Formulation'}
-          </span>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] block truncate">
+              {category || 'Performance Formulation'}
+            </span>
+            {availability === 'out-of-stock' && (
+              <span className="text-[9px] font-mono uppercase tracking-wider text-red-400 shrink-0">
+                Out of Stock
+              </span>
+            )}
+          </div>
           <h3 className="text-xs sm:text-sm font-body font-semibold text-[#F5F4F2] leading-snug line-clamp-2 group-hover:text-white transition-colors">
             {name}
           </h3>
+          {summaryText && (
+            <p className="text-[11px] sm:text-xs font-body text-[#8C8C8C] leading-snug line-clamp-2">
+              {summaryText}
+            </p>
+          )}
+          {primarySpec && (
+            <span className="text-[10px] font-mono text-[#A3A3A3] block truncate">
+              {primarySpec}
+            </span>
+          )}
         </div>
 
         {/* Price Row */}
@@ -181,12 +207,16 @@ export default function ProductCard({ product, onSelectProduct }) {
             )}
           </div>
 
-          {/* Desktop Variants Count */}
-          {variants.length > 1 && (
+          {/* Variants Count / Pack Info */}
+          {variants.length > 1 ? (
             <span className="hidden sm:inline-block rounded-md text-[10px] font-mono text-[#9CA3AF] uppercase bg-white/[0.04] px-2 py-0.5 border border-white/[0.06]">
-              {variants.length} Sizes
+              {variants.length} Options
             </span>
-          )}
+          ) : variants.length === 1 && variants[0]?.name ? (
+            <span className="hidden sm:inline-block rounded-md text-[10px] font-mono text-[#9CA3AF] uppercase bg-white/[0.04] px-2 py-0.5 border border-white/[0.06]">
+              {variants[0].name}
+            </span>
+          ) : null}
         </div>
       </div>
     </article>

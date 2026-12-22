@@ -43,7 +43,7 @@ export default function ProductAccordion({ items = [] }) {
             >
               <div className="overflow-hidden text-sm text-[#8C8C8C] leading-relaxed font-body">
                 {typeof item.content === 'string' ? (
-                  <p className="pb-1">{item.content}</p>
+                  <p className="pb-1 whitespace-pre-line">{item.content}</p>
                 ) : (
                   <div className="pb-1">{item.content}</div>
                 )}

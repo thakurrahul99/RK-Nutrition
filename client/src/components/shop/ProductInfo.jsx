@@ -22,7 +22,13 @@ export default function ProductInfo({ product }) {
     id,
     name,
     category,
+    brand,
+    sku,
+    shortDescription,
+    fullDescription,
     description,
+    servingInfo,
+    shippingWeightKg,
     price,
     salePrice,
     variants = [],
@@ -30,6 +36,12 @@ export default function ProductInfo({ product }) {
     stock = 10,
     paymentRule = 'ALL'
   } = product;
+
+  const displayDescription =
+    (shortDescription && shortDescription.trim()) ||
+    (description && description.trim()) ||
+    (fullDescription && fullDescription.trim()) ||
+    '';
 
   const navigate = useNavigate();
   const { addToCart } = useCart();
@@ -172,11 +184,42 @@ export default function ProductInfo({ product }) {
         )}
       </div>
 
-      {/* Description when available */}
-      {description && (
-        <p className="text-sm sm:text-base text-[#8C8C8C] leading-relaxed font-body">
-          {description}
-        </p>
+      {/* Description & Key Product Highlights */}
+      {(displayDescription || brand || servingInfo || sku || selectedVariant?.sku) && (
+        <div className="space-y-3">
+          {displayDescription && (
+            <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed font-body whitespace-pre-line">
+              {displayDescription}
+            </p>
+          )}
+
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-body pt-1">
+            {brand && (
+              <div className="flex items-baseline gap-2">
+                <dt className="text-[#777777] shrink-0">Brand:</dt>
+                <dd className="text-[#D4D4D4]">{brand}</dd>
+              </div>
+            )}
+            {(selectedVariant?.sku || sku) && (
+              <div className="flex items-baseline gap-2">
+                <dt className="text-[#777777] shrink-0">SKU:</dt>
+                <dd className="text-[#D4D4D4] font-mono text-[11px]">{selectedVariant?.sku || sku}</dd>
+              </div>
+            )}
+            {servingInfo && (
+              <div className="flex items-baseline gap-2 sm:col-span-2">
+                <dt className="text-[#777777] shrink-0">Serving:</dt>
+                <dd className="text-[#D4D4D4]">{servingInfo}</dd>
+              </div>
+            )}
+            {Number(shippingWeightKg) > 0 && !selectedVariant?.size && (
+              <div className="flex items-baseline gap-2">
+                <dt className="text-[#777777] shrink-0">Net Weight:</dt>
+                <dd className="text-[#D4D4D4]">{shippingWeightKg} kg</dd>
+              </div>
+            )}
+          </dl>
+        </div>
       )}
 
       {/* Variants Selection (Only if configured) */}
@@ -188,7 +231,12 @@ export default function ProductInfo({ product }) {
               Select Variant
             </span>
             {selectedVariant && (
-              <span className="text-[#F5F4F2] font-semibold">{selectedVariant.name}</span>
+              <span className="text-[#F5F4F2] font-semibold">
+                {selectedVariant.name}
+                {selectedVariant.flavour && !String(selectedVariant.name || '').toLowerCase().includes(selectedVariant.flavour.toLowerCase())
+                  ? ` · ${selectedVariant.flavour}`
+                  : ''}
+              </span>
             )}
           </div>
 
