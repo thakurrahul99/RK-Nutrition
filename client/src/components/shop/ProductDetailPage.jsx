@@ -58,9 +58,7 @@ export default function ProductDetailPage({ product, onBackToShop }) {
     usageInstructions,
     storageInstructions,
     brand,
-    sku,
     category,
-    shippingWeightKg,
     variants = []
   } = product;
 
@@ -77,15 +75,13 @@ export default function ProductDetailPage({ product, onBackToShop }) {
   const specRows = [
     brand ? { label: 'Brand', value: brand } : null,
     category ? { label: 'Category', value: String(category).replace(/-/g, ' ') } : null,
-    sku ? { label: 'SKU', value: sku } : null,
     servingInfo ? { label: 'Serving Info', value: servingInfo } : null,
     variants.length > 0
       ? {
           label: 'Available Options',
           value: variants.map((v) => v.name || [v.flavour, v.size].filter(Boolean).join(' - ')).filter(Boolean).join(', ')
         }
-      : null,
-    Number(shippingWeightKg) > 0 ? { label: 'Package Weight', value: `${shippingWeightKg} kg` } : null
+      : null
   ].filter(Boolean);
 
   if (overviewText || specRows.length > 0) {

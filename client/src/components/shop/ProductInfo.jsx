@@ -23,12 +23,10 @@ export default function ProductInfo({ product }) {
     name,
     category,
     brand,
-    sku,
     shortDescription,
     fullDescription,
     description,
     servingInfo,
-    shippingWeightKg,
     price,
     salePrice,
     variants = [],
@@ -185,7 +183,7 @@ export default function ProductInfo({ product }) {
       </div>
 
       {/* Description & Key Product Highlights */}
-      {(displayDescription || brand || servingInfo || sku || selectedVariant?.sku) && (
+      {(displayDescription || brand || servingInfo) && (
         <div className="space-y-3">
           {displayDescription && (
             <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed font-body whitespace-pre-line">
@@ -193,32 +191,22 @@ export default function ProductInfo({ product }) {
             </p>
           )}
 
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-body pt-1">
-            {brand && (
-              <div className="flex items-baseline gap-2">
-                <dt className="text-[#777777] shrink-0">Brand:</dt>
-                <dd className="text-[#D4D4D4]">{brand}</dd>
-              </div>
-            )}
-            {(selectedVariant?.sku || sku) && (
-              <div className="flex items-baseline gap-2">
-                <dt className="text-[#777777] shrink-0">SKU:</dt>
-                <dd className="text-[#D4D4D4] font-mono text-[11px]">{selectedVariant?.sku || sku}</dd>
-              </div>
-            )}
-            {servingInfo && (
-              <div className="flex items-baseline gap-2 sm:col-span-2">
-                <dt className="text-[#777777] shrink-0">Serving:</dt>
-                <dd className="text-[#D4D4D4]">{servingInfo}</dd>
-              </div>
-            )}
-            {Number(shippingWeightKg) > 0 && !selectedVariant?.size && (
-              <div className="flex items-baseline gap-2">
-                <dt className="text-[#777777] shrink-0">Net Weight:</dt>
-                <dd className="text-[#D4D4D4]">{shippingWeightKg} kg</dd>
-              </div>
-            )}
-          </dl>
+          {(brand || servingInfo) && (
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-body pt-1">
+              {brand && (
+                <div className="flex items-baseline gap-2">
+                  <dt className="text-[#777777] shrink-0">Brand:</dt>
+                  <dd className="text-[#D4D4D4]">{brand}</dd>
+                </div>
+              )}
+              {servingInfo && (
+                <div className="flex items-baseline gap-2 sm:col-span-2">
+                  <dt className="text-[#777777] shrink-0">Serving:</dt>
+                  <dd className="text-[#D4D4D4]">{servingInfo}</dd>
+                </div>
+              )}
+            </dl>
+          )}
         </div>
       )}
 
