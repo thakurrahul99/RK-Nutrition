@@ -118,6 +118,39 @@ async function runTests() {
     }
   });
 
+  await check('Cloudflare Pages Function normalizes plain-text Render 429 hibernate response to JSON', async () => {
+    const mockServer = http.createServer((req, res) => {
+      res.writeHead(429, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'x-render-routing': 'hibernate-rate-limited'
+      });
+      res.end('Too Many Requests');
+    });
+
+    await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve));
+    const { port } = mockServer.address();
+
+    try {
+      const request = new Request('https://custom.example.com/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'storeowner@rknutrition.com', password: 'x' })
+      });
+
+      const response = await proxyApiRequest({
+        request,
+        env: { BACKEND_URL: `http://127.0.0.1:${port}` }
+      });
+
+      assert.strictEqual(response.status, 429);
+      const payload = await response.json();
+      assert.strictEqual(payload.success, false);
+      assert.strictEqual(payload.code, 'UPSTREAM_HIBERNATING');
+    } finally {
+      await new Promise((resolve) => mockServer.close(resolve));
+    }
+  });
+
   await check('Cloudflare Pages Function returns clean 502 JSON when backend is unreachable', async () => {
     const request = new Request('https://rk-nutrition.pages.dev/api/health', { method: 'GET' });
     const response = await proxyApiRequest({

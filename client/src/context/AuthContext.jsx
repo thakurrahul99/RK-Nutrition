@@ -154,10 +154,9 @@ export function AuthProvider({ children }) {
     });
 
     if (res.success && res.token && res.user) {
-      setAuthToken(res.token);
+      persistUserSession(res.user, res.token);
       setToken(res.token);
       setUser(res.user);
-      localStorage.setItem('rk_auth_user', JSON.stringify(res.user));
       logActivity(`New customer account registered: ${res.user.email}`, 'auth');
       return { success: true, user: res.user };
     }

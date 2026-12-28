@@ -13,12 +13,16 @@ import { Link } from 'react-router-dom';
 export default function AdminReportsPage() {
   const [reports, setReports] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const fetchReports = async () => {
     setIsLoading(true);
+    setLoadError('');
     const res = await apiRequest('/store/reports');
     if (res.success && res.reports) {
       setReports(res.reports);
+    } else {
+      setLoadError(res.error || 'Unable to load store reports from backend server.');
     }
     setIsLoading(false);
   };
@@ -35,11 +39,30 @@ export default function AdminReportsPage() {
     }).format(val || 0);
   };
 
-  if (isLoading || !reports) {
+  if (isLoading) {
     return (
       <div className="py-20 text-center font-mono text-xs text-[#8C8C8C] flex items-center justify-center gap-2">
         <RefreshCw className="w-4 h-4 animate-spin text-[#E11D2E]" />
         <span>Compiling Store Performance Metrics...</span>
+      </div>
+    );
+  }
+
+  if (loadError || !reports) {
+    return (
+      <div className="py-16 px-4 max-w-lg mx-auto text-center space-y-4">
+        <div className="p-4 bg-[#1A1214] border border-[#E11D2E]/40 text-xs font-mono text-[#FFA8AE] space-y-2">
+          <AlertTriangle className="w-5 h-5 text-[#E11D2E] mx-auto" />
+          <p>{loadError || 'Unable to load store reports.'}</p>
+        </div>
+        <button
+          type="button"
+          onClick={fetchReports}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[#E11D2E] hover:bg-[#C81A27] text-white text-xs font-heading uppercase tracking-wider font-bold cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Retry Loading Reports</span>
+        </button>
       </div>
     );
   }

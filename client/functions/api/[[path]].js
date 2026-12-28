@@ -3,6 +3,8 @@ const UPSTREAM_TIMEOUT_MS = 48000;
 
 const HOP_BY_HOP_HEADERS = new Set([
   'host',
+  'origin',
+  'referer',
   'connection',
   'keep-alive',
   'proxy-authenticate',
@@ -18,11 +20,22 @@ const HOP_BY_HOP_HEADERS = new Set([
 /**
  * Cloudflare Pages Function fallback proxy for /api/* requests.
  * Allows the frontend to communicate seamlessly with the Render Express backend
- * even if VITE_API_URL is omitted in Cloudflare Pages build settings.
+ * even if VITE_API_URL is omitted or blocked cross-origin on custom domains.
  */
 export async function onRequest(context) {
   const { request, env } = context;
   const incomingUrl = new URL(request.url);
+  const method = request.method.toUpperCase();
+
+  if (method === 'OPTIONS') {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Cache-Control': 'no-store'
+      }
+    });
+  }
+
   const rawBackend = (env?.BACKEND_URL || env?.VITE_API_URL || DEFAULT_BACKEND_ORIGIN).trim();
   const backendOrigin = rawBackend.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
   const targetUrl = `${backendOrigin}${incomingUrl.pathname}${incomingUrl.search}`;
@@ -30,8 +43,12 @@ export async function onRequest(context) {
   const upstreamHeaders = new Headers();
   for (const [key, value] of request.headers.entries()) {
     const lowerKey = key.toLowerCase();
-    // Strip hop-by-hop and Cloudflare edge loop headers before calling Render (also behind Cloudflare)
-    if (HOP_BY_HOP_HEADERS.has(lowerKey) || lowerKey.startsWith('cf-')) {
+    // Strip hop-by-hop, browser fetch-metadata, and Cloudflare edge headers before calling Render
+    if (
+      HOP_BY_HOP_HEADERS.has(lowerKey) ||
+      lowerKey.startsWith('cf-') ||
+      lowerKey.startsWith('sec-fetch-')
+    ) {
       continue;
     }
     upstreamHeaders.set(key, value);
@@ -39,7 +56,6 @@ export async function onRequest(context) {
   upstreamHeaders.set('X-Forwarded-Host', incomingUrl.host);
   upstreamHeaders.set('X-Forwarded-Proto', incomingUrl.protocol.replace(':', ''));
 
-  const method = request.method.toUpperCase();
   const hasBody = method !== 'GET' && method !== 'HEAD';
 
   const controller = new AbortController();
@@ -61,6 +77,31 @@ export async function onRequest(context) {
     const responseHeaders = new Headers(upstreamResponse.headers);
     if (!responseHeaders.has('Cache-Control')) {
       responseHeaders.set('Cache-Control', 'no-store');
+    }
+
+    const upstreamContentType = String(upstreamResponse.headers.get('content-type') || '').toLowerCase();
+    const renderRouting = String(upstreamResponse.headers.get('x-render-routing') || '').toLowerCase();
+    if (
+      (upstreamResponse.status === 429 || upstreamResponse.status >= 502) &&
+      !upstreamContentType.includes('application/json')
+    ) {
+      const isHibernating = upstreamResponse.status === 429 || renderRouting.includes('hibernate');
+      return new Response(
+        JSON.stringify({
+          success: false,
+          code: isHibernating ? 'UPSTREAM_HIBERNATING' : 'UPSTREAM_UNAVAILABLE',
+          error: isHibernating
+            ? 'Backend server on Render is waking up or temporarily rate-limited (429). Please wait 15–30 seconds and retry.'
+            : `Backend service returned temporary status ${upstreamResponse.status}. Please try again shortly.`
+        }),
+        {
+          status: upstreamResponse.status,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store'
+          }
+        }
+      );
     }
 
     return new Response(upstreamResponse.body, {

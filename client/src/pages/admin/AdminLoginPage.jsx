@@ -22,13 +22,24 @@ export default function AdminLoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setIsSubmitting(true);
 
-    const result = await login(email, password, 'CLIENT_ADMIN');
-    if (result.success) {
-      navigate('/admin');
-    } else {
-      setError(result.error || 'Authentication failed. Please verify store credentials.');
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError('Please enter your administrator email and password.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await login(cleanEmail, password, 'CLIENT_ADMIN');
+      if (result.success) {
+        navigate('/admin', { replace: true });
+      } else {
+        setError(result.error || 'Authentication failed. Please verify store credentials.');
+      }
+    } catch {
+      setError('Unable to reach the authentication server. Please retry.');
+    } finally {
       setIsSubmitting(false);
     }
   };

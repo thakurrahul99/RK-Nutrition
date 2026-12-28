@@ -22,13 +22,24 @@ export default function SuperAdminLoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setIsSubmitting(true);
 
-    const result = await login(email, password, 'SUPER_ADMIN');
-    if (result.success) {
-      navigate('/super-admin');
-    } else {
-      setError(result.error || 'Access Denied: Invalid developer credentials or unauthorized role.');
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError('Please enter your developer email and password.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await login(cleanEmail, password, 'SUPER_ADMIN');
+      if (result.success) {
+        navigate('/super-admin', { replace: true });
+      } else {
+        setError(result.error || 'Access Denied: Invalid developer credentials or unauthorized role.');
+      }
+    } catch {
+      setError('Unable to reach the authentication server. Please retry.');
+    } finally {
       setIsSubmitting(false);
     }
   };

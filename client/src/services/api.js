@@ -18,6 +18,35 @@ const getNormalizedApiBase = () => {
 
 const API_BASE = getNormalizedApiBase();
 const DEFAULT_TIMEOUT_MS = 25000;
+const AUTH_PUBLIC_ENDPOINTS = new Set([
+  '/auth/login',
+  '/login',
+  '/auth/register',
+  '/register',
+  '/auth/forgot-password',
+  '/forgot-password',
+  '/auth/reset-password',
+  '/reset-password'
+]);
+
+const canUseSameOriginProxyFallback = () => {
+  if (typeof window === 'undefined') return false;
+  const host = String(window.location?.hostname || '').toLowerCase();
+  return (
+    API_BASE !== '/api' &&
+    host !== 'localhost' &&
+    host !== '127.0.0.1' &&
+    !host.endsWith('.vercel.app')
+  );
+};
+
+const isHibernatingOrUpstream429 = (res, rawText = '') => {
+  if (res.status !== 429) return false;
+  const routing = String(res.headers.get('x-render-routing') || '').toLowerCase();
+  if (routing.includes('hibernate') || routing.includes('rate-limited')) return true;
+  const lower = String(rawText || '').trim().toLowerCase();
+  return lower === 'too many requests' || lower.startsWith('too many requests');
+};
 
 export const getAuthToken = () => {
   try {
@@ -91,7 +120,7 @@ export async function apiRequest(endpoint, options = {}) {
     headers['Idempotency-Key'] = options.idempotencyKey;
   }
 
-  if (token) {
+  if (token && !AUTH_PUBLIC_ENDPOINTS.has(endpoint.startsWith('/') ? endpoint : `/${endpoint}`)) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -99,13 +128,16 @@ export async function apiRequest(endpoint, options = {}) {
     delete headers['Content-Type'];
   }
 
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
   // Only retry idempotent GET requests by default (or explicit mutations carrying an Idempotency-Key + retry: true)
   const isSafeToRetry =
     options.retry !== false &&
     (method === 'GET' || (Boolean(headers['Idempotency-Key']) && options.retry === true));
   const maxAttempts = isSafeToRetry ? Math.min(3, Math.max(1, Number(options.retries ?? (method === 'GET' ? 2 : 1)) + 1)) : 1;
 
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const baseCandidates = canUseSameOriginProxyFallback() ? [API_BASE, '/api'] : [API_BASE];
+  let activeBaseIndex = 0;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (externalSignal?.aborted) {
@@ -132,7 +164,8 @@ export async function apiRequest(endpoint, options = {}) {
       delete fetchOpts.retries;
       delete fetchOpts.idempotencyKey;
 
-      const res = await fetch(`${API_BASE}${cleanEndpoint}`, {
+      const currentBase = baseCandidates[activeBaseIndex] || API_BASE;
+      const res = await fetch(`${currentBase}${cleanEndpoint}`, {
         ...fetchOpts,
         method,
         headers,
@@ -164,13 +197,24 @@ export async function apiRequest(endpoint, options = {}) {
         };
       }
 
-      // Retry transient 502/503/504 for safe operations
-      if (!res.ok && [502, 503, 504].includes(res.status) && attempt < maxAttempts) {
-        await sleepWithAbort(350 * attempt, externalSignal);
+      const hibernating429 = isHibernatingOrUpstream429(res, rawText);
+
+      // Retry transient 502/503/504 (and upstream 429 wakeups) for safe operations
+      if (!res.ok && ([502, 503, 504].includes(res.status) || hibernating429) && attempt < maxAttempts) {
+        await sleepWithAbort(hibernating429 ? 1000 * attempt : 350 * attempt, externalSignal);
         continue;
       }
 
       if (!res.ok) {
+        if (hibernating429 || data.code === 'UPSTREAM_HIBERNATING') {
+          return {
+            success: false,
+            status: 429,
+            code: 'UPSTREAM_HIBERNATING',
+            error: data.error || 'Backend server on Render is currently waking up or rate-limited (429). Please wait 15–30 seconds and try again.'
+          };
+        }
+
         const defaultError = res.status === 404
           ? 'Service endpoint not found (404). Please verify your connection or try again.'
           : `Request failed with status ${res.status}`;
@@ -215,15 +259,27 @@ export async function apiRequest(endpoint, options = {}) {
         };
       }
 
+      // If direct cross-origin API_BASE fails due to CORS or network ("Failed to fetch"), try same-origin /api proxy
+      if (activeBaseIndex + 1 < baseCandidates.length) {
+        activeBaseIndex += 1;
+        attempt -= 1;
+        continue;
+      }
+
       if (attempt < maxAttempts) {
         await sleepWithAbort(350 * attempt, externalSignal).catch(() => {});
         continue;
       }
 
+      const rawMsg = String(err?.message || '').trim();
+      const friendlyNetworkError = !rawMsg || rawMsg.toLowerCase() === 'failed to fetch' || rawMsg.toLowerCase().includes('networkerror')
+        ? 'Unable to connect to the backend server right now. The server may be waking up or blocked on this network — please retry in a few seconds.'
+        : rawMsg;
+
       return {
         success: false,
         status: 500,
-        error: err.message || 'Network connection to server failed.'
+        error: friendlyNetworkError
       };
     }
   }
@@ -244,23 +300,43 @@ export async function uploadFile(file) {
   const timer = setTimeout(() => controller.abort(), 45000);
 
   try {
-    const res = await fetch(`${API_BASE}/upload`, {
-      method: 'POST',
-      headers,
-      body: formData,
-      signal: controller.signal
-    });
+    const baseCandidates = canUseSameOriginProxyFallback() ? [API_BASE, '/api'] : [API_BASE];
+    let res = null;
+    let lastErr = null;
+
+    for (const candidateBase of baseCandidates) {
+      try {
+        res = await fetch(`${candidateBase}/upload`, {
+          method: 'POST',
+          headers,
+          body: formData,
+          signal: controller.signal
+        });
+        break;
+      } catch (err) {
+        if (err?.name === 'AbortError') throw err;
+        lastErr = err;
+      }
+    }
+
+    if (!res) {
+      throw lastErr || new Error('Upload network error');
+    }
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { success: false, error: data.error || 'Upload failed.' };
+      return { success: false, error: data.error || `Upload failed (status ${res.status}).` };
     }
     return { success: true, ...data };
   } catch (err) {
     if (err?.name === 'AbortError') {
       return { success: false, timedOut: true, error: 'Image upload timed out. Please try a smaller file or retry.' };
     }
-    return { success: false, error: err.message || 'File upload network error.' };
+    const rawMsg = String(err?.message || '').trim();
+    const friendlyUploadErr = !rawMsg || rawMsg.toLowerCase() === 'failed to fetch'
+      ? 'Unable to connect to upload server. Please retry in a few seconds.'
+      : rawMsg;
+    return { success: false, error: friendlyUploadErr };
   } finally {
     clearTimeout(timer);
   }
