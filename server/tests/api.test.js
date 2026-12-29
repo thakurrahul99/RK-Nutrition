@@ -454,6 +454,9 @@ async function runTests() {
       const res = await request(`/orders/public/${placedOrder.id}?phone=9876543210`);
       assert(res.status === 200, 'Public lookup with matching phone should return 200');
       assert(res.body.order.id === placedOrder.id, 'Order details should match');
+      assert(!res.body.order.customer?.email, 'Public lookup must not expose customer email');
+      assert(!res.body.order.customer?.address, 'Public lookup must not expose delivery address');
+      assert(!res.body.order.customer?.pincode, 'Public lookup must not expose postal code');
 
       // Test with wrong phone
       const wrongRes = await request(`/orders/public/${placedOrder.id}?phone=9111111111`);

@@ -304,8 +304,10 @@ export default function OrderConfirmationPage() {
           </div>
           <div className="space-y-1 text-xs text-[#CCCCCC] font-body leading-relaxed">
             <p className="font-bold text-sm text-[#F5F4F2] font-heading uppercase">{customer?.name}</p>
-            <p>{customer?.address}</p>
-            <p>{customer?.city}, {customer?.state} - {customer?.pincode}</p>
+            {customer?.address && <p>{customer.address}</p>}
+            {customer?.city && (
+              <p>{customer.city}, {customer?.state} - {customer?.pincode}</p>
+            )}
             <div className="pt-2 flex flex-col gap-1 text-[#8C8C8C] font-mono text-[11px]">
               <span className="flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 text-[#E11D2E]" />

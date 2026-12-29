@@ -205,7 +205,15 @@ router.get('/public/:id', async (req, res) => {
       order: {
         id: order.id,
         orderNumber: order.orderNumber,
-        customer: order.customer,
+        customer: {
+          name: String(order.customer?.name || '').trim(),
+          phone: (() => {
+            const digits = String(order.customer?.phone || '').replace(/\D/g, '');
+            return digits.length >= 10
+              ? `${digits.slice(-10, -6)}****${digits.slice(-4)}`
+              : '';
+          })()
+        },
         items: order.items,
         subtotal: order.subtotal,
         discount: order.discount,
