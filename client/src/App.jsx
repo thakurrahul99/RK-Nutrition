@@ -300,14 +300,14 @@ export default function App() {
                             Privacy Policy
                           </h3>
                           <p>
-                            At RK Nutrition, we value the privacy of our athletes and visitors. This informational platform does not collect, sell, or monetize personal tracking profiles.
+                            RK Nutrition collects account, order, delivery, contact and payment-related information needed to operate the website and fulfil an order.
                           </p>
                           <div className="space-y-2">
                             <span className="font-heading text-base text-[#F5F4F2] uppercase block">
                               1. Information Collection
                             </span>
                             <p className="text-xs">
-                              Information provided via contact inquiries is utilized exclusively to respond to relevant correspondence regarding our athletic formulations.
+                              Contact information is used to respond to inquiries and support requests. Account and order details are used to provide the services requested.
                             </p>
                           </div>
                           <div className="space-y-2">
@@ -315,7 +315,7 @@ export default function App() {
                               2. Commercial Data Protection
                             </span>
                             <p className="text-xs">
-                              No payment card details or financial transactions are captured on this site prior to full commercial rollout.
+                              Online payment information is handled through the configured payment provider. Cash on Delivery uses no online card or UPI payment.
                             </p>
                           </div>
                         </div>
@@ -361,14 +361,14 @@ export default function App() {
                             Terms & Conditions
                           </h3>
                           <p>
-                            Welcome to RK Nutrition. By using this website, you agree to comply with our terms regarding informational content and product usage standards.
+                            Welcome to RK Nutrition. By using this website or placing an order, you agree to the applicable website, account, order, payment and policy terms.
                           </p>
                           <div className="space-y-2">
                             <span className="font-heading text-base text-[#F5F4F2] uppercase block">
                               1. Educational Purpose
                             </span>
                             <p className="text-xs">
-                              All nutritional metrics and supplement education provided herein are for general informational purposes only. Consult a qualified sports physician before initiating intensive supplement regimens.
+                              Product and educational information is general guidance, not medical advice. Consult a qualified healthcare professional when appropriate.
                             </p>
                           </div>
                           <div className="space-y-2">
@@ -376,7 +376,7 @@ export default function App() {
                               2. Formulation Integrity
                             </span>
                             <p className="text-xs">
-                              We guarantee honest labeling and unadulterated ingredient profiles in compliance with Indian dietary supplement regulations.
+                              Product information should be read from the current product page and packaging. Availability, specifications and policies may differ between products.
                             </p>
                           </div>
                         </div>

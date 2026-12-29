@@ -62,11 +62,11 @@ export default function Footer() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono text-[#8C8C8C]">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-4 h-4 text-[#E11D2E] shrink-0" />
-              <span>Genuine Quality Products</span>
+              <span>Account-Based Ordering</span>
             </div>
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[#E11D2E] shrink-0" />
-              <span>FSSAI Compliant</span>
+              <span>Product Labels Available</span>
             </div>
             <div className="flex items-center gap-2.5">
               <FlaskConical className="w-4 h-4 text-[#E11D2E] shrink-0" />
@@ -74,7 +74,7 @@ export default function Footer() {
             </div>
             <div className="flex items-center gap-2.5">
               <Truck className="w-4 h-4 text-[#E11D2E] shrink-0" />
-              <span>Free Delivery Over ₹999</span>
+              <span>Shipping Shown at Checkout</span>
             </div>
           </div>
         </div>

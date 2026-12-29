@@ -26,7 +26,7 @@ const DEFAULT_FAQ_ITEMS = [
   },
   {
     question: "How long does shipping take and how can I track my order?",
-    answer: "Orders are usually packed and dispatched within 24–48 business hours. Once shipped, we send your tracking link via email or SMS. Most orders arrive in 3–5 business days."
+    answer: "Dispatch and delivery times are not guaranteed and may vary by location and courier. Shipping charges and any available tracking information are displayed in checkout and order details."
   }
 ];
 

@@ -8,7 +8,7 @@ export default function PrivacyPolicyPage() {
 
   const title = privacy.title || 'Privacy Policy';
   const lastUpdated = privacy.lastUpdated || 'November 2026';
-  const bodyText = privacy.text || 'At RK Nutrition, we respect your privacy. We do not sell, rent, or trade your personal details. Online payments are processed securely through encrypted payment gateways.';
+  const bodyText = privacy.text || 'RK Nutrition collects only the account, order, delivery, contact and payment-related information needed to operate the website and fulfil customer requests.';
 
   return (
     <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">
@@ -52,7 +52,7 @@ export default function PrivacyPolicyPage() {
               1. Information Collection & Use
             </h2>
             <p className="text-[#8C8C8C]">
-              Information submitted via our contact forms, product inquiries, or future order fulfillment processes is utilized exclusively to provide customer support, verify athletic orders, and maintain delivery logistics. We do not engage in unauthorized third-party marketing or sell customer profiles.
+              We collect name, email address, phone number, delivery address, account details and order information. This information is used for account access, order processing, delivery, payment verification, customer support and required records.
             </p>
           </section>
 
@@ -61,7 +61,7 @@ export default function PrivacyPolicyPage() {
               2. Commercial Transaction Security
             </h2>
             <p className="text-[#8C8C8C]">
-              When electronic transactions are initiated on our platform, payment gateway communications (including UPI, Card, and Net Banking) are encrypted end-to-end via PCI-DSS compliant providers. RK Nutrition does not store full credit card numbers or banking passwords on internal servers.
+              Payments are processed by the payment provider or service selected by the store. RK Nutrition does not request or store full card numbers or banking passwords. COD orders collect no online payment-card details.
             </p>
           </section>
 

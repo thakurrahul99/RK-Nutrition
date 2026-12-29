@@ -7,13 +7,13 @@ export default function TrustStrip() {
   const trustBadges = [
     {
       icon: Award,
-      title: "FSSAI COMPLIANT",
-      description: "Packed in facilities that follow standard Indian food safety rules."
+      title: "PRODUCT INFORMATION",
+      description: "Ingredients and nutrition information are shown on available product pages."
     },
     {
       icon: ShieldCheck,
-      title: "SEALED PACKAGING",
-      description: "Tamper-evident tubs with clear batch numbers and expiry dates."
+      title: "PACKAGE DETAILS",
+      description: "Check the batch, expiry and package information shown on the product received."
     },
     {
       icon: FileText,
@@ -22,8 +22,8 @@ export default function TrustStrip() {
     },
     {
       icon: Truck,
-      title: "FAST DISPATCH",
-      description: "Orders ship quickly across India with live tracking updates."
+      title: "ORDER STATUS",
+      description: "Order and payment status are shown from the store account and confirmation page."
     }
   ];
 

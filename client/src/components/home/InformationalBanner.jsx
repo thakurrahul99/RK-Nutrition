@@ -29,7 +29,7 @@ export default function InformationalBanner() {
               USE COUPON <span className="text-[#E11D2E]">RKLAUNCH10</span> AT CHECKOUT
             </h3>
             <p className="text-xs sm:text-sm text-[#8C8C8C] leading-relaxed font-body">
-              Take 10% off your initial sports supplement order of ₹1,999 or more. Valid on Whey Protein Isolate, Advanced Mass Fuel, and Ignition Pre-Workout. Free delivery across India.
+              Take 10% off an eligible order of ₹1,999 or more. Enter the current coupon code at checkout and review final shipping and payment details before placing the order.
             </p>
             <div className="flex items-center gap-2 pt-1 text-[11px] font-mono text-[#555555]">
               <ShieldCheck className="w-3.5 h-3.5 text-[#E11D2E]" />

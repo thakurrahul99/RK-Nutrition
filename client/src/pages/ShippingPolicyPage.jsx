@@ -30,7 +30,7 @@ export default function ShippingPolicyPage() {
           </h1>
 
           <p className="max-w-2xl text-base text-[#8C8C8C] leading-relaxed font-body">
-            Fast, reliable delivery from our Delhi warehouse to your doorstep across India.
+            Delivery coverage, shipping charges and dispatch information are shown by the store for the current order.
           </p>
         </div>
       </section>
@@ -44,10 +44,10 @@ export default function ShippingPolicyPage() {
               <Clock className="w-5 h-5 text-[#E11D2E]" />
             </div>
             <h3 className="font-heading text-base font-bold uppercase text-[#F5F4F2]">
-              24-48h Fast Dispatch
+              Dispatch
             </h3>
             <p className="text-xs text-[#8C8C8C] leading-relaxed font-body">
-              {shippingPolicy.dispatchTimeline || 'Orders are packed and dispatched from our warehouse within 24 to 48 hours.'}
+              {shippingPolicy.dispatchTimeline || 'Dispatch timing is confirmed by the store when the order is processed.'}
             </p>
           </div>
 
@@ -56,10 +56,10 @@ export default function ShippingPolicyPage() {
               <Truck className="w-5 h-5 text-[#E11D2E]" />
             </div>
             <h3 className="font-heading text-base font-bold uppercase text-[#F5F4F2]">
-              Free Shipping Over ₹1,999
+              Shipping Charges
             </h3>
             <p className="text-xs text-[#8C8C8C] leading-relaxed font-body">
-              {shippingPolicy.shippingCharges || 'Orders valued at ₹1,999 or above receive free premium courier delivery. Flat ₹99 on smaller orders.'}
+              {shippingPolicy.shippingCharges || 'Current shipping charges and any free-shipping threshold are calculated and displayed at checkout.'}
             </p>
           </div>
 
@@ -68,10 +68,10 @@ export default function ShippingPolicyPage() {
               <RotateCcw className="w-5 h-5 text-[#E11D2E]" />
             </div>
             <h3 className="font-heading text-base font-bold uppercase text-[#F5F4F2]">
-              7-Day Return Guarantee
+              Product-Specific Returns
             </h3>
             <p className="text-xs text-[#8C8C8C] leading-relaxed font-body">
-              {shippingPolicy.returnWindow || 'Returns are accepted within 7 days for unopened, sealed tubs.'}
+              {shippingPolicy.returnWindow || 'Return, refund and replacement options vary by product and are displayed on the product and checkout pages.'}
             </p>
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function ShippingPolicyPage() {
               1. Delivery Coverage & Transit Times
             </h2>
             <p className="text-sm text-[#8C8C8C] leading-relaxed">
-              We partner with Tier-1 logistics carriers (including Delhivery, BlueDart, and DTDC) to ensure reliable nationwide delivery. Metros typically receive shipments within 2-3 business days, while non-metro and regional locations arrive within 4-5 business days. Once your parcel departs our facility, live tracking details are provided via email and SMS.
+              Delivery is subject to courier serviceability and the address entered at checkout. The store does not guarantee a fixed national delivery time. If tracking is assigned to an order, it is displayed in the order details.
             </p>
           </div>
 
@@ -94,7 +94,7 @@ export default function ShippingPolicyPage() {
               2. Packaging & Tamper-Evident Security
             </h2>
             <p className="text-sm text-[#8C8C8C] leading-relaxed">
-              Every RK Nutrition tub comes with a tamper-evident seal and clear batch details. Outer boxes are packed securely for transit. If a parcel arrives visibly damaged or opened, please refuse delivery and take a quick photo with the courier.
+              Check the parcel and product label when it arrives. Report visible damage or an incorrect or missing item promptly, using the order details and available proof.
             </p>
           </div>
 
@@ -104,11 +104,11 @@ export default function ShippingPolicyPage() {
               3. Returns & Replacement Eligibility
             </h2>
             <p className="text-sm text-[#8C8C8C] leading-relaxed">
-              Due to strict health and consumable safety regulations, opened, unsealed, or partially consumed dietary supplements cannot be restocked or returned. Replacements are immediately dispatched at our expense if an incorrect formulation was received or if a container was compromised during transit.
+              Whether an item can be returned, refunded or replaced depends on its product-specific policy. Change-of-mind returns are not offered unless that product policy says so. Damaged, defective, incorrect or missing items require review before approval.
             </p>
             <div className="p-4 bg-[#111111] border border-[#222222] text-xs font-mono text-[#8C8C8C] flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-[#E11D2E] shrink-0 mt-0.5" />
-              <span>To initiate a return or replacement, email our desk at <a href="mailto:Kuldeeprajput5262@gmail.com" className="text-[#F5F4F2] hover:text-[#E11D2E] underline font-bold">Kuldeeprajput5262@gmail.com</a> or WhatsApp <a href="https://wa.me/918630663134" target="_blank" rel="noopener noreferrer" className="text-[#25D366] hover:underline font-bold">+91 86306 63134</a> / Call <a href="tel:+918630663134" className="text-[#F5F4F2] hover:underline font-bold">+91 86306 63134</a> with your Order ID, batch number, and high-resolution photo proof within 7 days of delivery.</span>
+              <span>To request a damaged, defective, incorrect or missing-item review, contact <a href="mailto:Kuldeeprajput5262@gmail.com" className="text-[#F5F4F2] hover:text-[#E11D2E] underline font-bold">Kuldeeprajput5262@gmail.com</a> or WhatsApp <a href="https://wa.me/918630663134" target="_blank" rel="noopener noreferrer" className="text-[#25D366] hover:underline font-bold">+91 86306 63134</a>. Include the Order ID and relevant product and delivery details.</span>
             </div>
           </div>
         </div>

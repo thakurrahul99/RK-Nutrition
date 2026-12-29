@@ -64,7 +64,7 @@ export default function SuperAdminHomepagePage() {
   });
 
   const [bannerForm, setBannerForm] = useState({
-    text: '10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10 • FREE SHIPPING OVER ₹999',
+    text: '10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10',
     link: '/products',
     linkText: 'SHOP NOW',
     isActive: true,

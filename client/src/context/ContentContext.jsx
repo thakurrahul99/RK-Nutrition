@@ -39,7 +39,7 @@ const DEFAULT_FAQ_ITEMS = [
   {
     id: 'faq-6',
     question: 'How long does shipping take and how can I track my order?',
-    answer: 'Orders are usually packed and dispatched within 24–48 business hours. Once shipped, we send your tracking link via email or SMS. Most orders arrive in 3–5 business days.',
+    answer: 'Dispatch and delivery times are not guaranteed and may vary by location and courier. Shipping charges and any available tracking information are displayed in checkout and order details.',
     visible: true
   }
 ];
@@ -71,7 +71,7 @@ const DEFAULT_CONTENT = {
       enabled: true,
       isActive: true,
       heading: 'OFFICIAL LAUNCH OFFER',
-      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10 • FREE NATIONWIDE SHIPPING',
+      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10',
       linkText: 'SHOP NOW',
       linkHref: '/products',
       ctaText: 'SHOP NOW',
@@ -101,9 +101,9 @@ const DEFAULT_CONTENT = {
     shippingPolicy: {
       title: 'Shipping and Delivery Policy',
       lastUpdated: 'November 2026',
-      dispatchTime: 'Orders are processed and dispatched within 24-48 business hours of confirmation.',
-      shippingCharges: 'Free shipping on orders above ₹999. A standard delivery charge of ₹99 applies for orders under ₹999.',
-      carrierPartners: 'We partner with premier courier networks (BlueDart, Delhivery, DTDC) to ensure secure delivery.',
+      dispatchTime: 'Dispatch timing is confirmed by the store for each order.',
+      shippingCharges: 'Current shipping charges and free-shipping eligibility are shown at checkout.',
+      carrierPartners: 'Courier serviceability and tracking information vary by order and address.',
       codPolicy: 'Cash on Delivery is available in select serviceable PIN codes, subject to individual product payment rules.'
     },
     returnPolicy: {

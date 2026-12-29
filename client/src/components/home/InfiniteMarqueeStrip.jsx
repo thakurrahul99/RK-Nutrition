@@ -1,12 +1,12 @@
 export default function InfiniteMarqueeStrip() {
   const items = [
     "CLEAR INGREDIENT LABELS",
-    "FSSAI COMPLIANT",
+    "CHECK PRODUCT DETAILS",
     "NO PROPRIETARY BLENDS",
     "FREE SHIPPING OVER ₹999",
     "TAMPER-EVIDENT SEALS",
     "STRAIGHTFORWARD DOSING",
-    "FAST INDIA-WIDE DISPATCH"
+    "ACCOUNT ORDER TRACKING"
   ];
 
   return (

@@ -15,7 +15,7 @@ const storeSettingsSchema = new mongoose.Schema({
   announcement: {
     enabled: { type: Boolean, default: true },
     isActive: { type: Boolean, default: true },
-    text: { type: String, default: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10 • FREE NATIONWIDE SHIPPING' },
+    text: { type: String, default: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10' },
     linkText: { type: String, default: 'SHOP NOW' },
     linkHref: { type: String, default: '/products' }
   },
@@ -36,7 +36,7 @@ const storeSettingsSchema = new mongoose.Schema({
       enabled: { type: Boolean, default: true },
       displayName: { type: String, default: 'Credit / Debit Cards & Net Banking' },
       description: { type: String, default: 'Visa, MasterCard, RuPay & Net Banking.' },
-      instructions: { type: String, default: 'Processed via secure PCI-DSS gateway.' }
+      instructions: { type: String, default: 'Processed through the configured payment provider.' }
     }
   },
   gatewayConfig: {

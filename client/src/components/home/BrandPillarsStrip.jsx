@@ -19,8 +19,8 @@ export default function BrandPillarsStrip() {
     {
       number: "03",
       title: "DIRECT DISPATCH",
-      subtitle: "SHIPPED FROM DELHI",
-      description: "Packed and shipped from our Delhi hub with clear batch numbers and expiry dates."
+      subtitle: "ORDER INFORMATION",
+      description: "Checkout and order details show the applicable shipping and fulfilment status."
     }
   ];
 

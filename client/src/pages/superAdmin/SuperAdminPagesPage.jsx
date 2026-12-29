@@ -53,17 +53,17 @@ export default function SuperAdminPagesPage() {
 
   // Shipping & Return Policy Form
   const [shippingForm, setShippingForm] = useState({
-    dispatchTimeline: 'Orders are dispatched within 24-48 hours from our central warehouse.',
-    deliveryTimeline: 'Standard delivery transit takes 3-5 business days across India.',
-    shippingCharges: 'Standard ₹99 flat fee on orders below ₹1,999. Free shipping applies on orders of ₹1,999 or more.',
-    returnWindow: '7 calendar days from the date of confirmed delivery.',
-    returnConditions: 'Items must be untampered, unopened, and sealed in original packaging with batch codes intact.'
+    dispatchTimeline: 'Dispatch timing is confirmed by the store for each order.',
+    deliveryTimeline: 'Delivery time varies by address and courier serviceability.',
+    shippingCharges: 'Current shipping charges and free-shipping eligibility are shown at checkout.',
+    returnWindow: 'Product-specific return, refund and replacement periods are shown on product and order pages.',
+    returnConditions: 'Eligibility depends on the current product policy and item condition.'
   });
 
   // Legal Policies (Privacy & Terms)
   const [legalForm, setLegalForm] = useState({
-    privacyPolicy: 'At RK Nutrition, we value the privacy of our athletes and visitors. This informational and commerce platform does not sell personal tracking profiles. Commercial transaction data is secured via bank-grade encryption.',
-    termsOfService: 'Welcome to the official digital platform of RK Nutrition. By exploring or ordering from this website, you agree to these terms. All formulations, visual branding, typography, and trade copy are the property of RK Nutrition.'
+    privacyPolicy: 'RK Nutrition collects account, order, delivery, contact and payment-related information needed to operate the website and fulfil customer requests.',
+    termsOfService: 'By using RK Nutrition or placing an order, you agree to the applicable account, payment, order and policy terms.'
   });
 
   useEffect(() => {

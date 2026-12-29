@@ -1,51 +1,17 @@
-import { Star, ShieldCheck } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 
 /**
- * SocialProofBand — Static verified customer reviews
- * Clearly marked as presentational testimonials.
+ * Shows an honest entry point for product reviews without inventing customer testimonials.
  */
 export default function SocialProofBand() {
   const containerRef = useScrollReveal();
-
-  const reviews = [
-    {
-      id: "rev-1",
-      name: "Vikram R.",
-      handle: "@vikram_lift",
-      rating: 5,
-      date: "Verified Buyer",
-      productName: "RK Pure Whey Isolate",
-      tagline: "Mixes easily in cold water.",
-      comment: "Easy to mix after my evening workout with no lumps. Light on the stomach and tastes clean without being overly sweet."
-    },
-    {
-      id: "rev-2",
-      name: "Aman S.",
-      handle: "@aman_strength",
-      rating: 5,
-      date: "Verified Purchase",
-      productName: "RK Ignition Pre-Workout",
-      tagline: "Steady energy for morning sessions.",
-      comment: "Gives me a clean push before heavy squats without feeling overly jittery afterwards. Scoop size and label are easy to follow."
-    },
-    {
-      id: "rev-3",
-      name: "Rohit M.",
-      handle: "@rohit_bodybuild",
-      rating: 5,
-      date: "Verified Purchase",
-      productName: "RK Mass Gainer Core",
-      tagline: "Good daily calories without heavy sweetness.",
-      comment: "Easy to drink between meals when I need extra calories and protein. Mixes smoothly in milk and helps me stay consistent."
-    }
-  ];
 
   return (
     <section 
       id="athlete-reviews"
       ref={containerRef}
-      aria-label="Athlete Testimonials and Community Feedback"
+      aria-label="Customer feedback and product reviews"
       className="py-8 sm:py-11 lg:py-14 bg-transparent relative overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -60,70 +26,27 @@ export default function SocialProofBand() {
               </span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-[#F5F4F2] uppercase font-bold tracking-tight">
-              WHAT LIFTERS <span className="text-[#E11D2E]">SAY.</span>
+              CUSTOMER <span className="text-[#E11D2E]">FEEDBACK.</span>
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-[#8C8C8C]">
-            <div className="flex text-[#F59E0B]">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-4 h-4 fill-current" />
-              ))}
-            </div>
-            <span>4.9 / 5.0 Customer Rating</span>
-          </div>
+          <span className="text-xs font-mono text-[#8C8C8C]">
+            Submitted through product pages
+          </span>
         </div>
 
-        {/* 3 Review Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {reviews.map((rev, idx) => (
-            <article 
-              key={rev.id}
-              className={`reveal-init stagger-${idx + 1} float-card-category p-6 flex flex-col justify-between`}
-            >
-              <div className="space-y-3">
-                {/* Star rating & verified badge */}
-                <div className="flex items-center justify-between">
-                  <div className="flex text-[#F59E0B]">
-                    {[...Array(rev.rating)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                    ))}
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-md text-[10px] font-mono text-[#22C55E] uppercase tracking-wider bg-[#22C55E]/10 px-2 py-0.5 border border-[#22C55E]/20">
-                    <ShieldCheck className="w-3 h-3" />
-                    <span>{rev.date}</span>
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] font-bold block">
-                    {rev.productName}
-                  </span>
-                  <h4 className="font-heading text-base font-bold text-[#F5F4F2] uppercase tracking-wide">
-                    "{rev.tagline}"
-                  </h4>
-                </div>
-
-                <p className="text-xs text-[#8C8C8C] font-body leading-relaxed">
-                  {rev.comment}
-                </p>
-              </div>
-
-              <div className="pt-4 mt-4 border-t border-white/[0.05] flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-heading font-bold text-[#F5F4F2] block uppercase tracking-wider">
-                    {rev.name}
-                  </span>
-                  <span className="text-[10px] font-mono text-[#666666] block">
-                    {rev.handle}
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono text-[#555555]">
-                  VERIFIED BUYER
-                </span>
-              </div>
-            </article>
-          ))}
+        <div className="reveal-init float-card-category p-6 sm:p-8 flex items-start gap-4">
+          <div className="w-10 h-10 bg-[#1C1C1C] border border-[#262626] flex items-center justify-center shrink-0">
+            <MessageSquare className="w-5 h-5 text-[#E11D2E]" />
+          </div>
+          <div>
+            <h3 className="font-heading text-lg text-[#F5F4F2] uppercase font-bold mb-2">
+              Product Reviews
+            </h3>
+            <p className="text-sm text-[#8C8C8C] leading-relaxed max-w-2xl">
+              Published customer reviews will appear on the relevant product page. Until then, this section does not display a rating or attribution that cannot be verified.
+            </p>
+          </div>
         </div>
 
       </div>

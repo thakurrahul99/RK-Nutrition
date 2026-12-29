@@ -377,7 +377,7 @@ export default function ContactPage() {
                     <span>Inquiry Dispatched Successfully</span>
                   </div>
                   <p className="text-[#F5F4F2]/90 leading-relaxed font-body">
-                    Your correspondence has been delivered to the official RK Nutrition inquiry desk. Our representatives will review and reply to your email within 24 hours.
+                    Your inquiry was submitted to the RK Nutrition inquiry system. A response time is not guaranteed.
                   </p>
                 </div>
               )}

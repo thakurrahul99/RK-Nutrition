@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
             RESET PASSWORD
           </h1>
           <p className="font-body text-xs sm:text-sm text-[#8C8C8C] max-w-sm mx-auto">
-            Enter your registered email address and we'll dispatch a secure password reset link.
+            Enter your registered email address to request a password reset link. Delivery depends on email-service availability.
           </p>
         </div>
 
@@ -78,9 +78,9 @@ export default function ForgotPasswordPage() {
             <div className="p-4 bg-[#172517] border border-[#2E6030] text-[#86EFAC] text-xs sm:text-sm flex items-start gap-3 font-body">
               <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-semibold text-white">Reset Link Dispatched</p>
+                <p className="font-semibold text-white">Reset Request Received</p>
                 <p className="text-green-300/90 leading-relaxed">
-                  If an account exists for <span className="text-white font-mono">{email}</span>, a secure recovery email has been sent. Please check your inbox and spam folder.
+                  If an account exists for <span className="text-white font-mono">{email}</span>, a reset link may be sent when email delivery is available. Please check your inbox and spam folder.
                 </p>
               </div>
             </div>

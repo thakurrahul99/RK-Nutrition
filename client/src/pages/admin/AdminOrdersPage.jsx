@@ -959,7 +959,7 @@ export default function AdminOrdersPage() {
 
             {/* Footer */}
             <div className="mt-8 pt-4 border-t border-gray-200 text-center text-[11px] text-gray-500 font-mono">
-              Thank you for choosing RK Nutrition. All formulations are genuine, verified, and manufactured under strict GMP compliance.
+              Thank you for choosing RK Nutrition. Product labels and order details should be checked against the current formulation and package received.
             </div>
           </div>
         </div>

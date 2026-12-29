@@ -20,12 +20,12 @@ export default function AdminStoreSettingsPage() {
 
   const [settings, setSettings] = useState({
     shippingFee: 99,
-    freeShippingThreshold: 1999,
-    dispatchHours: '24-48 Hours',
-    deliveryDays: '3-5 Business Days',
+    freeShippingThreshold: 999,
+    dispatchHours: '',
+    deliveryDays: '',
     taxPercent: 18,
-    gstin: '07AABCR1234F1Z5',
-    fssaiLicense: '10020011000123',
+    gstin: '',
+    fssaiLicense: '',
     supportEmail: 'Kuldeeprajput5262@gmail.com',
     supportPhone: '+91 86306 63134',
     secondaryPhone: '+91 74520 13333',
@@ -33,7 +33,7 @@ export default function AdminStoreSettingsPage() {
     businessHours: 'Mon - Sat: 9:00 AM - 7:00 PM IST',
     announcement: {
       enabled: true,
-      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10 • FREE NATIONWIDE SHIPPING',
+      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10',
       linkText: 'SHOP NOW',
       linkHref: '/products'
     }
@@ -284,7 +284,7 @@ export default function AdminStoreSettingsPage() {
                 type="text"
                 value={settings.dispatchHours || ''}
                 onChange={(e) => handleChange('dispatchHours', e.target.value)}
-                placeholder="e.g. 24-48 Hours"
+                placeholder="Enter the dispatch information set by operations"
                 className="w-full bg-[#181818] border border-[#2C2C2C] focus:border-[#E11D2E] px-3 py-2 text-xs text-[#F5F4F2] focus:outline-none"
               />
             </div>
@@ -297,7 +297,7 @@ export default function AdminStoreSettingsPage() {
                 type="text"
                 value={settings.deliveryDays || ''}
                 onChange={(e) => handleChange('deliveryDays', e.target.value)}
-                placeholder="e.g. 3-5 Business Days"
+                placeholder="Enter the confirmed delivery estimate"
                 className="w-full bg-[#181818] border border-[#2C2C2C] focus:border-[#E11D2E] px-3 py-2 text-xs text-[#F5F4F2] focus:outline-none"
               />
             </div>

@@ -310,7 +310,7 @@ function createSupplementLabelTexture() {
   ctx.font = '14px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('Cold micro-filtered native whey isolate.', rightX, 418);
   ctx.fillText('Excludes thickeners, gums & amino spiking.', rightX, 444);
-  ctx.fillText('Batch certified for label accuracy.', rightX, 470);
+  ctx.fillText('Check the current label for serving details.', rightX, 470);
 
   // Barcode
   ctx.fillStyle = '#FFFFFF';

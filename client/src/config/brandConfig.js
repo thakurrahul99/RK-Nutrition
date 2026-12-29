@@ -2,7 +2,7 @@ export const brandConfig = {
   name: "RK NUTRITION",
   shortName: "RK",
   logo: "/images/RK%20Nutrition%20Logo.png",
-  tagline: "PREMIUM SPORTS NUTRITION • PURE FORMULATIONS • PROVEN RESULTS",
+  tagline: "SPORTS NUTRITION • CLEAR FORMULATIONS • DIRECT SUPPORT",
   contact: {
     brandName: "RK Nutrition",
     address: {
@@ -44,7 +44,7 @@ export const brandConfig = {
   },
   announcement: {
     enabled: true,
-    text: "OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10 • FREE NATIONWIDE SHIPPING",
+    text: "OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10",
     linkText: "SHOP NOW",
     linkHref: "/products",
   },
@@ -139,7 +139,7 @@ export const brandConfig = {
     badge: "OUR PROMISE",
     line1: "CLEAN LABELS.",
     line2: "NO GUESSWORK.",
-    subtext: "Every batch is packed with quality raw ingredients. No hidden blends, no unnecessary fillers, and clear serving details.",
+    subtext: "Check the ingredient, serving and nutrition details listed for each product.",
   },
   values: [
     {

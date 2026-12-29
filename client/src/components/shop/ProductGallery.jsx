@@ -77,7 +77,7 @@ export default function ProductGallery({ images = [], name = 'Product' }) {
         {/* Lab Tested Status Badge */}
         <div className="absolute bottom-4 right-4 rounded-lg text-[10px] font-mono uppercase tracking-widest text-[#A1A1AA] bg-black/55 backdrop-blur-md px-2.5 py-1 border border-white/[0.08] flex items-center gap-1.5 pointer-events-none">
           <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
-          <span>RK NUTRITION • 100% PURE</span>
+          <span>RK NUTRITION • INGREDIENT LABEL</span>
         </div>
       </div>
 

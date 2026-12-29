@@ -189,7 +189,7 @@ export default function AdminPaymentsPage() {
           {gatewayStatus?.isConfigured ? (
             <span>Production gateway provider <strong className="text-[#F5F4F2] uppercase">{gatewayStatus.provider}</strong> is verified and active.</span>
           ) : (
-            <span>Notice: Online payment gateway credentials (Razorpay/Cashfree/Stripe) are currently pending setup by the Super Admin (Developer). Customers can currently complete checkout using <strong>Cash on Delivery (COD)</strong> or Direct Bank Transfer once verified.</span>
+            <span>Online gateway credentials are not confirmed. Checkout can still offer only the payment methods enabled and available for the current store configuration.</span>
           )}
         </p>
 
@@ -228,7 +228,7 @@ export default function AdminPaymentsPage() {
             </div>
 
             <p className="text-xs text-[#8C8C8C] mt-3 font-body leading-relaxed">
-              Allow customers to pay via cash or UPI upon home delivery.
+              Allow customers to pay the courier according to the configured COD terms.
             </p>
 
             <div className="mt-4 space-y-3 pt-3 border-t border-[#202020]">
@@ -282,12 +282,12 @@ export default function AdminPaymentsPage() {
             </div>
 
             <p className="text-xs text-[#8C8C8C] mt-3 font-body leading-relaxed">
-              Enable instant digital UPI intent and QR payment at zero extra convenience fee.
+              Enable UPI checkout only when the configured payment gateway is available.
             </p>
 
             <div className="mt-4 pt-3 border-t border-[#202020]">
               <span className="text-[10px] font-mono uppercase text-[#666666] block mb-1">Status:</span>
-              <span className="text-xs font-mono text-[#4CAF50]">0% Extra Transaction Fee</span>
+              <span className="text-xs font-mono text-[#8C8C8C]">Any provider charge is determined by the gateway.</span>
             </div>
           </div>
 
@@ -313,12 +313,12 @@ export default function AdminPaymentsPage() {
             </div>
 
             <p className="text-xs text-[#8C8C8C] mt-3 font-body leading-relaxed">
-              Accept all major Visa, MasterCard, RuPay, and American Express cards.
+              Offer card and net-banking checkout when the configured gateway supports it.
             </p>
 
             <div className="mt-4 pt-3 border-t border-[#202020]">
               <span className="text-[10px] font-mono uppercase text-[#666666] block mb-1">Security:</span>
-              <span className="text-xs font-mono text-[#4CAF50]">PCI-DSS Level 1 Compliant</span>
+              <span className="text-xs font-mono text-[#8C8C8C]">Availability depends on gateway configuration.</span>
             </div>
           </div>
         </div>

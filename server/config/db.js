@@ -346,7 +346,7 @@ export const getInitialSeed = () => {
         enabled: true,
         displayName: 'Credit / Debit Cards & Net Banking',
         description: 'Visa, MasterCard, RuPay, and major Indian banking institutions.',
-        instructions: 'Processed securely via compliant PCI-DSS gateway.'
+        instructions: 'Processed through the configured payment provider.'
       }
     },
     gatewayConfig: {
@@ -407,7 +407,7 @@ export const getInitialSeed = () => {
         banner: {
           enabled: false,
           heading: 'SPECIAL LAUNCH OFFER',
-          text: 'Use code RKLAUNCH10 for 10% off your first sports nutrition order over ₹1,999.',
+          text: 'Use code RKLAUNCH10 for 10% off an eligible first sports nutrition order over ₹1,999.',
           ctaText: 'SHOP SUPPLEMENTS',
           ctaHref: '/products'
         }
@@ -465,32 +465,32 @@ export const getInitialSeed = () => {
           {
             id: 'faq-6',
             question: 'How long does shipping take and how can I track my order?',
-            answer: 'Orders are usually packed and dispatched within 24–48 business hours. Once shipped, we send your tracking link via email or SMS. Most orders arrive in 3–5 business days.',
+            answer: 'Dispatch and delivery times are not guaranteed and may vary by location and courier. Shipping charges and any available tracking information are displayed in checkout and order details.',
             visible: true
           }
         ],
         shippingPolicy: {
           title: 'Shipping and Delivery Policy',
           lastUpdated: 'November 2026',
-          dispatchTime: 'Orders are processed and dispatched within 24-48 business hours of confirmation.',
+          dispatchTime: 'Dispatch timing is confirmed by the store for each order.',
           shippingCharges: 'Free shipping on orders above ₹999. A standard delivery charge of ₹99 applies for orders under ₹999.',
-          carrierPartners: 'We partner with premier courier networks (BlueDart, Delhivery, DTDC) to ensure secure delivery.',
+          carrierPartners: 'Courier serviceability and tracking information vary by order and address.',
           codPolicy: 'Cash on Delivery is available in select serviceable PIN codes, subject to individual product payment rules.'
         },
         returnPolicy: {
           title: 'Returns & Replacement Policy',
           lastUpdated: 'November 2026',
-          policyText: 'Due to strict dietary and hygiene standards, supplement items can only be replaced if received damaged, tampered, or expired. Return requests must be initiated within 48 hours of delivery accompanied by photographic proof of outer packaging.'
+          policyText: 'Return, refund and replacement options vary by product. Damaged, defective, incorrect or missing items should be reported for review with the applicable order details.'
         },
         privacyPolicy: {
           title: 'Privacy Policy',
           lastUpdated: 'November 2026',
-          text: 'At RK Nutrition, we value the privacy of our athletes and visitors. This platform does not sell, trade, or monetize personal tracking profiles.'
+          text: 'RK Nutrition collects account, order, delivery, contact and payment-related information needed to operate the website and fulfil customer requests.'
         },
         termsOfService: {
           title: 'Terms of Service',
           lastUpdated: 'November 2026',
-          text: 'All formulations, visual branding, typography, and trade copy are the proprietary intellectual property of RK Nutrition.'
+          text: 'By using RK Nutrition or placing an order, you agree to the applicable account, payment, order and policy terms.'
         }
       },
       branding: {
@@ -909,6 +909,7 @@ const seedMongooseIfEmpty = async () => {
       const existingContent = await Content.findOne();
       if (existingContent) {
         const LEGACY_HERO_VALS = new Set([
+          'RK NUTRITION • 100% AUTHENTIC',
           'RK NUTRITION / PERFORMANCE SERIES',
           'RK NUTRITION / DAILY ESSENTIALS',
           'FUEL YOUR',
@@ -921,6 +922,10 @@ const seedMongooseIfEmpty = async () => {
           'Honest sports nutrition with clear labels and everyday essentials to support your training and daily routine.'
         ]);
         const LEGACY_ABOUT_VALS = new Set([
+          'RK Nutrition was established to eliminate deceptive marketing',
+          'Honest, Evidence-Informed Nutrition for Dedicated Athletes',
+          'We believe genuine physical vitality starts with clean dietary habits',
+          'At RK Nutrition, our approach is straightforward',
           'OUR HERITAGE & FORMULATION STANDARDS',
           'OUR STORY & QUALITY STANDARDS',
           'PURE SPORTS NUTRITION. BACKED BY SCIENCE.',
@@ -930,6 +935,42 @@ const seedMongooseIfEmpty = async () => {
           'Crafted without compromises for peak physiological adaptation.'
         ]);
         const updates = {};
+        const liveFaq = existingContent.pages?.faq;
+        if (Array.isArray(liveFaq) && liveFaq.some((faq) =>
+          faq?.answer?.includes('24–48 business hours') ||
+          faq?.answer?.includes('guarantee that 100%') ||
+          faq?.answer?.includes('Real-time courier') ||
+          faq?.answer?.includes('3–5 business days')
+        )) {
+          updates['pages.faq'] = seed.content.pages.faq;
+        }
+        const legacyPolicyText = [
+          'Due to strict dietary and hygiene standards',
+          'At RK Nutrition, we value the privacy',
+          'All formulations, visual branding'
+        ];
+        const privacyText = existingContent.pages?.privacyPolicy?.text;
+        const termsText = existingContent.pages?.termsOfService?.text;
+        const returnText = existingContent.pages?.returnPolicy?.policyText;
+        const shipping = existingContent.pages?.shippingPolicy || {};
+        if (typeof privacyText === 'string' && legacyPolicyText.some((text) => privacyText.includes(text))) {
+          updates['pages.privacyPolicy'] = seed.content.pages.privacyPolicy;
+        }
+        if (typeof termsText === 'string' && legacyPolicyText.some((text) => termsText.includes(text))) {
+          updates['pages.termsOfService'] = seed.content.pages.termsOfService;
+        }
+        if (typeof returnText === 'string' && legacyPolicyText.some((text) => returnText.includes(text))) {
+          updates['pages.returnPolicy'] = seed.content.pages.returnPolicy;
+        }
+        if (shipping.dispatchTime?.includes('24-48') ||
+            shipping.shippingCharges?.includes('₹1,999') ||
+            shipping.carrierPartners?.includes('premier courier')) {
+          updates['pages.shippingPolicy'] = seed.content.pages.shippingPolicy;
+        }
+        const bannerText = existingContent.homepage?.banner?.text;
+        if (typeof bannerText === 'string' && bannerText.includes('FREE NATIONWIDE SHIPPING')) {
+          updates['homepage.banner.text'] = 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10';
+        }
         const h = existingContent.homepage?.hero || {};
         for (const key of ['badge', 'headingLine1', 'headingLine2', 'headingLine3', 'headlineWhite', 'headlineRed', 'subtext']) {
           if (!h[key] || LEGACY_HERO_VALS.has(h[key])) {
@@ -938,7 +979,13 @@ const seedMongooseIfEmpty = async () => {
         }
         const a = existingContent.pages?.about || {};
         for (const key of ['heroBadge', 'heroTitle', 'heroSubtitle', 'missionHeading', 'missionP1', 'missionP2']) {
-          if (!a[key] || LEGACY_ABOUT_VALS.has(a[key])) {
+          if (!a[key] || LEGACY_ABOUT_VALS.has(a[key]) ||
+              (typeof a[key] === 'string' && (
+                a[key].includes('deceptive marketing') ||
+                a[key].includes('Evidence-Informed') ||
+                a[key].includes('genuine physical vitality') ||
+                a[key].includes('our approach is straightforward')
+              ))) {
             updates[`pages.about.${key}`] = seed.content.pages.about[key];
           }
         }

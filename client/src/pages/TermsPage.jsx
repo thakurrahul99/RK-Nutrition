@@ -8,7 +8,7 @@ export default function TermsPage() {
 
   const title = terms.title || 'Terms of Service';
   const lastUpdated = terms.lastUpdated || 'November 2026';
-  const bodyText = terms.text || 'Welcome to RK Nutrition. By browsing or placing an order on this website, you agree to these terms. All product names, branding, and website content belong to RK Nutrition.';
+  const bodyText = terms.text || 'By using RK Nutrition or placing an order, you agree to these website, account, order and policy terms.';
 
   return (
     <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] page-enter py-12 px-4 sm:px-6 lg:px-8">
@@ -52,7 +52,7 @@ export default function TermsPage() {
               1. Brand Intellectual Property
             </h2>
             <p className="text-[#8C8C8C]">
-              All product formulations, brand names, visual styling, logotypes, athletic monograms, audio-visual materials, and written product descriptions are the exclusive intellectual property of RK Nutrition. Any reproduction, distribution, scraping, or trademark infringement is strictly prohibited.
+              RK Nutrition branding and website content belong to the relevant owner. Do not copy or reuse them without permission. Product information must be taken from the current product page and packaging.
             </p>
           </section>
 
@@ -61,7 +61,7 @@ export default function TermsPage() {
               2. Product Descriptions & Informational Use
             </h2>
             <p className="text-[#8C8C8C]">
-              Specifications, ingredients, and nutritional fact panels published on this platform are provided for athlete guidance and nutritional transparency. Supplement products are intended for healthy adults engaging in physical conditioning. Consult a healthcare practitioner if you are pregnant, nursing, or have a pre-existing medical condition.
+              Product details are provided for general information. Supplement use should follow the packaging and personal healthcare advice. Results vary, and supplements do not replace food or medical treatment.
             </p>
           </section>
 
@@ -70,7 +70,25 @@ export default function TermsPage() {
               3. Pricing & Ordering Operations
             </h2>
             <p className="text-[#8C8C8C]">
-              All prices listed on the platform are in Indian Rupees (₹) inclusive of applicable GST taxes unless explicitly noted. RK Nutrition reserves the right to adjust product availability, discontinue items, or reject fraudulent transactions in compliance with store operational policies.
+              Prices are shown in Indian Rupees. Checkout recalculates totals using current product prices, coupons and configured shipping charges. An order is placed only after the applicable backend validation succeeds.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-heading text-xl uppercase font-bold text-[#F5F4F2] tracking-wide">
+              4. Payments, Cancellation & Delivery
+            </h2>
+            <p className="text-[#8C8C8C]">
+              Available payment methods and product restrictions are displayed at checkout. Placing an order does not itself confirm that an online payment has succeeded. Delivery coverage and timing vary by address and courier. Cancellation and shipment status follow the current order state and store rules.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-heading text-xl uppercase font-bold text-[#F5F4F2] tracking-wide">
+              5. Returns & Refunds
+            </h2>
+            <p className="text-[#8C8C8C]">
+              Return, refund and replacement options vary by product and are shown on the product and order information. Approval is subject to the stated product policy and applicable consumer law.
             </p>
           </section>
         </div>

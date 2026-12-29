@@ -114,11 +114,11 @@ export default function HeroSection() {
                   {supportingLabel}
                 </span>
                 <span className="text-[10px] min-[360px]:text-[11px] font-mono text-[#9CA3AF] sm:text-[#8C8C8C] tracking-wide sm:tracking-wider uppercase mt-1 sm:mt-0.5 block">
-                  FULL INGREDIENT LISTS • SEALED PACKS • PAN-INDIA DELIVERY
+                  FULL INGREDIENT LISTS • PACKAGE DETAILS • DELIVERY STATUS
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[10px] min-[360px]:text-[11px] sm:text-[10px] font-mono text-[#9CA3AF] sm:text-[#666666] uppercase tracking-wide sm:tracking-widest">
-                <span className="text-[#E11D2E] font-bold">BATCH CODED & SEALED</span>
+                <span className="text-[#E11D2E] font-bold">CHECK BATCH & EXPIRY</span>
               </div>
             </div>
 
