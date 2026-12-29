@@ -92,7 +92,7 @@ export default function FAQPage() {
           <div className="flex items-center justify-between pb-4 border-b border-[#262626] mb-8">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold">
               <HelpCircle className="w-4 h-4 text-[#E11D2E]" />
-              <span>KNOWLEDGE BASE • 6 QUESTIONS</span>
+              <span>KNOWLEDGE BASE • {faqItems.length} {faqItems.length === 1 ? 'QUESTION' : 'QUESTIONS'}</span>
             </div>
             <span className="text-xs font-mono text-[#5A5A5A] uppercase">
               TRANSPARENT ANSWERS

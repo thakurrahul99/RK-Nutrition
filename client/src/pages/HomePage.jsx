@@ -56,9 +56,18 @@ const DEFAULT_SECTION_ORDER = [
 export default function HomePage() {
   const { content } = useContent();
 
-  const rawOrder = Array.isArray(content?.homepage?.sectionOrder) && content.homepage.sectionOrder.length > 0
+  const baseOrder = Array.isArray(content?.homepage?.sectionOrder) && content.homepage.sectionOrder.length > 0
     ? content.homepage.sectionOrder
     : DEFAULT_SECTION_ORDER;
+
+  // Preserve canonical sections if Super Admin saved a subset order
+  const rawOrder = [...baseOrder];
+  for (const key of DEFAULT_SECTION_ORDER) {
+    if (!rawOrder.includes(key)) {
+      if (key === 'closingCta') rawOrder.push(key);
+      else rawOrder.splice(Math.max(1, rawOrder.length - 1), 0, key);
+    }
+  }
 
   // Enforce removal of feature and values from HomePage per Phase 1
   const sectionOrder = rawOrder.filter(

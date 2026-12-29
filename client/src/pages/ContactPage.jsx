@@ -2,9 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Clock, Send, HelpCircle, ArrowRight, CheckCircle2, Phone, MapPin, Copy, ExternalLink } from 'lucide-react';
 import { apiRequest } from '../services/api';
+import { useContent } from '../context/ContentContext';
+import { resolveContactInfo } from '../utils/contactInfo';
 
 
 export default function ContactPage() {
+  const { content, storeSettings } = useContent();
+  const contactInfo = resolveContactInfo(content, storeSettings);
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -18,7 +23,7 @@ export default function ContactPage() {
   const [copiedAddress, setCopiedAddress] = useState(false);
 
   const handleCopyAddress = () => {
-    navigator.clipboard?.writeText('A12–16, Main Patpad Ganj Industrial Area, Delhi – 110092, India');
+    navigator.clipboard?.writeText(contactInfo.address);
     setCopiedAddress(true);
     setTimeout(() => setCopiedAddress(false), 2500);
   };
@@ -89,11 +94,11 @@ export default function ContactPage() {
           </div>
 
           <h1 className="font-heading text-4xl sm:text-6xl md:text-7xl text-[#F5F4F2] uppercase font-black tracking-tight leading-[0.95] mb-6">
-            LET'S <span className="text-[#E11D2E]">CONNECT.</span>
+            {contactInfo.title}
           </h1>
 
           <p className="max-w-2xl text-base sm:text-lg text-[#8C8C8C] leading-relaxed font-body">
-            Have a question or need information? Reach out to RK Nutrition.
+            {contactInfo.description}
           </p>
         </div>
       </section>
@@ -127,7 +132,7 @@ export default function ContactPage() {
                   RK Nutrition
                 </span>
                 <p className="text-sm text-[#CCCCCC] font-body leading-relaxed select-all mt-1">
-                  A12–16, Main Patpad Ganj Industrial Area, Delhi – 110092, India
+                  {contactInfo.address}
                 </p>
               </div>
               <div className="flex items-center gap-3 pt-2">
@@ -140,7 +145,7 @@ export default function ContactPage() {
                   <span>{copiedAddress ? 'Copied!' : 'Copy Address'}</span>
                 </button>
                 <a
-                  href="https://www.google.com/maps/search/?api=1&query=Patparganj+Industrial+Area+Delhi+110092"
+                  href={contactInfo.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3 py-1.5 bg-[#1E1E1E] hover:bg-[#252525] border border-[#333333] text-[11px] font-mono uppercase text-[#F5F4F2] flex items-center gap-1.5 transition-colors"
@@ -158,39 +163,20 @@ export default function ContactPage() {
                 <span className="uppercase">Direct Phone Lines</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <a
-                  href="tel:+918630663134"
-                  className="p-3 bg-[#1A1A1A] border border-[#2D2D2D] hover:border-[#E11D2E] block group transition-colors"
-                >
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#8C8C8C] block">
-                    Customer Care / Orders
-                  </span>
-                  <span className="font-heading text-lg text-[#F5F4F2] group-hover:text-[#E11D2E] tracking-wide font-bold">
-                    +91 86306 63134
-                  </span>
-                </a>
-                <a
-                  href="tel:+918266821388"
-                  className="p-3 bg-[#1A1A1A] border border-[#2D2D2D] hover:border-[#E11D2E] block group transition-colors"
-                >
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#8C8C8C] block">
-                    Support Desk
-                  </span>
-                  <span className="font-heading text-lg text-[#F5F4F2] group-hover:text-[#E11D2E] tracking-wide font-bold">
-                    +91 82668 21388
-                  </span>
-                </a>
-                <a
-                  href="tel:+917452013333"
-                  className="p-3 bg-[#1A1A1A] border border-[#2D2D2D] hover:border-[#E11D2E] block group transition-colors"
-                >
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#8C8C8C] block">
-                    Direct Support
-                  </span>
-                  <span className="font-heading text-lg text-[#F5F4F2] group-hover:text-[#E11D2E] tracking-wide font-bold">
-                    +91 74520 13333
-                  </span>
-                </a>
+                {contactInfo.phones.map((p) => (
+                  <a
+                    key={p.number}
+                    href={p.href}
+                    className="p-3 bg-[#1A1A1A] border border-[#2D2D2D] hover:border-[#E11D2E] block group transition-colors"
+                  >
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#8C8C8C] block">
+                      {p.label}
+                    </span>
+                    <span className="font-heading text-lg text-[#F5F4F2] group-hover:text-[#E11D2E] tracking-wide font-bold">
+                      {p.number}
+                    </span>
+                  </a>
+                ))}
               </div>
               <span className="text-xs text-[#8C8C8C] font-body block">
                 Tap on any number to initiate an immediate phone call.
@@ -209,12 +195,12 @@ export default function ContactPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                 <div>
                   <span className="font-heading text-xl text-[#F5F4F2] block font-bold">
-                    +91 86306 63134
+                    {contactInfo.primaryPhone}
                   </span>
                   <span className="text-xs text-[#8C8C8C]">Direct chat with supplement specialist</span>
                 </div>
                 <a
-                  href="https://wa.me/918630663134?text=Hi%20RK%20Nutrition%2C%20I%20have%20an%20inquiry%20about%20your%20supplements"
+                  href={contactInfo.getWhatsappChatUrl('Hi RK Nutrition, I have an inquiry about your supplements')}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2.5 bg-[#25D366] hover:bg-[#20BD5A] text-white font-heading uppercase text-xs tracking-wider font-bold transition-all flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-[#25D366]/20 cursor-pointer"
@@ -232,10 +218,10 @@ export default function ContactPage() {
                 <span className="uppercase">Official Email Desk</span>
               </div>
               <a
-                href="mailto:Kuldeeprajput5262@gmail.com"
+                href={`mailto:${contactInfo.email}`}
                 className="font-heading text-xl text-[#F5F4F2] hover:text-[#E11D2E] tracking-wide transition-colors block break-all"
               >
-                Kuldeeprajput5262@gmail.com
+                {contactInfo.email}
               </a>
               <span className="text-xs text-[#8C8C8C] font-body block">
                 Primary channel for order issues, business collaborations, and bulk inquiries.
@@ -249,7 +235,7 @@ export default function ContactPage() {
                 <span className="uppercase">Operating Schedule</span>
               </div>
               <span className="font-heading text-base text-[#F5F4F2] uppercase block font-semibold">
-                Monday – Saturday: 09:00 AM – 07:00 PM IST
+                {contactInfo.businessHours}
               </span>
               <span className="text-xs text-[#8C8C8C] font-body block">
                 Average reply time: 2 to 4 business hours. Sunday inquiries are processed first thing on Monday morning.

@@ -8,7 +8,8 @@ import {
   Order,
   Product,
   StoreSettings,
-  WebhookEvent
+  WebhookEvent,
+  Cart
 } from '../config/db.js';
 import {
   authenticateToken,
@@ -718,6 +719,13 @@ router.post('/verify', apiMutationLimiter, authenticateToken, async (req, res) =
 
         syncOrderToMemory(updatedOrder);
         await updateProgress(updatedOrder.id);
+
+        if (updatedOrder.userId) {
+          await Cart.updateOne(
+            { userId: updatedOrder.userId },
+            { $set: { items: [], appliedCoupon: null } }
+          ).catch(() => {});
+        }
 
         if (updatedOrder.customer?.email) {
           await sendOrderConfirmationEmail(updatedOrder).catch(() => {});

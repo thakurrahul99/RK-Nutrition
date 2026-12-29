@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiRequest } from '../../services/api';
 import { useContent } from '../../context/ContentContext';
 import { useAuth } from '../../context/AuthContext';
+import { broadcastSync } from '../../utils/syncBus';
 import { 
   Sliders, 
   Truck, 
@@ -94,6 +95,8 @@ export default function AdminStoreSettingsPage() {
 
     if (res.success && res.settings) {
       setSettings(res.settings);
+      broadcastSync('settings', { section: 'storeSettings' });
+      broadcastSync('content', { section: 'announcement' });
       showToast('Store settings saved successfully.', 'success');
       logActivity('Updated store announcement banner, shipping thresholds, and store configuration', 'settings');
       if (typeof refreshContent === 'function') {

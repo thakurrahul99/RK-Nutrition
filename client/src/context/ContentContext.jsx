@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest } from '../services/api';
 import { brandConfig } from '../config/brandConfig';
+import { broadcastSync, subscribeSync } from '../utils/syncBus';
 
 const ContentContext = createContext(null);
 
@@ -196,7 +197,18 @@ export function ContentProvider({ children }) {
     return DEFAULT_CONTENT;
   });
 
+  const [storeSettings, setStoreSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('rk_store_settings');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return null;
+  });
+
   const [toast, setToast] = useState(null);
+  const lastSyncRef = useRef(0);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type, id: Date.now() });
@@ -204,15 +216,57 @@ export function ContentProvider({ children }) {
   };
 
   const refreshContent = useCallback(async () => {
-    const res = await apiRequest('/content');
-    if (res.success && res.content) {
-      setContent(res.content);
-      localStorage.setItem('rk_website_content', JSON.stringify(res.content));
+    const [contentRes, settingsRes] = await Promise.all([
+      apiRequest('/content'),
+      apiRequest('/store/settings')
+    ]);
+    if (contentRes.success && contentRes.content) {
+      setContent(contentRes.content);
+      try {
+        localStorage.setItem('rk_website_content', JSON.stringify(contentRes.content));
+      } catch {
+        // ignore
+      }
+    }
+    if (settingsRes.success && settingsRes.settings) {
+      setStoreSettings(settingsRes.settings);
+      try {
+        localStorage.setItem('rk_store_settings', JSON.stringify(settingsRes.settings));
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
   useEffect(() => {
     refreshContent();
+  }, [refreshContent]);
+
+  useEffect(() => {
+    const revalidate = () => {
+      const now = Date.now();
+      if (now - lastSyncRef.current < 2500) return;
+      lastSyncRef.current = now;
+      refreshContent();
+    };
+
+    const unsub = subscribeSync(['content', 'settings'], () => {
+      lastSyncRef.current = 0;
+      revalidate();
+    });
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') revalidate();
+    };
+
+    window.addEventListener('focus', revalidate);
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      unsub();
+      window.removeEventListener('focus', revalidate);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [refreshContent]);
 
   // Apply Brand Design Tokens to document root CSS variables
@@ -235,7 +289,13 @@ export function ContentProvider({ children }) {
       body: JSON.stringify(homepageData)
     });
     if (res.success) {
-      setContent((prev) => ({ ...prev, homepage: res.homepage }));
+      setContent((prev) => {
+        const next = { ...prev, homepage: res.homepage };
+        try { localStorage.setItem('rk_website_content', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+      broadcastSync('content', { section: 'homepage' });
+      if (homepageData?.banner) broadcastSync('settings', { section: 'announcement' });
       showToast('Homepage configuration updated on server.', 'success');
       return { success: true };
     }
@@ -249,7 +309,13 @@ export function ContentProvider({ children }) {
       body: JSON.stringify(pagesData)
     });
     if (res.success) {
-      setContent((prev) => ({ ...prev, pages: res.pages }));
+      setContent((prev) => {
+        const next = { ...prev, pages: res.pages };
+        try { localStorage.setItem('rk_website_content', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+      broadcastSync('content', { section: 'pages' });
+      if (pagesData?.contact) broadcastSync('settings', { section: 'contact' });
       showToast('Informational pages updated on server.', 'success');
       return { success: true };
     }
@@ -263,7 +329,12 @@ export function ContentProvider({ children }) {
       body: JSON.stringify(brandingData)
     });
     if (res.success) {
-      setContent((prev) => ({ ...prev, branding: res.branding }));
+      setContent((prev) => {
+        const next = { ...prev, branding: res.branding };
+        try { localStorage.setItem('rk_website_content', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+      broadcastSync('content', { section: 'branding' });
       showToast('Visual branding palette updated on server.', 'success');
       return { success: true };
     }
@@ -277,7 +348,12 @@ export function ContentProvider({ children }) {
       body: JSON.stringify(navData)
     });
     if (res.success) {
-      setContent((prev) => ({ ...prev, navigation: res.navigation }));
+      setContent((prev) => {
+        const next = { ...prev, navigation: res.navigation };
+        try { localStorage.setItem('rk_website_content', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+      broadcastSync('content', { section: 'navigation' });
       showToast('Navigation links updated on server.', 'success');
       return { success: true };
     }
@@ -291,7 +367,12 @@ export function ContentProvider({ children }) {
       body: JSON.stringify(advancedData)
     });
     if (res.success) {
-      setContent((prev) => ({ ...prev, advanced: res.advanced }));
+      setContent((prev) => {
+        const next = { ...prev, advanced: res.advanced };
+        try { localStorage.setItem('rk_website_content', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+      broadcastSync('content', { section: 'advanced' });
       showToast('Advanced configuration updated on server.', 'success');
       return { success: true };
     }
@@ -300,24 +381,25 @@ export function ContentProvider({ children }) {
   };
 
   const updateAnnouncement = async (announcementData) => {
-    // Attempt dedicated /api/content/announcement first, fallback to /api/content/homepage
     const res = await apiRequest('/content/announcement', {
       method: 'PUT',
       body: JSON.stringify(announcementData)
     });
     if (res.success && res.banner) {
-      setContent((prev) => ({
-        ...prev,
-        announcement: res.banner,
-        homepage: {
-          ...prev.homepage,
-          banner: res.banner
-        }
-      }));
+      setContent((prev) => {
+        const next = {
+          ...prev,
+          announcement: res.banner,
+          homepage: { ...prev.homepage, banner: res.banner }
+        };
+        try { localStorage.setItem('rk_website_content', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+      broadcastSync('content', { section: 'announcement' });
+      broadcastSync('settings', { section: 'announcement' });
       showToast('Announcement banner updated successfully.', 'success');
       return { success: true, banner: res.banner };
     }
-    // Fallback through updateHomepage
     const currentHp = content?.homepage || DEFAULT_CONTENT.homepage;
     const fallbackBanner = {
       ...currentHp.banner,
@@ -331,7 +413,7 @@ export function ContentProvider({ children }) {
     });
   };
 
-  const rawBanner = content?.homepage?.banner || content?.announcement || DEFAULT_CONTENT.homepage.banner;
+  const rawBanner = storeSettings?.announcement || content?.homepage?.banner || content?.announcement || DEFAULT_CONTENT.homepage.banner;
   const normalizedAnnouncement = {
     ...DEFAULT_CONTENT.homepage.banner,
     ...rawBanner,
@@ -346,6 +428,7 @@ export function ContentProvider({ children }) {
     <ContentContext.Provider
       value={{
         content,
+        storeSettings,
         // Backward-compatible properties for public pages
         hero: content.homepage?.hero || DEFAULT_CONTENT.homepage.hero,
         announcement: normalizedAnnouncement,
@@ -375,6 +458,7 @@ export function useContent() {
   if (!context) {
     return {
       content: DEFAULT_CONTENT,
+      storeSettings: null,
       hero: DEFAULT_CONTENT.homepage.hero,
       announcement: DEFAULT_CONTENT.homepage.banner,
       visibility: DEFAULT_CONTENT.homepage.sectionVisibility,

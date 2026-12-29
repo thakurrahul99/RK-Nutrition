@@ -1,7 +1,9 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { apiRequest } from '../services/api';
 import { products as initialDefaultProducts } from '../data/products';
+import { useAuth } from './AuthContext';
+import { broadcastSync, subscribeSync } from '../utils/syncBus';
 
 const ProductContext = createContext(null);
 
@@ -72,21 +74,58 @@ export function ProductProvider({ children }) {
     return ENRICHED_DEFAULTS;
   });
 
+  const { user, isClientAdmin } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [hasLoadedFromServer, setHasLoadedFromServer] = useState(false);
+  const lastSyncRef = useRef(0);
 
-  // Sync with backend API
+  // Sync with backend API (authoritative MongoDB catalog)
   const refreshProducts = useCallback(async () => {
     setIsLoading(true);
     const res = await apiRequest('/products');
     if (res.success && Array.isArray(res.products)) {
       setProductsList(res.products);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(res.products));
+      setHasLoadedFromServer(true);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(res.products));
+      } catch {
+        // ignore quota errors
+      }
     }
     setIsLoading(false);
   }, []);
 
+  // Re-fetch when authentication role changes (e.g., logging in/out of admin)
   useEffect(() => {
     refreshProducts();
+  }, [refreshProducts, user?.id, user?.role, isClientAdmin]);
+
+  // Cross-tab and focus/visibility live revalidation
+  useEffect(() => {
+    const revalidate = () => {
+      const now = Date.now();
+      if (now - lastSyncRef.current < 2500) return;
+      lastSyncRef.current = now;
+      refreshProducts();
+    };
+
+    const unsub = subscribeSync(['products', 'categories'], () => {
+      lastSyncRef.current = 0;
+      revalidate();
+    });
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') revalidate();
+    };
+
+    window.addEventListener('focus', revalidate);
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      unsub();
+      window.removeEventListener('focus', revalidate);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [refreshProducts]);
 
   const saveLocalBackup = (updated) => {
@@ -108,6 +147,7 @@ export function ProductProvider({ children }) {
     if (res.success && res.product) {
       const updated = [res.product, ...productsList];
       saveLocalBackup(updated);
+      broadcastSync('products', { action: 'create', id: res.product.id });
       return { success: true, product: res.product };
     }
 
@@ -126,6 +166,7 @@ export function ProductProvider({ children }) {
         p.id === productId || p.slug === productId ? res.product : p
       );
       saveLocalBackup(updated);
+      broadcastSync('products', { action: 'update', id: res.product.id });
       return { success: true, product: res.product };
     }
 
@@ -146,6 +187,7 @@ export function ProductProvider({ children }) {
     if (res.success && res.product) {
       const updated = [res.product, ...productsList];
       saveLocalBackup(updated);
+      broadcastSync('products', { action: 'duplicate', id: res.product.id });
       return { success: true, product: res.product };
     }
 
@@ -162,6 +204,7 @@ export function ProductProvider({ children }) {
       const target = productsList.find((p) => p.id === productId || p.slug === productId);
       const updated = productsList.filter((p) => p.id !== productId && p.slug !== productId);
       saveLocalBackup(updated);
+      broadcastSync('products', { action: 'delete', id: productId });
       return { success: true, deletedName: target?.name || 'Product' };
     }
 
@@ -227,6 +270,7 @@ export function ProductProvider({ children }) {
         publicProducts,
         featuredProducts,
         isLoading,
+        hasLoadedFromServer,
         refreshProducts,
         addProduct,
         updateProduct,

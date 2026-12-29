@@ -3,21 +3,32 @@ import mongoose from 'mongoose';
 const storeSettingsSchema = new mongoose.Schema({
   storeName: { type: String, default: 'RK Nutrition Official Store', trim: true },
   contactEmail: { type: String, default: 'Kuldeeprajput5262@gmail.com', trim: true },
+  supportEmail: { type: String, default: 'Kuldeeprajput5262@gmail.com', trim: true },
   supportPhone: { type: String, default: '+91 86306 63134', trim: true },
   secondaryPhone: { type: String, default: '+91 74520 13333', trim: true },
   shippingFee: { type: Number, default: 99, min: 0 },
   freeShippingThreshold: { type: Number, default: 999, min: 0 },
+  dispatchHours: { type: String, default: '', trim: true },
+  deliveryDays: { type: String, default: '', trim: true },
   taxGstPercent: { type: Number, default: 18, min: 0 },
+  taxPercent: { type: Number, default: 18, min: 0 },
+  gstin: { type: String, default: '', trim: true },
+  fssaiLicense: { type: String, default: '', trim: true },
   currency: { type: String, default: 'INR' },
   currencySymbol: { type: String, default: '₹' },
   operatingHours: { type: String, default: 'Monday – Saturday: 09:00 AM – 07:00 PM IST' },
+  businessHours: { type: String, default: 'Monday – Saturday: 09:00 AM – 07:00 PM IST' },
   warehouseAddress: { type: String, default: 'A12–16, Main Patpad Ganj Industrial Area, Delhi – 110092, India' },
   announcement: {
     enabled: { type: Boolean, default: true },
     isActive: { type: Boolean, default: true },
+    heading: { type: String, default: 'SPECIAL LAUNCH OFFER' },
     text: { type: String, default: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10' },
     linkText: { type: String, default: 'SHOP NOW' },
-    linkHref: { type: String, default: '/products' }
+    ctaText: { type: String, default: 'SHOP NOW' },
+    linkHref: { type: String, default: '/products' },
+    ctaHref: { type: String, default: '/products' },
+    link: { type: String, default: '/products' }
   },
   paymentMethods: {
     cod: {

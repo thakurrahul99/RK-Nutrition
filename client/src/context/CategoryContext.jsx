@@ -1,6 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiRequest } from '../services/api';
+import { useAuth } from './AuthContext';
+import { broadcastSync, subscribeSync } from '../utils/syncBus';
 
 const CategoryContext = createContext(null);
 
@@ -54,9 +56,11 @@ const FALLBACK_CATEGORIES = [
   }
 ];
 
-// Helper to sanitize and guarantee canonical categories & images
+const PRESET_SLUGS = new Set(['protein', 'mass-gainer', 'pre-workout', 'creatine']);
+
+// Helper to normalize category image fallback without overriding admin visibility toggles
 const sanitizeCategories = (list) => {
-  if (!Array.isArray(list) || list.length === 0) return FALLBACK_CATEGORIES;
+  if (!Array.isArray(list)) return FALLBACK_CATEGORIES;
   const filtered = list.filter((c) => {
     const id = String(c.id || '').toLowerCase();
     const slug = String(c.slug || '').toLowerCase();
@@ -66,16 +70,12 @@ const sanitizeCategories = (list) => {
 
   const enriched = filtered.map((c) => {
     let image = c.image;
-    if (!image || String(image).trim() === '' || String(image).includes('/images/products/')) {
-      image = `/images/category-${c.slug}.webp`;
+    const slug = String(c.slug || '').toLowerCase();
+    if ((!image || String(image).trim() === '' || String(image).includes('/images/products/')) && PRESET_SLUGS.has(slug)) {
+      image = `/images/category-${slug}.webp`;
     }
     return { ...c, image };
   });
-
-  if (!enriched.some((c) => c.slug === 'creatine')) {
-    const fallbackCreatine = FALLBACK_CATEGORIES.find((c) => c.slug === 'creatine');
-    if (fallbackCreatine) enriched.push(fallbackCreatine);
-  }
 
   enriched.sort((a, b) => (a.displayOrder || 999) - (b.displayOrder || 999));
   return enriched;
@@ -149,10 +149,44 @@ export function CategoryProvider({ children }) {
     }
   }, []);
 
-  // Initial load
+  const { isClientAdmin } = useAuth();
+  const lastSyncRef = useRef(0);
+
+  // Initial load + role/cross-tab/focus sync
   useEffect(() => {
     fetchPublicCategories();
-  }, [fetchPublicCategories]);
+    if (isClientAdmin) {
+      fetchAdminCategories();
+    }
+  }, [fetchPublicCategories, fetchAdminCategories, isClientAdmin]);
+
+  useEffect(() => {
+    const revalidate = () => {
+      const now = Date.now();
+      if (now - lastSyncRef.current < 2500) return;
+      lastSyncRef.current = now;
+      fetchPublicCategories();
+      if (isClientAdmin) fetchAdminCategories();
+    };
+
+    const unsub = subscribeSync(['categories', 'products'], () => {
+      lastSyncRef.current = 0;
+      revalidate();
+    });
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') revalidate();
+    };
+
+    window.addEventListener('focus', revalidate);
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      unsub();
+      window.removeEventListener('focus', revalidate);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [fetchPublicCategories, fetchAdminCategories, isClientAdmin]);
 
   // Add new category
   const addCategory = useCallback(async (categoryData) => {
@@ -166,8 +200,8 @@ export function CategoryProvider({ children }) {
         return { success: false, error: res.error || 'Failed to create category' };
       }
 
-      // Refresh lists
       await Promise.all([fetchPublicCategories(), fetchAdminCategories()]);
+      broadcastSync('categories', { action: 'create', id: res.category?.id });
       return { success: true, category: res.category };
     } catch (err) {
       return { success: false, error: err.message || 'Network error creating category' };
@@ -187,6 +221,7 @@ export function CategoryProvider({ children }) {
       }
 
       await Promise.all([fetchPublicCategories(), fetchAdminCategories()]);
+      broadcastSync('categories', { action: 'update', id });
       return { success: true, category: res.category };
     } catch (err) {
       return { success: false, error: err.message || 'Network error updating category' };
@@ -206,6 +241,7 @@ export function CategoryProvider({ children }) {
       }
 
       await Promise.all([fetchPublicCategories(), fetchAdminCategories()]);
+      broadcastSync('categories', { action: 'reorder' });
       return { success: true };
     } catch (err) {
       return { success: false, error: err.message || 'Network error reordering categories' };
@@ -233,6 +269,7 @@ export function CategoryProvider({ children }) {
       }
 
       await Promise.all([fetchPublicCategories(), fetchAdminCategories()]);
+      broadcastSync('categories', { action: 'delete', id });
       return { success: true, message: res.message };
     } catch (err) {
       return { success: false, error: err.message || 'Network error deleting category' };

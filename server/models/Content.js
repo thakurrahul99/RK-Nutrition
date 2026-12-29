@@ -5,23 +5,31 @@ const contentSchema = new mongoose.Schema({
     hero: {
       badge: { type: String, default: 'RK NUTRITION • INDIA' },
       headingLine1: { type: String, default: 'EVERYDAY' },
+      headlineWhite: { type: String, default: 'EVERYDAY' },
       headingLine2: { type: String, default: 'TRAINING' },
+      headlineRed: { type: String, default: 'TRAINING' },
       headingLine3: { type: String, default: 'NUTRITION.' },
       subtext: { type: String, default: 'Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.' },
       primaryCtaText: { type: String, default: 'SHOP SUPPLEMENTS' },
       primaryCtaHref: { type: String, default: '/products' },
+      primaryCtaLink: { type: String, default: '/products' },
       secondaryCtaText: { type: String, default: 'EXPLORE THE RANGE' },
       secondaryCtaHref: { type: String, default: '/categories' },
+      secondaryCtaLink: { type: String, default: '/categories' },
       supportingLabel: { type: String, default: 'BUILT FOR YOUR ROUTINE.' }
     },
     sectionOrder: [{ type: String }],
     sectionVisibility: { type: mongoose.Schema.Types.Mixed, default: {} },
     banner: {
-      enabled: { type: Boolean, default: false },
+      enabled: { type: Boolean, default: true },
+      isActive: { type: Boolean, default: true },
       heading: { type: String, default: 'SPECIAL LAUNCH OFFER' },
-      text: { type: String, default: 'Use code RKLAUNCH10 for 10% off orders over ₹1,999.' },
-      ctaText: { type: String, default: 'SHOP SUPPLEMENTS' },
-      ctaHref: { type: String, default: '/products' }
+      text: { type: String, default: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10' },
+      ctaText: { type: String, default: 'SHOP NOW' },
+      linkText: { type: String, default: 'SHOP NOW' },
+      ctaHref: { type: String, default: '/products' },
+      linkHref: { type: String, default: '/products' },
+      link: { type: String, default: '/products' }
     }
   },
   pages: {
@@ -34,14 +42,22 @@ const contentSchema = new mongoose.Schema({
     termsOfService: { type: mongoose.Schema.Types.Mixed, default: {} }
   },
   branding: {
+    brandName: { type: String, default: 'RK Nutrition' },
+    tagline: { type: String, default: 'READABLE LABELS • SEALED PACKS • DIRECT SUPPORT' },
     colors: {
       black: { type: String, default: '#0B0B0B' },
+      primaryBlack: { type: String, default: '#111111' },
       darkGrey: { type: String, default: '#121212' },
-      boldRed: { type: String, default: '#D51F32' },
-      offWhite: { type: String, default: '#F2F2F2' }
+      boldRed: { type: String, default: '#E11D2E' },
+      accentRed: { type: String, default: '#E11D2E' },
+      accentRedHover: { type: String, default: '#AC1721' },
+      offWhite: { type: String, default: '#F5F4F2' },
+      mutedGrey: { type: String, default: '#8C8C8C' }
     },
     headingFont: { type: String, default: 'Bebas Neue' },
-    bodyFont: { type: String, default: 'Plus Jakarta Sans' }
+    bodyFont: { type: String, default: 'Plus Jakarta Sans' },
+    monoFont: { type: String, default: 'JetBrains Mono' },
+    typography: { type: mongoose.Schema.Types.Mixed, default: {} }
   },
   navigation: {
     headerLinks: [{ type: mongoose.Schema.Types.Mixed }],

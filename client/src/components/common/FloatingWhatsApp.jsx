@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { brandConfig } from '../../config/brandConfig';
+import { useContent } from '../../context/ContentContext';
+import { resolveContactInfo } from '../../utils/contactInfo';
 
 export default function FloatingWhatsApp() {
   const [isHovered, setIsHovered] = useState(false);
-  const { contact } = brandConfig;
-  const whatsappUrl = contact?.whatsapp?.getChatUrl("Hi RK Nutrition, I have an inquiry about your supplements.") || 'https://wa.me/918630663134';
+  const { content, storeSettings } = useContent();
+  const contactInfo = resolveContactInfo(content, storeSettings);
+  const whatsappUrl = contactInfo.getWhatsappChatUrl('Hi RK Nutrition, I have an inquiry about your supplements.');
 
   return (
     <aside 

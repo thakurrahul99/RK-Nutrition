@@ -46,18 +46,56 @@ router.put('/homepage', authenticateToken, requireSuperAdmin, async (req, res) =
     if (!db.content) db.content = {};
     if (!db.content.homepage) db.content.homepage = {};
 
-    if (hero) db.content.homepage.hero = { ...db.content.homepage.hero, ...hero };
+    if (hero) {
+      const h1 = hero.headingLine1 ?? hero.headlineWhite ?? db.content.homepage.hero?.headingLine1;
+      const h2 = hero.headingLine2 ?? hero.headlineRed ?? db.content.homepage.hero?.headingLine2;
+      const pHrefRaw = hero.primaryCtaHref ?? hero.primaryCtaLink ?? db.content.homepage.hero?.primaryCtaHref ?? '/products';
+      const sHrefRaw = hero.secondaryCtaHref ?? hero.secondaryCtaLink ?? db.content.homepage.hero?.secondaryCtaHref ?? '/categories';
+      const safePrimaryHref = isSafeUrl(String(pHrefRaw)) ? String(pHrefRaw).trim() : '/products';
+      const safeSecondaryHref = isSafeUrl(String(sHrefRaw)) ? String(sHrefRaw).trim() : '/categories';
+
+      db.content.homepage.hero = {
+        ...db.content.homepage.hero,
+        ...hero,
+        ...(h1 !== undefined ? { headingLine1: h1, headlineWhite: h1 } : {}),
+        ...(h2 !== undefined ? { headingLine2: h2, headlineRed: h2 } : {}),
+        primaryCtaHref: safePrimaryHref,
+        primaryCtaLink: safePrimaryHref,
+        secondaryCtaHref: safeSecondaryHref,
+        secondaryCtaLink: safeSecondaryHref
+      };
+    }
     if (Array.isArray(sectionOrder)) db.content.homepage.sectionOrder = sectionOrder;
     if (sectionVisibility) db.content.homepage.sectionVisibility = { ...db.content.homepage.sectionVisibility, ...sectionVisibility };
     if (banner) {
-      db.content.homepage.banner = { ...db.content.homepage.banner, ...banner };
+      const nextEnabled = Boolean(banner.enabled ?? banner.isActive);
+      const rawHref = String(banner.ctaHref || banner.linkHref || banner.link || db.content.homepage.banner?.ctaHref || '/products').trim();
+      const safeHref = isSafeUrl(rawHref) ? rawHref : '/products';
+      const ctaLabel = String(banner.ctaText || banner.linkText || db.content.homepage.banner?.ctaText || 'SHOP NOW').trim();
+
+      db.content.homepage.banner = {
+        ...db.content.homepage.banner,
+        ...banner,
+        enabled: nextEnabled,
+        isActive: nextEnabled,
+        ctaHref: safeHref,
+        linkHref: safeHref,
+        link: safeHref,
+        ctaText: ctaLabel,
+        linkText: ctaLabel
+      };
       if (!db.storeSettings) db.storeSettings = {};
       db.storeSettings.announcement = {
         ...db.storeSettings.announcement,
-        ...banner,
-        enabled: Boolean(banner.enabled ?? banner.isActive),
-        isActive: Boolean(banner.isActive ?? banner.enabled)
+        ...db.content.homepage.banner
       };
+      if (mongoose.connection.readyState === 1) {
+        await StoreSettings.findOneAndUpdate(
+          {},
+          { $set: { announcement: db.storeSettings.announcement } },
+          { upsert: true }
+        );
+      }
     }
 
     await syncContentToMongo(db);
@@ -119,7 +157,35 @@ router.put('/pages', authenticateToken, requireSuperAdmin, async (req, res) => {
     if (!db.content.pages) db.content.pages = {};
 
     if (about) db.content.pages.about = { ...db.content.pages.about, ...about };
-    if (contact) db.content.pages.contact = { ...db.content.pages.contact, ...contact };
+    if (contact) {
+      const mergedContact = { ...db.content.pages.contact, ...contact };
+      if (contact.officialEmail && !contact.email) mergedContact.email = contact.officialEmail;
+      if (contact.email && !contact.officialEmail) mergedContact.officialEmail = contact.email;
+      if (contact.supportPhone && !contact.phone) mergedContact.phone = contact.supportPhone;
+      if (contact.phone && !contact.supportPhone) mergedContact.supportPhone = contact.phone;
+      if (contact.deskHours && !contact.businessHours) mergedContact.businessHours = contact.deskHours;
+      if (contact.businessHours && !contact.deskHours) mergedContact.deskHours = contact.businessHours;
+      db.content.pages.contact = mergedContact;
+
+      if (!db.storeSettings) db.storeSettings = {};
+      const settingsSync = {};
+      if (mergedContact.email) {
+        settingsSync.contactEmail = mergedContact.email;
+        settingsSync.supportEmail = mergedContact.email;
+      }
+      if (mergedContact.phone) settingsSync.supportPhone = mergedContact.phone;
+      if (mergedContact.address) settingsSync.warehouseAddress = mergedContact.address;
+      if (mergedContact.businessHours) {
+        settingsSync.operatingHours = mergedContact.businessHours;
+        settingsSync.businessHours = mergedContact.businessHours;
+      }
+      if (Object.keys(settingsSync).length > 0) {
+        db.storeSettings = { ...db.storeSettings, ...settingsSync };
+        if (mongoose.connection.readyState === 1) {
+          await StoreSettings.findOneAndUpdate({}, { $set: settingsSync }, { upsert: true });
+        }
+      }
+    }
     if (Array.isArray(faq)) db.content.pages.faq = faq;
     if (shippingPolicy) db.content.pages.shippingPolicy = { ...db.content.pages.shippingPolicy, ...shippingPolicy };
     if (returnPolicy) db.content.pages.returnPolicy = { ...db.content.pages.returnPolicy, ...returnPolicy };
@@ -142,12 +208,20 @@ router.put('/branding', authenticateToken, requireSuperAdmin, async (req, res) =
   try {
     const db = getDb();
     const updates = req.body || {};
+    const mergedColors = { ...(db.content?.branding?.colors || {}), ...(updates.colors || {}) };
+    if (updates.colors?.primaryBlack && !updates.colors?.black) mergedColors.black = updates.colors.primaryBlack;
+    if (updates.colors?.black && !updates.colors?.primaryBlack) mergedColors.primaryBlack = updates.colors.black;
+    if (updates.colors?.accentRed && !updates.colors?.boldRed) mergedColors.boldRed = updates.colors.accentRed;
+    if (updates.colors?.boldRed && !updates.colors?.accentRed) mergedColors.accentRed = updates.colors.boldRed;
 
     if (!db.content) db.content = {};
     db.content.branding = {
       ...db.content.branding,
       ...updates,
-      colors: { ...(db.content.branding?.colors || {}), ...(updates.colors || {}) }
+      ...(updates.typography?.headingFont ? { headingFont: updates.typography.headingFont } : {}),
+      ...(updates.typography?.bodyFont ? { bodyFont: updates.typography.bodyFont } : {}),
+      ...(updates.typography?.monoFont ? { monoFont: updates.typography.monoFont } : {}),
+      colors: mergedColors
     };
 
     await syncContentToMongo(db);

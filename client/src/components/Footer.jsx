@@ -2,13 +2,39 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { brandConfig } from '../config/brandConfig';
 import { useContent } from '../context/ContentContext';
+import { apiRequest } from '../services/api';
+import { resolveContactInfo } from '../utils/contactInfo';
 import { Mail, ArrowUp, ShieldCheck, CheckCircle2, FlaskConical, Truck, Send, Phone, MapPin } from 'lucide-react';
 
 export default function Footer() {
   const { name } = brandConfig;
-  const { content } = useContent();
+  const { content, storeSettings } = useContent();
+  const contactInfo = resolveContactInfo(content, storeSettings);
   const currentYear = new Date().getFullYear();
-  const [subscribed, setSubscribed] = useState(false);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribedMsg, setSubscribedMsg] = useState('');
+  const [subscribeError, setSubscribeError] = useState('');
+
+  const handleNewsletterSubmit = async (e) => {
+    e.preventDefault();
+    const cleanEmail = newsletterEmail.trim();
+    if (!cleanEmail || subscribing) return;
+    setSubscribing(true);
+    setSubscribeError('');
+    setSubscribedMsg('');
+    const res = await apiRequest('/store/newsletter', {
+      method: 'POST',
+      body: JSON.stringify({ email: cleanEmail })
+    });
+    if (res.success) {
+      setSubscribedMsg(res.message || 'Registered for RK Athlete drops.');
+      setNewsletterEmail('');
+    } else {
+      setSubscribeError(res.error || 'Subscription failed. Please try again.');
+    }
+    setSubscribing(false);
+  };
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -207,25 +233,33 @@ export default function Footer() {
               <span className="text-[11px] font-heading uppercase tracking-wider text-[#F5F4F2] font-bold block mb-2">
                 Athlete Dispatch
               </span>
-              <form onSubmit={(e) => { e.preventDefault(); setSubscribed(true); }} className="space-y-2">
+              <form onSubmit={handleNewsletterSubmit} className="space-y-2">
                 <div className="flex gap-1.5">
                   <input
                     type="email"
                     required
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
                     placeholder="Enter athlete email"
                     className="bg-[#141414] border border-[#242424] focus:border-[#E11D2E] text-xs font-mono px-3 py-2 text-[#F5F4F2] placeholder-[#666666] flex-1 focus:outline-none transition-colors"
                   />
                   <button
                     type="submit"
+                    disabled={subscribing}
                     aria-label="Subscribe to dispatch"
-                    className="px-3 bg-[#E11D2E] hover:bg-[#C81A27] text-white flex items-center justify-center transition-all btn-shimmer active:scale-95 cursor-pointer"
+                    className="px-3 bg-[#E11D2E] hover:bg-[#C81A27] disabled:opacity-60 text-white flex items-center justify-center transition-all btn-shimmer active:scale-95 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                {subscribed && (
+                {subscribedMsg && (
                   <span className="text-[10px] font-mono text-emerald-400 block animate-fade-in">
-                    ✓ Registered for RK Athlete drops.
+                    ✓ {subscribedMsg}
+                  </span>
+                )}
+                {subscribeError && (
+                  <span className="text-[10px] font-mono text-[#E11D2E] block animate-fade-in">
+                    {subscribeError}
                   </span>
                 )}
               </form>
@@ -237,12 +271,12 @@ export default function Footer() {
                 <div>
                   <span className="text-[#F5F4F2] font-semibold block text-[11px] uppercase">Marketed By / Head Office</span>
                   <a 
-                    href="https://www.google.com/maps/search/?api=1&query=Patparganj+Industrial+Area+Delhi+110092" 
+                    href={contactInfo.mapsUrl}
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="hover:text-[#E11D2E] text-[11px] leading-relaxed transition-colors block text-[#8C8C8C]"
                   >
-                    A12–16, Main Patpad Ganj Industrial Area, Delhi – 110092, India
+                    {contactInfo.address}
                   </a>
                 </div>
               </div>
@@ -250,36 +284,33 @@ export default function Footer() {
               <div className="flex items-center gap-2 text-[#8C8C8C] pt-0.5">
                 <Phone className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
                 <div className="flex items-center gap-2 flex-wrap text-[11px]">
-                  <a href="tel:+918630663134" className="hover:text-[#E11D2E] transition-colors font-bold text-[#F5F4F2]">
-                    +91 86306 63134
-                  </a>
-                  <span className="text-[#444444]">•</span>
-                  <a href="tel:+918266821388" className="hover:text-[#E11D2E] transition-colors font-bold text-[#F5F4F2]">
-                    +91 82668 21388
-                  </a>
-                  <span className="text-[#444444]">•</span>
-                  <a href="tel:+917452013333" className="hover:text-[#E11D2E] transition-colors font-bold text-[#F5F4F2]">
-                    +91 74520 13333
-                  </a>
+                  {contactInfo.phones.map((p, idx) => (
+                    <span key={p.number} className="inline-flex items-center gap-2">
+                      <a href={p.href} className="hover:text-[#E11D2E] transition-colors font-bold text-[#F5F4F2]">
+                        {p.number}
+                      </a>
+                      {idx < contactInfo.phones.length - 1 && <span className="text-[#444444]">•</span>}
+                    </span>
+                  ))}
                 </div>
               </div>
 
               <div className="flex items-center gap-2 text-[#8C8C8C]">
                 <Mail className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
-                <a href="mailto:Kuldeeprajput5262@gmail.com" className="hover:text-[#E11D2E] transition-colors text-[11px] break-all">
-                  Kuldeeprajput5262@gmail.com
+                <a href={`mailto:${contactInfo.email}`} className="hover:text-[#E11D2E] transition-colors text-[11px] break-all">
+                  {contactInfo.email}
                 </a>
               </div>
 
-              <div className="flex items-center justify-between pt-1 border-t border-[#1C1C1C] text-[10px] text-[#666666]">
-                <span>Mon–Sat: 09:00–19:00 IST</span>
+              <div className="flex items-center justify-between pt-1 border-t border-[#1C1C1C] text-[10px] text-[#666666] gap-2">
+                <span className="truncate">{contactInfo.businessHours}</span>
                 <a 
-                  href="https://wa.me/918630663134" 
+                  href={contactInfo.whatsappUrl}
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="text-[#25D366] hover:underline font-bold"
+                  className="text-[#25D366] hover:underline font-bold shrink-0"
                 >
-                  WhatsApp: 8630663134
+                  WhatsApp: {contactInfo.primaryPhone.replace(/^\+91\s*/, '')}
                 </a>
               </div>
             </div>

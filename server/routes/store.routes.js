@@ -11,14 +11,21 @@ const router = Router();
 const ALLOWED_STORE_SETTINGS_FIELDS = [
   'storeName',
   'contactEmail',
+  'supportEmail',
   'supportPhone',
   'secondaryPhone',
   'shippingFee',
   'freeShippingThreshold',
+  'dispatchHours',
+  'deliveryDays',
   'taxGstPercent',
+  'taxPercent',
+  'gstin',
+  'fssaiLicense',
   'currency',
   'currencySymbol',
   'operatingHours',
+  'businessHours',
   'warehouseAddress',
   'announcement'
 ];
@@ -84,18 +91,75 @@ router.put('/settings', authenticateToken, requireClientAdmin, async (req, res) 
       updates.freeShippingThreshold = n;
     }
 
+    if (updates.taxPercent !== undefined) {
+      const n = Number(updates.taxPercent);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        return res.status(400).json({ success: false, error: 'GST percentage must be between 0 and 100.' });
+      }
+      updates.taxPercent = n;
+      updates.taxGstPercent = n;
+    }
+
     if (updates.taxGstPercent !== undefined) {
       const n = Number(updates.taxGstPercent);
       if (!Number.isFinite(n) || n < 0 || n > 100) {
         return res.status(400).json({ success: false, error: 'GST percentage must be between 0 and 100.' });
       }
       updates.taxGstPercent = n;
+      updates.taxPercent = n;
+    }
+
+    if (updates.supportEmail !== undefined) {
+      const cleanEmail = String(updates.supportEmail).trim().toLowerCase();
+      if (cleanEmail && !isValidEmail(cleanEmail)) {
+        return res.status(400).json({ success: false, error: 'Please provide a valid support email address.' });
+      }
+      updates.supportEmail = cleanEmail;
+      updates.contactEmail = cleanEmail;
+    } else if (updates.contactEmail !== undefined) {
+      const cleanEmail = String(updates.contactEmail).trim().toLowerCase();
+      if (cleanEmail && !isValidEmail(cleanEmail)) {
+        return res.status(400).json({ success: false, error: 'Please provide a valid contact email address.' });
+      }
+      updates.contactEmail = cleanEmail;
+      updates.supportEmail = cleanEmail;
+    }
+
+    if (updates.businessHours !== undefined) {
+      updates.businessHours = sanitizeInput(String(updates.businessHours).trim());
+      updates.operatingHours = updates.businessHours;
+    } else if (updates.operatingHours !== undefined) {
+      updates.operatingHours = sanitizeInput(String(updates.operatingHours).trim());
+      updates.businessHours = updates.operatingHours;
+    }
+
+    if (updates.warehouseAddress !== undefined) {
+      updates.warehouseAddress = sanitizeInput(String(updates.warehouseAddress).trim());
+    }
+    if (updates.supportPhone !== undefined) {
+      updates.supportPhone = sanitizeInput(String(updates.supportPhone).trim());
+    }
+    if (updates.secondaryPhone !== undefined) {
+      updates.secondaryPhone = sanitizeInput(String(updates.secondaryPhone).trim());
+    }
+    if (updates.gstin !== undefined) {
+      updates.gstin = sanitizeInput(String(updates.gstin).trim().toUpperCase());
+    }
+    if (updates.fssaiLicense !== undefined) {
+      updates.fssaiLicense = sanitizeInput(String(updates.fssaiLicense).trim());
+    }
+    if (updates.dispatchHours !== undefined) {
+      updates.dispatchHours = sanitizeInput(String(updates.dispatchHours).trim());
+    }
+    if (updates.deliveryDays !== undefined) {
+      updates.deliveryDays = sanitizeInput(String(updates.deliveryDays).trim());
     }
 
     if (updates.announcement && typeof updates.announcement === 'object') {
       const enabledFlag = Boolean(updates.announcement.enabled ?? updates.announcement.isActive);
-      const candidateLink = String(updates.announcement.linkHref || updates.announcement.link || '/products').trim();
+      const candidateLink = String(updates.announcement.linkHref || updates.announcement.link || updates.announcement.ctaHref || '/products').trim();
       const safeLink = isSafeUrl(candidateLink) ? candidateLink : '/products';
+      const ctaTextVal = sanitizeInput(String(updates.announcement.linkText || updates.announcement.ctaText || 'SHOP NOW'));
       updates.announcement = {
         ...(db.storeSettings?.announcement || {}),
         text: sanitizeInput(String(updates.announcement.text ?? db.storeSettings?.announcement?.text ?? '')),
@@ -104,8 +168,9 @@ router.put('/settings', authenticateToken, requireClientAdmin, async (req, res) 
         isActive: enabledFlag,
         link: safeLink,
         linkHref: safeLink,
-        ctaText: sanitizeInput(String(updates.announcement.linkText || updates.announcement.ctaText || 'SHOP NOW')),
-        linkText: sanitizeInput(String(updates.announcement.linkText || updates.announcement.ctaText || 'SHOP NOW'))
+        ctaHref: safeLink,
+        ctaText: ctaTextVal,
+        linkText: ctaTextVal
       };
     }
 
@@ -130,6 +195,38 @@ router.put('/settings', authenticateToken, requireClientAdmin, async (req, res) 
       await Content.findOneAndUpdate(
         {},
         { $set: { 'homepage.banner': db.content.homepage.banner } },
+        { upsert: true }
+      );
+    }
+
+    if (
+      updates.contactEmail !== undefined ||
+      updates.supportPhone !== undefined ||
+      updates.warehouseAddress !== undefined ||
+      updates.operatingHours !== undefined
+    ) {
+      if (!db.content) db.content = {};
+      if (!db.content.pages) db.content.pages = {};
+      const nextContact = { ...(db.content.pages.contact || {}) };
+      if (updates.contactEmail !== undefined) {
+        nextContact.email = updates.contactEmail;
+        nextContact.officialEmail = updates.contactEmail;
+      }
+      if (updates.supportPhone !== undefined) {
+        nextContact.phone = updates.supportPhone;
+        nextContact.supportPhone = updates.supportPhone;
+      }
+      if (updates.warehouseAddress !== undefined) {
+        nextContact.address = updates.warehouseAddress;
+      }
+      if (updates.operatingHours !== undefined) {
+        nextContact.businessHours = updates.operatingHours;
+        nextContact.deskHours = updates.operatingHours;
+      }
+      db.content.pages.contact = nextContact;
+      await Content.findOneAndUpdate(
+        {},
+        { $set: { 'pages.contact': nextContact } },
         { upsert: true }
       );
     }

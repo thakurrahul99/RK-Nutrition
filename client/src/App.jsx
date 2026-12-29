@@ -108,21 +108,24 @@ function PublicLayout({ onOpenPrivacy, onOpenTerms }) {
   const { content } = useContent();
   const { openCart } = useCart();
 
-  const maintenanceMode = content?.settings?.maintenanceMode;
+  const maintenanceMode = Boolean(content?.advanced?.maintenanceMode ?? content?.settings?.maintenanceMode);
+  const maintenanceMessage =
+    content?.advanced?.maintenanceMessage ||
+    'Notice: Website maintenance mode is currently active. Public catalogue is in review status.';
 
   return (
     <div className="min-h-screen bg-[#0B0B0B] text-[#F5F4F2] flex flex-col font-body selection:bg-[#E11D2E] selection:text-[#F5F4F2] w-full max-w-full overflow-x-hidden">
       {/* Dynamic SEO Meta Injection */}
       <DocumentMeta />
 
-      {/* Optional Maintenance Notice if enabled from Admin Settings */}
+      {/* Optional Maintenance Notice if enabled from Super Admin Config */}
       {maintenanceMode && (
         <aside 
           aria-label="Maintenance Notice"
           className="bg-[#EAB308] text-black text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-4 text-center flex items-center justify-center gap-2"
         >
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>Notice: Website maintenance mode is currently active. Public catalogue is in review status.</span>
+          <span>{maintenanceMessage}</span>
         </aside>
       )}
 

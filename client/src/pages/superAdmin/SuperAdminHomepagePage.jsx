@@ -12,13 +12,17 @@ import {
 
 const SECTION_LABELS = {
   hero: 'Hero Headline & Store Banner',
+  marquee: 'Brand Value Marquee Strip',
   pillars: 'Category Highlights Strip (Whey & Gainers / Creatine / Dispatch)',
+  trust: 'Trust & Quality Indicators Strip',
   featured: 'Featured Products Showcase',
   categories: 'Category Navigation Grid',
-  education: 'Nutrition Guide Teaser',
   intro: 'Brand Overview & Key Points',
-  feature: 'Labelling & Packaging Spotlight',
-  values: 'Operating Standards'
+  whyRk: 'Why RK Nutrition Comparison',
+  education: 'Nutrition Guide Teaser',
+  reviews: 'Customer Reviews & Social Proof',
+  closingCta: 'Closing Call-To-Action Band',
+  banner: 'Promotional Homepage Banner'
 };
 
 export default function SuperAdminHomepagePage() {
@@ -43,24 +47,32 @@ export default function SuperAdminHomepagePage() {
 
   const [sectionOrder, setSectionOrder] = useState([
     'hero',
+    'marquee',
     'pillars',
+    'trust',
     'featured',
     'categories',
-    'education',
     'intro',
-    'feature',
-    'values'
+    'whyRk',
+    'education',
+    'reviews',
+    'banner',
+    'closingCta'
   ]);
 
   const [sectionVisibility, setSectionVisibility] = useState({
     hero: true,
+    marquee: true,
     pillars: true,
+    trust: true,
     featured: true,
     categories: true,
-    education: true,
     intro: true,
-    feature: true,
-    values: true
+    whyRk: true,
+    education: true,
+    reviews: true,
+    banner: false,
+    closingCta: true
   });
 
   const [bannerForm, setBannerForm] = useState({

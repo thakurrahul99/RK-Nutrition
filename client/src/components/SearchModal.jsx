@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, Package } from 'lucide-react';
 import { useCategories } from '../context/CategoryContext';
 import { useProducts } from '../context/ProductContext';
+import { resolveProductPricing } from '../utils/pricing';
 
 export default function SearchModal({ isOpen, onClose }) {
   const [query, setQuery] = useState('');
@@ -121,7 +122,9 @@ export default function SearchModal({ isOpen, onClose }) {
               </div>
               {filteredProducts.length > 0 ? (
                 <div className="space-y-2">
-                  {filteredProducts.map((p) => (
+                  {filteredProducts.map((p) => {
+                    const { effectivePrice } = resolveProductPricing(p);
+                    return (
                     <button
                       key={p.id}
                       type="button"
@@ -137,13 +140,14 @@ export default function SearchModal({ isOpen, onClose }) {
                             {p.name}
                           </span>
                           <span className="text-xs font-mono text-[#8C8C8C]">
-                            {p.category.toUpperCase()} • {p.price ? `₹${p.price}` : 'Catalogue'}
+                            {p.category.toUpperCase()} • {effectivePrice ? `₹${effectivePrice}` : 'Catalogue'}
                           </span>
                         </div>
                       </div>
                       <ArrowRight className="w-4 h-4 text-[#8C8C8C] group-hover:text-[#E11D2E] group-hover:translate-x-1 transition-all" />
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="p-3 bg-[#181818] text-xs font-mono text-[#8C8C8C] text-center">

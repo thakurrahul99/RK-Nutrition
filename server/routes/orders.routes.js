@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { getDb, saveDb, addLog, Order, Product, Coupon, StoreSettings, User } from '../config/db.js';
+import { getDb, saveDb, addLog, Order, Product, Coupon, StoreSettings, User, Cart } from '../config/db.js';
 import { authenticateToken, requireClientAdmin, optionalAuthenticateToken } from '../middleware/auth.js';
 import { apiMutationLimiter } from '../middleware/rateLimiter.js';
 import { isValidEmail, sanitizeInput } from '../utils/security.js';
@@ -540,8 +540,16 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
         }
 
         // Send confirmation email immediately for COD; prepaid orders send confirmation after payment verify
-        if (normalizedMethod === 'COD' && newOrder.customer.email) {
-          await sendOrderConfirmationEmail(newOrder).catch(() => {});
+        if (normalizedMethod === 'COD') {
+          if (req.user?.id) {
+            await Cart.updateOne(
+              { userId: req.user.id },
+              { $set: { items: [], appliedCoupon: null } }
+            ).catch(() => {});
+          }
+          if (newOrder.customer.email) {
+            await sendOrderConfirmationEmail(newOrder).catch(() => {});
+          }
         }
 
         addLog('INFO', 'ORDERS', `Order created: ${newOrder.id} (₹${newOrder.total}) via ${newOrder.paymentMethod}`, req.user);
