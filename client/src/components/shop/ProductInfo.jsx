@@ -16,6 +16,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import ReturnPolicySummary from '../common/ReturnPolicySummary';
 import { normalizeProductReturnPolicy } from '../../utils/returnPolicy';
+import { resolveProductPricing } from '../../utils/pricing';
 
 export default function ProductInfo({ product }) {
   const {
@@ -27,8 +28,6 @@ export default function ProductInfo({ product }) {
     fullDescription,
     description,
     servingInfo,
-    price,
-    salePrice,
     variants = [],
     availability,
     stock = 10,
@@ -55,14 +54,16 @@ export default function ProductInfo({ product }) {
   const [feedbackMessage, setFeedbackMessage] = useState(null);
   const [justAdded, setJustAdded] = useState(false);
 
-  // Active selected variant
-  const selectedVariant = variants.find((v) => v.id === selectedVariantId) || null;
+  // Active selected variant (fallback cleanly to first variant if IDs refreshed)
+  const selectedVariant = variants.find((v) => v.id === selectedVariantId) || variants[0] || null;
 
-  // Active price calculations
-  const effectivePrice = selectedVariant?.salePrice || selectedVariant?.price || salePrice || price || 0;
-  const originalPrice = selectedVariant?.price || price || effectivePrice;
-  const hasSale = originalPrice > effectivePrice;
-  const discountPercent = hasSale ? Math.round(((originalPrice - effectivePrice) / originalPrice) * 100) : 0;
+  // Active price calculations using shared pricing source of truth
+  const {
+    effectivePrice,
+    regularPrice: originalPrice,
+    hasSale,
+    discountPercent
+  } = resolveProductPricing(product, selectedVariant);
 
   // Active stock calculation
   const availableStock = selectedVariant?.stock !== undefined ? selectedVariant.stock : (stock ?? 10);

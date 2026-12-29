@@ -121,9 +121,17 @@ export default function SuperAdminConfigPage() {
     e.preventDefault();
     setIsSaving(true);
 
+    const rawCanonical = String(seoForm.canonicalUrl || '').trim();
+    const normalizedCanonical = rawCanonical && !/^https?:\/\//i.test(rawCanonical)
+      ? `https://${rawCanonical}`
+      : rawCanonical;
+
     const updatedAdvanced = {
       ...(content?.advanced || {}),
-      seo: seoForm
+      seo: {
+        ...seoForm,
+        canonicalUrl: normalizedCanonical
+      }
     };
 
     const res = await updateAdvanced(updatedAdvanced);
@@ -468,7 +476,7 @@ export default function SuperAdminConfigPage() {
                   Canonical Base URL
                 </label>
                 <input
-                  type="url"
+                  type="text"
                   value={seoForm.canonicalUrl}
                   onChange={(e) => setSeoForm({ ...seoForm, canonicalUrl: e.target.value })}
                   className="w-full bg-[#0F172A] border border-[#1E293B] focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F1F5F9] focus:outline-none"

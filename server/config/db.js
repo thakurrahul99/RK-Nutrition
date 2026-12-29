@@ -795,12 +795,48 @@ const seedMongooseIfEmpty = async () => {
   try {
     const seed = getInitialSeed();
 
-    // 1. Seed Users
-    const userCount = await User.countDocuments();
-    if (userCount === 0) {
-      await User.insertMany(seed.users);
-      console.log('[RK Nutrition DB] Seeded initial User accounts to MongoDB.');
-    }
+    // 1. Seed & Ensure Admin Users (even if customer accounts already exist)
+    const superSeed = seed.users.find((u) => u.role === 'SUPER_ADMIN');
+    const clientSeed = seed.users.find((u) => u.role === 'CLIENT_ADMIN');
+    const forceSyncAdminEnv = process.env.SYNC_ADMIN_CREDENTIALS === 'true';
+
+    const syncAdminAccount = async (seedUser, hasExplicitPassword) => {
+      if (!seedUser) return;
+      const existingByRole = await User.findOne({ $or: [{ id: seedUser.id }, { role: seedUser.role }] });
+      if (!existingByRole) {
+        await User.create(seedUser);
+        console.log(`[RK Nutrition DB] Seeded ${seedUser.role} account to MongoDB.`);
+        return;
+      }
+
+      const tokenVer = typeof existingByRole.tokenVersion === 'number' ? existingByRole.tokenVersion : 0;
+      const canSyncEnv = forceSyncAdminEnv || (hasExplicitPassword && tokenVer === 0);
+      if (!canSyncEnv) return;
+
+      const envPassword = seedUser.role === 'SUPER_ADMIN'
+        ? process.env.SUPER_ADMIN_PASSWORD
+        : process.env.CLIENT_ADMIN_PASSWORD;
+      const emailDiffers = existingByRole.email !== seedUser.email;
+      const passwordDiffers = envPassword && !bcrypt.compareSync(envPassword, existingByRole.passwordHash || '');
+
+      if (emailDiffers || passwordDiffers) {
+        const updateSet = {};
+        if (emailDiffers) {
+          const emailInUse = await User.findOne({ email: seedUser.email, _id: { $ne: existingByRole._id } }).select('_id').lean();
+          if (!emailInUse) updateSet.email = seedUser.email;
+        }
+        if (passwordDiffers) {
+          updateSet.passwordHash = seedUser.passwordHash;
+        }
+        if (Object.keys(updateSet).length > 0) {
+          await User.updateOne({ _id: existingByRole._id }, { $set: updateSet });
+          console.log(`[RK Nutrition DB] Synchronized ${seedUser.role} credentials with environment configuration.`);
+        }
+      }
+    };
+
+    await syncAdminAccount(superSeed, process.env.RK_EXPLICIT_SUPER_ADMIN_PASSWORD === 'true');
+    await syncAdminAccount(clientSeed, process.env.RK_EXPLICIT_CLIENT_ADMIN_PASSWORD === 'true');
 
     // 2. Seed Categories
     const categoryCount = await Category.countDocuments();

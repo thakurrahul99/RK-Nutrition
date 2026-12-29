@@ -5,6 +5,7 @@ import { useCategories } from '../../context/CategoryContext';
 import { useContent } from '../../context/ContentContext';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirmation } from '../../context/ConfirmationContext';
+import { resolveProductPricing } from '../../utils/pricing';
 import { 
   Package, 
   Plus, 
@@ -434,14 +435,17 @@ export default function AdminProductListPage() {
 
                       {/* Price */}
                       <td className="py-3.5 px-4 whitespace-nowrap font-mono">
-                        {product.salePrice ? (
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-[#F5F4F2] font-semibold">{formatPrice(product.salePrice)}</span>
-                            <span className="text-[#666666] line-through text-[11px]">{formatPrice(product.price)}</span>
-                          </div>
-                        ) : (
-                          <span className="text-[#F5F4F2]">{formatPrice(product.price)}</span>
-                        )}
+                        {(() => {
+                          const { effectivePrice, regularPrice, hasSale } = resolveProductPricing(product);
+                          return hasSale ? (
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-[#F5F4F2] font-semibold">{formatPrice(effectivePrice)}</span>
+                              <span className="text-[#666666] line-through text-[11px]">{formatPrice(regularPrice)}</span>
+                            </div>
+                          ) : (
+                            <span className="text-[#F5F4F2]">{formatPrice(effectivePrice)}</span>
+                          );
+                        })()}
                         {Array.isArray(product.variants) && product.variants.length > 0 && (
                           <span className="text-[10px] text-[#666666] block font-mono">
                             {product.variants.length} variant{product.variants.length > 1 ? 's' : ''}

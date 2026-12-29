@@ -347,11 +347,54 @@ export default function AdminProductFormPage() {
     }));
   };
 
+  const handleMasterPriceChange = (rawVal) => {
+    setFormData((prev) => {
+      const next = { ...prev, price: rawVal };
+      if (Array.isArray(prev.variants) && prev.variants.length > 0) {
+        const numericNext = rawVal === '' ? '' : Number(rawVal);
+        if (rawVal === '' || (Number.isFinite(numericNext) && numericNext >= 0)) {
+          const updatedVariants = [...prev.variants];
+          updatedVariants[0] = {
+            ...updatedVariants[0],
+            price: rawVal === '' ? 0 : numericNext
+          };
+          next.variants = updatedVariants;
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleMasterSalePriceChange = (rawVal) => {
+    setFormData((prev) => {
+      const next = { ...prev, salePrice: rawVal };
+      if (Array.isArray(prev.variants) && prev.variants.length > 0) {
+        const parsedSale = rawVal === '' ? null : Number(rawVal);
+        if (rawVal === '' || (Number.isFinite(parsedSale) && parsedSale >= 0)) {
+          const updatedVariants = [...prev.variants];
+          updatedVariants[0] = {
+            ...updatedVariants[0],
+            salePrice: parsedSale
+          };
+          next.variants = updatedVariants;
+        }
+      }
+      return next;
+    });
+  };
+
   const updateVariant = (index, field, value) => {
     setFormData((prev) => {
       const updated = [...prev.variants];
       updated[index] = { ...updated[index], [field]: value };
-      return { ...prev, variants: updated };
+      const nextState = { ...prev, variants: updated };
+      if (index === 0 && field === 'price') {
+        nextState.price = value === '' ? '' : String(value);
+      }
+      if (index === 0 && field === 'salePrice') {
+        nextState.salePrice = value === null || value === '' ? '' : String(value);
+      }
+      return nextState;
     });
   };
 
@@ -411,6 +454,22 @@ export default function AdminProductFormPage() {
         errors.push('Sale price must be lower than the regular price.');
       }
     }
+
+    (formData.variants || []).forEach((v, idx) => {
+      if (!v) return;
+      const vPrice = v.price !== '' && v.price !== undefined && v.price !== null ? Number(v.price) : numericPrice;
+      if (Number.isNaN(vPrice) || vPrice < 0) {
+        errors.push(`Variant #${idx + 1} price must be a valid non-negative number.`);
+      }
+      if (v.salePrice !== '' && v.salePrice !== null && v.salePrice !== undefined) {
+        const vSale = Number(v.salePrice);
+        if (Number.isNaN(vSale) || vSale < 0) {
+          errors.push(`Variant #${idx + 1} sale price must be a valid number.`);
+        } else if (vSale >= vPrice) {
+          errors.push(`Variant #${idx + 1} sale price must be lower than its regular variant price.`);
+        }
+      }
+    });
 
     // 6. Return policy length safeguard
     const cleanPolicyDetails = String(formData.returnPolicy?.additionalDetails || '').trim();
@@ -675,7 +734,7 @@ export default function AdminProductFormPage() {
                     min="0"
                     step="1"
                     value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    onChange={(e) => handleMasterPriceChange(e.target.value)}
                     placeholder="3499"
                     required
                     className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-sm font-mono text-[#F5F4F2]"
@@ -697,7 +756,7 @@ export default function AdminProductFormPage() {
                     min="0"
                     step="1"
                     value={formData.salePrice}
-                    onChange={(e) => setFormData({ ...formData, salePrice: e.target.value })}
+                    onChange={(e) => handleMasterSalePriceChange(e.target.value)}
                     placeholder="3199"
                     className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-sm font-mono text-[#F5F4F2]"
                   />
@@ -956,19 +1015,21 @@ export default function AdminProductFormPage() {
                         </label>
                         <input
                           type="number"
-                          value={v.price}
-                          onChange={(e) => updateVariant(vIdx, 'price', Number(e.target.value))}
+                          min="0"
+                          value={v.price ?? ''}
+                          onChange={(e) => updateVariant(vIdx, 'price', e.target.value === '' ? '' : Number(e.target.value))}
                           className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
                         />
                       </div>
                       <div>
                         <label className="block text-[11px] font-mono uppercase text-[#8C8C8C] mb-1">
-                          Compare Price (₹)
+                          Variant Sale Price (₹)
                         </label>
                         <input
                           type="number"
-                          value={v.salePrice || ''}
-                          onChange={(e) => updateVariant(vIdx, 'salePrice', e.target.value ? Number(e.target.value) : null)}
+                          min="0"
+                          value={v.salePrice ?? ''}
+                          onChange={(e) => updateVariant(vIdx, 'salePrice', e.target.value === '' ? null : Number(e.target.value))}
                           placeholder="Optional"
                           className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
                         />

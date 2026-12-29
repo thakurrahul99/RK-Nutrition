@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useContent } from '../../context/ContentContext';
 import { useProducts } from '../../context/ProductContext';
+import { resolveProductPricing } from '../../utils/pricing';
 
 export default function DocumentMeta() {
   const { content } = useContent();
@@ -181,7 +182,7 @@ export default function DocumentMeta() {
           '@type': 'Offer',
           'url': `${canonical}${path}`,
           'priceCurrency': 'INR',
-          'price': currentProduct.salePrice || currentProduct.price,
+          'price': resolveProductPricing(currentProduct).effectivePrice,
           'itemCondition': 'https://schema.org/NewCondition',
           'availability': currentProduct.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           'seller': {

@@ -218,13 +218,28 @@ export async function apiRequest(endpoint, options = {}) {
         const defaultError = res.status === 404
           ? 'Service endpoint not found (404). Please verify your connection or try again.'
           : `Request failed with status ${res.status}`;
+        const errMessage = data.error || defaultError;
+        const lowerErr = String(errMessage).toLowerCase();
+        const isInvalidSessionResponse =
+          Boolean(headers['Authorization']) &&
+          (res.status === 401 ||
+            (res.status === 403 &&
+              (lowerErr.includes('invalid or expired session token') ||
+                lowerErr.includes('inactive, logged out'))));
+
+        if (isInvalidSessionResponse && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('rk:auth-invalid', {
+            detail: { status: res.status, error: errMessage }
+          }));
+        }
+
         return {
           success: false,
           status: res.status,
           timedOut: res.status === 504,
           code: data.code || null,
           latestProduct: data.latestProduct || null,
-          error: data.error || defaultError
+          error: errMessage
         };
       }
 

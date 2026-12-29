@@ -5,7 +5,7 @@ import { Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, Terminal, ShoppingBag
 import RKWatermark from '../../components/common/RKWatermark';
 
 export default function SuperAdminLoginPage() {
-  const { login, isAuthenticated, isSuperAdmin } = useAuth();
+  const { login, isAuthenticated, isSuperAdmin, user } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -73,6 +73,13 @@ export default function SuperAdminLoginPage() {
               Developer & System Console
             </p>
           </div>
+
+          {/* Role Switch Notice */}
+          {isAuthenticated && user && !isSuperAdmin && (
+            <div className="mb-5 p-3 bg-[#0F172A] border border-[#38BDF8]/40 text-[#E2E8F0] text-xs font-body">
+              Currently signed in as <strong className="text-[#38BDF8]">{user.email}</strong> ({user.role}). Enter Super Admin credentials below to access the developer console.
+            </div>
+          )}
 
           {/* Error Banner */}
           {error && (

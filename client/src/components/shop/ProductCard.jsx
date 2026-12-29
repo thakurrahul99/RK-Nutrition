@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Heart } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
+import { resolveProductPricing } from '../../utils/pricing';
 
 export default function ProductCard({ product, onSelectProduct }) {
   const navigate = useNavigate();
@@ -14,8 +15,6 @@ export default function ProductCard({ product, onSelectProduct }) {
     servingInfo,
     availability,
     images = [],
-    price,
-    salePrice,
     variants = []
   } = product;
 
@@ -29,8 +28,12 @@ export default function ProductCard({ product, onSelectProduct }) {
   const [imageError, setImageError] = useState(false);
 
   const mainImage = images && images.length > 0 ? images[0] : null;
-  const hasSale = typeof salePrice === 'number' && typeof price === 'number' && salePrice < price;
-  const discountPercent = hasSale ? Math.round(((price - salePrice) / price) * 100) : 0;
+  const {
+    regularPrice,
+    effectivePrice,
+    hasSale,
+    discountPercent
+  } = resolveProductPricing(product);
 
   const targetIdentifier = product?.slug || product?.id || product?._id;
   const productDetailPageUrl = `/product/${targetIdentifier}`;
@@ -185,19 +188,19 @@ export default function ProductCard({ product, onSelectProduct }) {
         {/* Price Row */}
         <div className="pt-2.5 border-t border-white/[0.05] flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-1.5 sm:gap-2">
-            {typeof price === 'number' ? (
+            {effectivePrice > 0 ? (
               hasSale ? (
                 <>
                   <span className="font-heading text-sm sm:text-base text-[#E11D2E] font-bold">
-                    {formatCurrency(salePrice)}
+                    {formatCurrency(effectivePrice)}
                   </span>
                   <span className="text-[11px] sm:text-xs text-[#666666] line-through font-mono">
-                    {formatCurrency(price)}
+                    {formatCurrency(regularPrice)}
                   </span>
                 </>
               ) : (
                 <span className="font-heading text-sm sm:text-base text-[#F5F4F2] font-bold">
-                  {formatCurrency(price)}
+                  {formatCurrency(effectivePrice)}
                 </span>
               )
             ) : (

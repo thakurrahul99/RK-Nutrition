@@ -5,7 +5,7 @@ import { Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, Terminal } from 'luci
 import RKWatermark from '../../components/common/RKWatermark';
 
 export default function AdminLoginPage() {
-  const { login, isAuthenticated, isClientAdmin } = useAuth();
+  const { login, isAuthenticated, isClientAdmin, user } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -77,6 +77,13 @@ export default function AdminLoginPage() {
               Products, Inventory, Orders & Payments
             </p>
           </div>
+
+          {/* Role Switch Notice */}
+          {isAuthenticated && user && !isClientAdmin && (
+            <div className="mb-5 p-3 bg-[#181818] border border-[#2E2E2E] text-[#CCCCCC] text-xs font-body">
+              Currently signed in as <strong className="text-[#F5F4F2]">{user.email}</strong> ({user.role}). Sign in below with Store Admin credentials.
+            </div>
+          )}
 
           {/* Error Banner */}
           {error && (

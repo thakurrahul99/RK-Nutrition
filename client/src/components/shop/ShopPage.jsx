@@ -7,6 +7,7 @@ import ProductFilters from './ProductFilters';
 import ProductGrid from './ProductGrid';
 import { useProducts } from '../../context/ProductContext';
 import { SlidersHorizontal, Eye } from 'lucide-react';
+import { resolveProductPricing } from '../../utils/pricing';
 
 const CATEGORY_TABS = [
   { id: 'all', label: 'All Products' },
@@ -87,8 +88,8 @@ export default function ShopPage({
       }
 
       // Price filter
-      if (selectedPriceRange !== 'all' && typeof product.price === 'number') {
-        const effectivePrice = product.salePrice ?? product.price;
+      if (selectedPriceRange !== 'all') {
+        const { effectivePrice } = resolveProductPricing(product);
         if (selectedPriceRange === 'under-3000' && effectivePrice >= 3000) return false;
         if (selectedPriceRange === '3000-plus' && effectivePrice < 3000) return false;
       }
@@ -102,13 +103,13 @@ export default function ShopPage({
         return b.name.localeCompare(a.name);
       }
       if (selectedSort === 'price-asc') {
-        const pA = a.salePrice ?? a.price ?? 0;
-        const pB = b.salePrice ?? b.price ?? 0;
+        const pA = resolveProductPricing(a).effectivePrice;
+        const pB = resolveProductPricing(b).effectivePrice;
         return pA - pB;
       }
       if (selectedSort === 'price-desc') {
-        const pA = a.salePrice ?? a.price ?? 0;
-        const pB = b.salePrice ?? b.price ?? 0;
+        const pA = resolveProductPricing(a).effectivePrice;
+        const pB = resolveProductPricing(b).effectivePrice;
         return pB - pA;
       }
       return 0; // featured

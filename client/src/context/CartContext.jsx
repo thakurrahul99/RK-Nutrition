@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { apiRequest } from '../services/api';
+import { resolveProductPricing } from '../utils/pricing';
 
 const CartContext = createContext(null);
 
@@ -131,9 +132,11 @@ export function CartProvider({ children }) {
     const variantId = variant?.id || 'standard';
     const cartItemId = `${product.id}__${variantId}`;
 
-    const effectivePrice = variant?.salePrice || variant?.price || product.salePrice || product.price || 0;
-    const originalPrice = variant?.price || product.price || effectivePrice;
-    const hasSale = originalPrice > effectivePrice;
+    const {
+      effectivePrice,
+      regularPrice: originalPrice,
+      hasSale
+    } = resolveProductPricing(product, variant);
 
     const availableStock = variant?.stock !== undefined ? variant.stock : (product.stock ?? 999);
     const productImage = product.image || (product.images && product.images[0]) || '';

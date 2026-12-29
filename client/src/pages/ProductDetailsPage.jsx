@@ -37,6 +37,7 @@ export default function ProductDetailsPage() {
 
   return (
     <ProductDetailPage
+      key={product.id || product.slug}
       product={product}
       onBackToShop={() => navigate('/products')}
     />

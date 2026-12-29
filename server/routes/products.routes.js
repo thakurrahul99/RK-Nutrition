@@ -443,7 +443,7 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
       }
     }
 
-    // Handle inventory fields cleanly without drifting parent vs variants
+    // Handle inventory & pricing consistency cleanly without drifting parent vs variants
     if (Array.isArray(data.variants)) {
       const normalizedVariants = sanitizeVariantsList(
         data.variants,
@@ -451,6 +451,23 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
         effectivePrice,
         data.stock !== undefined ? Number(data.stock) : existing.stock
       );
+      if (normalizedVariants.length === 1 && data.price !== undefined) {
+        const incomingFirstPrice = data.variants[0]?.price !== undefined ? Number(data.variants[0].price) : null;
+        const existingFirstPrice = existing.variants?.[0]?.price !== undefined ? Number(existing.variants[0].price) : null;
+        // If caller updated master price without touching the sole variant's price, keep variant synced
+        if (incomingFirstPrice === existingFirstPrice && effectivePrice !== existing.price) {
+          normalizedVariants[0].price = effectivePrice;
+        }
+        if (data.salePrice !== undefined) {
+          const incomingFirstSale = data.variants[0]?.salePrice ?? null;
+          const existingFirstSale = existing.variants?.[0]?.salePrice ?? null;
+          if (incomingFirstSale === existingFirstSale) {
+            const nextSale = updates.salePrice !== undefined ? updates.salePrice : existing.salePrice;
+            normalizedVariants[0].salePrice =
+              nextSale !== null && nextSale !== undefined && nextSale < normalizedVariants[0].price ? nextSale : null;
+          }
+        }
+      }
       updates.variants = normalizedVariants;
       if (normalizedVariants.length > 0) {
         updates.stock = normalizedVariants.reduce((sum, v) => sum + v.stock, 0);
@@ -461,36 +478,49 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
         }
         updates.stock = s;
       }
-    } else if (data.stock !== undefined) {
-      const newStock = Math.floor(Number(data.stock));
-      if (!Number.isFinite(newStock) || newStock < 0) {
-        return res.status(400).json({ success: false, error: 'Stock must be a valid non-negative integer.' });
+    } else {
+      if ((data.price !== undefined || data.salePrice !== undefined) && Array.isArray(existing.variants) && existing.variants.length === 1) {
+        const soleVariant = { ...existing.variants[0] };
+        if (data.price !== undefined) soleVariant.price = effectivePrice;
+        if (data.salePrice !== undefined) {
+          soleVariant.salePrice = updates.salePrice !== null && updates.salePrice < soleVariant.price ? updates.salePrice : null;
+        } else if (soleVariant.salePrice !== null && soleVariant.salePrice >= soleVariant.price) {
+          soleVariant.salePrice = null;
+        }
+        updates.variants = [soleVariant];
       }
-      if (Array.isArray(existing.variants) && existing.variants.length > 0) {
-        // Reconcile variant stocks proportionally/deterministically with scalar admin update
-        const updatedVariants = JSON.parse(JSON.stringify(existing.variants));
-        if (updatedVariants.length === 1) {
-          updatedVariants[0].stock = newStock;
-        } else {
-          const currentSum = updatedVariants.reduce((sum, v) => sum + Math.max(0, Number(v.stock) || 0), 0);
-          let delta = newStock - currentSum;
-          if (delta > 0) {
-            updatedVariants[0].stock = Math.max(0, Number(updatedVariants[0].stock) || 0) + delta;
-          } else if (delta < 0) {
-            let toRemove = Math.abs(delta);
-            for (const v of updatedVariants) {
-              const cur = Math.max(0, Number(v.stock) || 0);
-              const take = Math.min(cur, toRemove);
-              v.stock = cur - take;
-              toRemove -= take;
-              if (toRemove <= 0) break;
+      if (data.stock !== undefined) {
+        const newStock = Math.floor(Number(data.stock));
+        if (!Number.isFinite(newStock) || newStock < 0) {
+          return res.status(400).json({ success: false, error: 'Stock must be a valid non-negative integer.' });
+        }
+        const sourceVariants = Array.isArray(updates.variants) ? updates.variants : existing.variants;
+        if (Array.isArray(sourceVariants) && sourceVariants.length > 0) {
+          // Reconcile variant stocks proportionally/deterministically with scalar admin update
+          const updatedVariants = JSON.parse(JSON.stringify(sourceVariants));
+          if (updatedVariants.length === 1) {
+            updatedVariants[0].stock = newStock;
+          } else {
+            const currentSum = updatedVariants.reduce((sum, v) => sum + Math.max(0, Number(v.stock) || 0), 0);
+            let delta = newStock - currentSum;
+            if (delta > 0) {
+              updatedVariants[0].stock = Math.max(0, Number(updatedVariants[0].stock) || 0) + delta;
+            } else if (delta < 0) {
+              let toRemove = Math.abs(delta);
+              for (const v of updatedVariants) {
+                const cur = Math.max(0, Number(v.stock) || 0);
+                const take = Math.min(cur, toRemove);
+                v.stock = cur - take;
+                toRemove -= take;
+                if (toRemove <= 0) break;
+              }
             }
           }
+          updates.variants = updatedVariants;
+          updates.stock = updatedVariants.reduce((sum, v) => sum + v.stock, 0);
+        } else {
+          updates.stock = newStock;
         }
-        updates.variants = updatedVariants;
-        updates.stock = updatedVariants.reduce((sum, v) => sum + v.stock, 0);
-      } else {
-        updates.stock = newStock;
       }
     }
 

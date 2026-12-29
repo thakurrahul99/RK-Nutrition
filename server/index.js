@@ -53,6 +53,12 @@ if (!process.env.JWT_SECRET) {
     process.env.JWT_SECRET = 'dev_jwt_secret_change_in_production_2026';
   }
 }
+if (process.env.SUPER_ADMIN_PASSWORD) {
+  process.env.RK_EXPLICIT_SUPER_ADMIN_PASSWORD = 'true';
+}
+if (process.env.CLIENT_ADMIN_PASSWORD) {
+  process.env.RK_EXPLICIT_CLIENT_ADMIN_PASSWORD = 'true';
+}
 if (!process.env.SUPER_ADMIN_PASSWORD) {
   process.env.SUPER_ADMIN_PASSWORD = process.env.NODE_ENV === 'production'
     ? crypto.randomBytes(16).toString('hex')

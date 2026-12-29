@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, Heart, Trash2, ShoppingCart, ArrowRight } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
+import { resolveProductPricing } from '../../utils/pricing';
 
 export default function WishlistDrawer() {
   const {
@@ -132,7 +133,7 @@ export default function WishlistDrawer() {
             ) : (
               <div className="space-y-3">
                 {wishlistProducts.map((product) => {
-                  const effectivePrice = product.salePrice ?? product.price ?? 0;
+                  const { effectivePrice, regularPrice, hasSale } = resolveProductPricing(product);
                   const mainImage = product.images && product.images.length > 0 ? product.images[0] : null;
 
                   return (
@@ -175,9 +176,9 @@ export default function WishlistDrawer() {
                           <span className="font-heading font-black text-sm text-[#F5F4F2]">
                             {formatCurrency(effectivePrice)}
                           </span>
-                          {product.salePrice && product.price > product.salePrice && (
+                          {hasSale && (
                             <span className="text-xs text-[#666666] line-through font-mono">
-                              {formatCurrency(product.price)}
+                              {formatCurrency(regularPrice)}
                             </span>
                           )}
                         </div>

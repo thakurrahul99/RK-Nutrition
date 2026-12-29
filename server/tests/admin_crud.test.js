@@ -88,11 +88,21 @@ async function runAdminCrudTests() {
 
   const updateProductRes = await request('PUT', `/api/products/${newProductSlug}`, {
     price: 3299,
-    stock: 90
+    stock: 90,
+    variants: [{ id: 'var-single', name: '1 kg', price: 3299, salePrice: 2999, stock: 90 }]
   }, clientAdminToken);
   assert.strictEqual(updateProductRes.status, 200, 'Product should be updated');
   assert.strictEqual(updateProductRes.body.product.stock, 90);
-  console.log('  ✔ [PASS] Product UPDATE succeeded');
+
+  const syncedPriceUpdateRes = await request('PUT', `/api/products/${newProductSlug}`, {
+    price: 2899,
+    salePrice: 2499
+  }, clientAdminToken);
+  assert.strictEqual(syncedPriceUpdateRes.status, 200);
+  assert.strictEqual(syncedPriceUpdateRes.body.product.price, 2899);
+  assert.strictEqual(syncedPriceUpdateRes.body.product.variants[0].price, 2899);
+  assert.strictEqual(syncedPriceUpdateRes.body.product.variants[0].salePrice, 2499);
+  console.log('  ✔ [PASS] Product UPDATE & variant price sync succeeded');
 
   const duplicateRes = await request('POST', `/api/products/${newProductSlug}/duplicate`, {}, clientAdminToken);
   assert.strictEqual(duplicateRes.status, 201, 'Product duplication should succeed');

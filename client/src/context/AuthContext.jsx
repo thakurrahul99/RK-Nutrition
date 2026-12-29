@@ -123,6 +123,23 @@ export function AuthProvider({ children }) {
     };
 
     verifySession();
+
+    const handleAuthInvalid = () => {
+      setAuthToken(null);
+      setToken(null);
+      setUser(null);
+      try {
+        localStorage.removeItem('rk_auth_user');
+        localStorage.removeItem('rk_auth_token');
+        sessionStorage.removeItem('rk_auth_user');
+        sessionStorage.removeItem('rk_auth_token');
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    window.addEventListener('rk:auth-invalid', handleAuthInvalid);
+    return () => window.removeEventListener('rk:auth-invalid', handleAuthInvalid);
   }, []);
 
   const login = async (email, password, requestedPortal = null) => {
