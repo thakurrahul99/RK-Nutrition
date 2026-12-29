@@ -23,8 +23,9 @@ export default function ProductsPage() {
     ...categories.map((c) => ({ id: c.slug, label: c.name }))
   ], [categories]);
 
-  // URL query parameter for category
+  // URL query parameters for category and brand
   const categoryParam = searchParams.get('category') || 'all';
+  const brandParam = searchParams.get('brand') || 'all';
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,6 +33,17 @@ export default function ProductsPage() {
   const [selectedVariant, setSelectedVariant] = useState('');
   const [selectedPriceRange, setSelectedPriceRange] = useState('all');
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+
+  // Available brands derived dynamically from actual published products
+  const availableBrands = useMemo(() => {
+    const brandMap = new Map();
+    products.forEach((p) => {
+      const b = (p.brand && String(p.brand).trim()) || 'RK Nutrition';
+      const key = b.toLowerCase();
+      if (!brandMap.has(key)) brandMap.set(key, b);
+    });
+    return Array.from(brandMap.values()).sort((a, b) => a.localeCompare(b));
+  }, [products]);
 
   // Available variants from catalogue
   const availableVariants = useMemo(() => {
@@ -72,13 +84,22 @@ export default function ProductsPage() {
         }
       }
 
+      // Brand filter
+      if (brandParam !== 'all') {
+        const prodBrand = ((product.brand && String(product.brand).trim()) || 'RK Nutrition').toLowerCase();
+        if (prodBrand !== brandParam.toLowerCase()) {
+          return false;
+        }
+      }
+
       // Search query
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesName = product.name?.toLowerCase().includes(query);
+        const matchesBrand = ((product.brand && String(product.brand).trim()) || 'RK Nutrition').toLowerCase().includes(query);
         const matchesCat = product.category?.toLowerCase().includes(query);
         const matchesDesc = product.description?.toLowerCase().includes(query);
-        if (!matchesName && !matchesCat && !matchesDesc) {
+        if (!matchesName && !matchesBrand && !matchesCat && !matchesDesc) {
           return false;
         }
       }
@@ -116,7 +137,7 @@ export default function ProductsPage() {
       }
       return 0;
     });
-  }, [products, categoryParam, searchQuery, selectedVariant, selectedPriceRange, selectedSort]);
+  }, [products, categoryParam, brandParam, searchQuery, selectedVariant, selectedPriceRange, selectedSort]);
 
   // Category switch handler
   const handleSelectCategory = (id) => {
@@ -129,9 +150,21 @@ export default function ProductsPage() {
     }
   };
 
+  // Brand switch handler
+  const handleSelectBrand = (brandName) => {
+    if (!brandName || brandName === 'all') {
+      searchParams.delete('brand');
+      setSearchParams(searchParams);
+    } else {
+      searchParams.set('brand', brandName);
+      setSearchParams(searchParams);
+    }
+  };
+
   // Active filters flag
   const hasActiveFilters = 
     categoryParam !== 'all' || 
+    brandParam !== 'all' ||
     Boolean(searchQuery.trim()) || 
     Boolean(selectedVariant) || 
     selectedPriceRange !== 'all';
@@ -139,6 +172,7 @@ export default function ProductsPage() {
   // Reset filters
   const handleResetFilters = () => {
     searchParams.delete('category');
+    searchParams.delete('brand');
     setSearchParams(searchParams);
     setSearchQuery('');
     setSelectedVariant('');
@@ -217,6 +251,9 @@ export default function ProductsPage() {
             categories={categoryTabs}
             selectedCategory={categoryParam}
             onSelectCategory={handleSelectCategory}
+            availableBrands={availableBrands}
+            selectedBrand={brandParam}
+            onSelectBrand={handleSelectBrand}
             availableVariants={availableVariants}
             selectedVariant={selectedVariant}
             onSelectVariant={setSelectedVariant}

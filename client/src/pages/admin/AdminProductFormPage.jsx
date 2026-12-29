@@ -53,6 +53,7 @@ export default function AdminProductFormPage() {
     if (existingProduct) {
       return {
         name: existingProduct.name || '',
+        brand: existingProduct.brand || 'RK Nutrition',
         slug: existingProduct.slug || existingProduct.id || '',
         category: existingProduct.category || 'protein',
         sku: existingProduct.sku || '',
@@ -84,6 +85,7 @@ export default function AdminProductFormPage() {
     }
     return {
       name: '',
+      brand: 'RK Nutrition',
       slug: '',
       category: 'protein',
       sku: 'RK-PRO-0001',
@@ -510,6 +512,7 @@ export default function AdminProductFormPage() {
     const payload = {
       ...formData,
       name: cleanName,
+      brand: (formData.brand || '').trim() || 'RK Nutrition',
       slug: cleanSlug,
       sku: cleanSku,
       price: numericPrice,
@@ -658,6 +661,30 @@ export default function AdminProductFormPage() {
                 required
                 className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2.5 text-sm text-[#F5F4F2]"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-2">
+                Brand Name
+              </label>
+              <input
+                type="text"
+                list="rk-brand-suggestions"
+                value={formData.brand}
+                onChange={(e) => setFormData((prev) => ({ ...prev, brand: e.target.value }))}
+                placeholder="RK Nutrition"
+                maxLength={80}
+                className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2.5 text-sm text-[#F5F4F2]"
+              />
+              <datalist id="rk-brand-suggestions">
+                <option value="RK Nutrition" />
+                <option value="MyFitness" />
+                <option value="MuscleBlaze" />
+                <option value="Optimum Nutrition" />
+              </datalist>
+              <span className="text-[10px] font-mono text-[#666666] mt-1 block">
+                Defaults to RK Nutrition if left blank.
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

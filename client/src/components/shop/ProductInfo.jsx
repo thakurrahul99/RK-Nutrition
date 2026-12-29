@@ -34,6 +34,8 @@ export default function ProductInfo({ product }) {
     paymentRule = 'ALL'
   } = product;
 
+  const displayBrand = (brand && String(brand).trim()) || 'RK Nutrition';
+
   const displayDescription =
     (shortDescription && shortDescription.trim()) ||
     (description && description.trim()) ||
@@ -184,7 +186,7 @@ export default function ProductInfo({ product }) {
       </div>
 
       {/* Description & Key Product Highlights */}
-      {(displayDescription || brand || servingInfo) && (
+      {(displayDescription || displayBrand || servingInfo) && (
         <div className="space-y-3">
           {displayDescription && (
             <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed font-body whitespace-pre-line">
@@ -192,12 +194,12 @@ export default function ProductInfo({ product }) {
             </p>
           )}
 
-          {(brand || servingInfo) && (
+          {(displayBrand || servingInfo) && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-body pt-1">
-              {brand && (
+              {displayBrand && (
                 <div className="flex items-baseline gap-2">
                   <dt className="text-[#777777] shrink-0">Brand:</dt>
-                  <dd className="text-[#D4D4D4]">{brand}</dd>
+                  <dd className="text-[#D4D4D4]">{displayBrand}</dd>
                 </div>
               )}
               {servingInfo && (

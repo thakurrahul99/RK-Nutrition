@@ -44,10 +44,32 @@ const syncProductsCache = async () => {
   }
 };
 
+const normalizeBrand = (raw) => {
+  if (typeof raw !== 'string') return 'RK Nutrition';
+  const trimmed = raw.trim().slice(0, 80);
+  if (!trimmed) return 'RK Nutrition';
+  return sanitizeInput(trimmed);
+};
+
+const parseStrictBrand = (raw) => {
+  if (raw === undefined) return 'RK Nutrition';
+  if (typeof raw !== 'string') {
+    const err = new Error('Brand name must be a text string.');
+    err.statusCode = 400;
+    throw err;
+  }
+  return normalizeBrand(raw);
+};
+
+const withProductDefaults = (product) => {
+  const normalized = withNormalizedReturnPolicy(product);
+  return normalized ? { ...normalized, brand: normalizeBrand(normalized.brand) } : normalized;
+};
+
 // GET /api/products (Public & Admin Storefront — reads authoritative MongoDB)
 router.get('/', optionalAuthenticateToken, async (req, res) => {
   try {
-    const { scope, category, featured, search, sort, page = 1, limit = 50 } = req.query;
+    const { scope, category, brand, featured, search, sort, page = 1, limit = 50 } = req.query;
     const isAdmin = req.user?.role === 'CLIENT_ADMIN' || req.user?.role === 'SUPER_ADMIN';
 
     let items = await Product.find().lean();
@@ -63,6 +85,11 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
       items = items.filter((p) => p.category?.toLowerCase() === String(category).toLowerCase());
     }
 
+    if (brand && brand !== 'all') {
+      const targetBrand = String(brand).trim().toLowerCase();
+      items = items.filter((p) => normalizeBrand(p.brand).toLowerCase() === targetBrand);
+    }
+
     if (featured === 'true') {
       const featuredItems = items.filter((p) => p.featured);
       items = featuredItems.length > 0 ? featuredItems : items.slice(0, 3);
@@ -73,6 +100,7 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
       items = items.filter(
         (p) =>
           p.name?.toLowerCase().includes(q) ||
+          normalizeBrand(p.brand).toLowerCase().includes(q) ||
           p.sku?.toLowerCase().includes(q) ||
           p.category?.toLowerCase().includes(q) ||
           p.shortDescription?.toLowerCase().includes(q)
@@ -92,7 +120,7 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
     const totalCount = items.length;
     const paginatedItems = items
       .slice((pageNum - 1) * limitNum, pageNum * limitNum)
-      .map(withNormalizedReturnPolicy);
+      .map(withProductDefaults);
 
     res.json({
       success: true,
@@ -249,7 +277,7 @@ router.get('/:id', optionalAuthenticateToken, async (req, res) => {
     res.json({
       success: true,
       product: {
-        ...withNormalizedReturnPolicy(product),
+        ...withProductDefaults(product),
         reviewsCount: reviews.length,
         rating: avgRating
       }
@@ -330,6 +358,13 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Valid product slug is required.' });
     }
 
+    let normalizedBrand;
+    try {
+      normalizedBrand = parseStrictBrand(data.brand);
+    } catch (brandErr) {
+      return res.status(brandErr.statusCode || 400).json({ success: false, error: brandErr.message });
+    }
+
     let normalizedReturnPolicy;
     try {
       normalizedReturnPolicy = validateAndBuildReturnPolicy(data.returnPolicy);
@@ -373,6 +408,7 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
           id: slug,
           name: sanitizeInput(data.name.trim()),
           slug,
+          brand: normalizedBrand,
           category,
           sku,
           price,
@@ -488,6 +524,13 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
       updates.name = sanitizeInput(data.name.trim());
     }
     if (data.category !== undefined) updates.category = String(data.category).toLowerCase().trim();
+    if (data.brand !== undefined) {
+      try {
+        updates.brand = parseStrictBrand(data.brand);
+      } catch (brandErr) {
+        return res.status(brandErr.statusCode || 400).json({ success: false, error: brandErr.message });
+      }
+    }
 
     const effectivePrice = data.price !== undefined ? Number(data.price) : Number(existing.price);
     if (data.price !== undefined) {
@@ -644,7 +687,7 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
 
     res.json({
       success: true,
-      product: withNormalizedReturnPolicy(updatedProduct)
+      product: withProductDefaults(updatedProduct)
     });
   } catch (err) {
     logEvent('ERROR', 'PRODUCTS', 'Product update error', { error: err.message });
@@ -676,6 +719,7 @@ router.post('/:id/duplicate', authenticateToken, requireClientAdmin, async (req,
       id: duplicateId,
       slug: duplicateId,
       name: `${source.name} (Copy)`,
+      brand: normalizeBrand(cleanSource.brand),
       sku: duplicateSku,
       status: 'draft',
       returnPolicy: normalizeReturnPolicy(cleanSource.returnPolicy),
@@ -683,7 +727,7 @@ router.post('/:id/duplicate', authenticateToken, requireClientAdmin, async (req,
       updatedAt: now
     };
 
-    const created = withNormalizedReturnPolicy((await Product.create(duplicatedProduct)).toObject());
+    const created = withProductDefaults((await Product.create(duplicatedProduct)).toObject());
     await syncProductsCache();
 
     addLog('INFO', 'PRODUCTS', `Duplicated product: ${source.name} -> ${created.name} by ${req.user.name}`);

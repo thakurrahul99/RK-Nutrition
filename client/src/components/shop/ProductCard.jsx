@@ -9,6 +9,7 @@ export default function ProductCard({ product, onSelectProduct }) {
   const {
     id,
     name,
+    brand,
     category,
     shortDescription,
     description,
@@ -162,7 +163,7 @@ export default function ProductCard({ product, onSelectProduct }) {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C] block truncate">
-              {category || 'Performance Formulation'}
+              {(brand && brand.trim()) || 'RK Nutrition'} · {category || 'Performance Formulation'}
             </span>
             {availability === 'out-of-stock' && (
               <span className="text-[9px] font-mono uppercase tracking-wider text-red-400 shrink-0">

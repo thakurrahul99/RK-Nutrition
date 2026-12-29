@@ -53,6 +53,7 @@ export default function AdminProductListPage() {
       const query = searchQuery.trim().toLowerCase();
       const matchesSearch = !query || 
         p.name.toLowerCase().includes(query) || 
+        (p.brand || 'RK Nutrition').toLowerCase().includes(query) ||
         p.sku?.toLowerCase().includes(query) ||
         p.category?.toLowerCase().includes(query);
 
@@ -390,7 +391,7 @@ export default function AdminProductListPage() {
                               {product.name}
                             </Link>
                             <span className="text-[11px] font-mono text-[#777777] truncate block">
-                              slug: {product.slug || product.id}
+                              {(product.brand || 'RK Nutrition')} · slug: {product.slug || product.id}
                             </span>
                           </div>
                         </div>

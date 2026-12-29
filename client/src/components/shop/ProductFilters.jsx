@@ -4,6 +4,9 @@ export default function ProductFilters({
   categories = [],
   selectedCategory,
   onSelectCategory,
+  availableBrands = [],
+  selectedBrand = 'all',
+  onSelectBrand,
   availableVariants = [],
   selectedVariant,
   onSelectVariant,
@@ -64,6 +67,46 @@ export default function ProductFilters({
           ))}
         </div>
       </div>
+
+      {/* Brand Filter (Derived dynamically from published products) */}
+      {availableBrands.length > 0 && onSelectBrand && (
+        <div className="space-y-3">
+          <h4 className="text-xs font-mono uppercase tracking-widest text-[#8C8C8C]">
+            Brand
+          </h4>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => onSelectBrand('all')}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-heading uppercase tracking-wider transition-colors text-left cursor-pointer ${
+                selectedBrand === 'all'
+                  ? 'bg-white/[0.06] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
+                  : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-white/[0.03]'
+              }`}
+            >
+              <span>All Brands</span>
+              {selectedBrand === 'all' && <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />}
+            </button>
+            {availableBrands.map((brandName) => (
+              <button
+                key={brandName}
+                type="button"
+                onClick={() => onSelectBrand(brandName)}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-heading uppercase tracking-wider transition-colors text-left cursor-pointer ${
+                  selectedBrand.toLowerCase() === brandName.toLowerCase()
+                    ? 'bg-white/[0.06] text-[#F5F4F2] border-l-2 border-[#E11D2E]'
+                    : 'text-[#8C8C8C] hover:text-[#F5F4F2] hover:bg-white/[0.03]'
+                }`}
+              >
+                <span className="truncate">{brandName}</span>
+                {selectedBrand.toLowerCase() === brandName.toLowerCase() && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E] shrink-0" />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Variant Filter (Only if actual variants exist in available data) */}
       {availableVariants.length > 0 && (
