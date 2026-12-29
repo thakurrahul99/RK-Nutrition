@@ -1,11 +1,37 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { getDb, saveDb, addLog, Content, StoreSettings, AuditLog } from '../config/db.js';
-import { authenticateToken, requireSuperAdmin, requireClientAdmin } from '../middleware/auth.js';
-import { isSafeUrl } from '../utils/security.js';
+import { authenticateToken, requireSuperAdmin, requireClientAdmin, optionalAuthenticateToken } from '../middleware/auth.js';
+import { isSafeUrl, sanitizeInput } from '../utils/security.js';
 import { logEvent } from '../utils/logger.js';
 
 const router = Router();
+
+const sanitizeContentResponse = (contentDoc, { isSuperAdmin = false } = {}) => {
+  if (!contentDoc || typeof contentDoc !== 'object') return contentDoc;
+  const copy = JSON.parse(JSON.stringify(contentDoc));
+  if (copy.advanced && typeof copy.advanced === 'object') {
+    if (!isSuperAdmin) {
+      // Never expose server SMTP details to public visitors or non-super-admins
+      delete copy.advanced.smtp;
+    } else if (copy.advanced.smtp && typeof copy.advanced.smtp === 'object') {
+      const { pass: _omitPass, ...safeSmtp } = copy.advanced.smtp;
+      copy.advanced.smtp = safeSmtp;
+    }
+  }
+  return copy;
+};
+
+const sanitizeStringMap = (obj, allowedKeys = null) => {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (allowedKeys && !allowedKeys.includes(k)) continue;
+    if (typeof v === 'string') out[k] = sanitizeInput(v);
+    else if (typeof v === 'boolean' || typeof v === 'number') out[k] = v;
+  }
+  return out;
+};
 
 const syncContentToMongo = async (db) => {
   if (mongoose.connection.readyState === 1) {
@@ -14,8 +40,8 @@ const syncContentToMongo = async (db) => {
   }
 };
 
-// GET /api/content (Public read of website branding and copy)
-router.get('/', async (req, res) => {
+// GET /api/content (Public read — excludes sensitive server SMTP settings)
+router.get('/', optionalAuthenticateToken, async (req, res) => {
   try {
     const db = getDb();
     let content = db.content;
@@ -27,9 +53,10 @@ router.get('/', async (req, res) => {
         saveDb(db);
       }
     }
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     res.json({
       success: true,
-      content
+      content: sanitizeContentResponse(content, { isSuperAdmin })
     });
   } catch (err) {
     logEvent('ERROR', 'CONTENT', 'Content fetch error', { error: err.message });
@@ -280,17 +307,34 @@ router.put('/advanced', authenticateToken, requireSuperAdmin, async (req, res) =
     if (!db.content) db.content = {};
     if (!db.content.advanced) db.content.advanced = {};
 
-    if (seo) db.content.advanced.seo = { ...(db.content.advanced.seo || {}), ...seo };
-    if (analytics) db.content.advanced.analytics = { ...(db.content.advanced.analytics || {}), ...analytics };
-    if (smtp) db.content.advanced.smtp = { ...(db.content.advanced.smtp || {}), ...smtp };
+    if (seo && typeof seo === 'object') {
+      const safeSeo = sanitizeStringMap(seo, ['siteTitle', 'metaDescription', 'canonicalUrl', 'ogTitle', 'ogDescription', 'ogImage']);
+      if (safeSeo.canonicalUrl && !isSafeUrl(safeSeo.canonicalUrl)) delete safeSeo.canonicalUrl;
+      if (safeSeo.ogImage && !isSafeUrl(safeSeo.ogImage)) delete safeSeo.ogImage;
+      db.content.advanced.seo = { ...(db.content.advanced.seo || {}), ...safeSeo };
+    }
+    if (analytics && typeof analytics === 'object') {
+      db.content.advanced.analytics = {
+        ...(db.content.advanced.analytics || {}),
+        ...sanitizeStringMap(analytics, ['googleAnalyticsId', 'metaPixelId', 'enabled'])
+      };
+    }
+    if (smtp && typeof smtp === 'object') {
+      // Allow only non-secret SMTP metadata; secrets live in server env vars
+      db.content.advanced.smtp = {
+        ...(db.content.advanced.smtp || {}),
+        ...sanitizeStringMap(smtp, ['host', 'port', 'user', 'senderEmail', 'fromEmail'])
+      };
+      delete db.content.advanced.smtp.pass;
+    }
     if (maintenanceMode !== undefined) db.content.advanced.maintenanceMode = Boolean(maintenanceMode);
-    if (maintenanceMessage !== undefined) db.content.advanced.maintenanceMessage = String(maintenanceMessage).trim();
+    if (maintenanceMessage !== undefined) db.content.advanced.maintenanceMessage = sanitizeInput(String(maintenanceMessage).trim());
 
     await syncContentToMongo(db);
     saveDb(db);
     addLog('WARN', 'CONFIG', `Advanced configuration & SEO metadata updated by Super Admin (${req.user.name})`);
 
-    res.json({ success: true, advanced: db.content.advanced });
+    res.json({ success: true, advanced: sanitizeContentResponse(db.content, { isSuperAdmin: true }).advanced });
   } catch (err) {
     logEvent('ERROR', 'CONTENT', 'Advanced config update error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to update advanced settings.' });
@@ -301,7 +345,7 @@ router.put('/advanced', authenticateToken, requireSuperAdmin, async (req, res) =
 router.get('/logs', authenticateToken, requireSuperAdmin, async (req, res) => {
   try {
     const db = getDb();
-    let logs = db.logs || [];
+    let logs = (db.logs || []).map(({ userEmail: _omitEmail, ...safeLog }) => safeLog);
     if (mongoose.connection.readyState === 1) {
       const mongoLogs = await AuditLog.find().sort({ createdAt: -1 }).limit(200).lean();
       if (Array.isArray(mongoLogs) && mongoLogs.length > 0) {
@@ -332,9 +376,11 @@ router.get('/backup', authenticateToken, requireSuperAdmin, (req, res) => {
   addLog('INFO', 'BACKUP', `Database backup snapshot generated by Super Admin (${req.user.name})`);
 
   const sanitizedUsers = (db.users || []).map((u) => {
-    const { passwordHash, resetPasswordToken, resetPasswordExpires, ...safeUser } = u;
+    const { passwordHash: _ph, resetPasswordToken: _rt, resetPasswordExpires: _re, ...safeUser } = u;
     return safeUser;
   });
+
+  const sanitizedReviews = (db.reviews || []).map(({ userEmail: _ue, ...safeRev }) => safeRev);
 
   const sanitizedGateway = db.gatewayConfig
     ? {
@@ -349,12 +395,36 @@ router.get('/backup', authenticateToken, requireSuperAdmin, (req, res) => {
     database: {
       ...db,
       users: sanitizedUsers,
+      reviews: sanitizedReviews,
+      content: sanitizeContentResponse(db.content, { isSuperAdmin: true }),
       ...(sanitizedGateway ? { gatewayConfig: sanitizedGateway } : {})
     }
   });
 });
 
-// POST /api/content/restore (SUPER_ADMIN ONLY: Restore Database from Snapshot)
+const ALLOWED_RESTORE_STORE_SETTINGS_FIELDS = [
+  'storeName',
+  'contactEmail',
+  'supportEmail',
+  'supportPhone',
+  'secondaryPhone',
+  'shippingFee',
+  'freeShippingThreshold',
+  'dispatchHours',
+  'deliveryDays',
+  'taxGstPercent',
+  'taxPercent',
+  'gstin',
+  'fssaiLicense',
+  'currency',
+  'currencySymbol',
+  'operatingHours',
+  'businessHours',
+  'warehouseAddress',
+  'announcement'
+];
+
+// POST /api/content/restore (SUPER_ADMIN ONLY: Restore Content Snapshot Safely Without Overwriting Auth/Payments/Orders)
 router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) => {
   try {
     const { database } = req.body;
@@ -363,16 +433,43 @@ router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) =
     }
 
     const currentDb = getDb();
+    const nextContent = database.content && typeof database.content === 'object'
+      ? sanitizeContentResponse(database.content, { isSuperAdmin: true })
+      : currentDb.content;
+
+    const safeRestoredSettings = {};
+    if (database.storeSettings && typeof database.storeSettings === 'object' && !Array.isArray(database.storeSettings)) {
+      for (const field of ALLOWED_RESTORE_STORE_SETTINGS_FIELDS) {
+        if (database.storeSettings[field] !== undefined) {
+          safeRestoredSettings[field] = database.storeSettings[field];
+        }
+      }
+    }
+
+    const nextStoreSettings = Object.keys(safeRestoredSettings).length > 0
+      ? { ...(currentDb.storeSettings || {}), ...safeRestoredSettings }
+      : currentDb.storeSettings;
+
     const restoredDb = {
       ...currentDb,
-      ...database,
+      content: nextContent,
+      storeSettings: nextStoreSettings,
       users: currentDb.users,
+      orders: currentDb.orders,
+      logs: currentDb.logs,
       gatewayConfig: currentDb.gatewayConfig
     };
 
+    if (restoredDb.storeSettings) {
+      delete restoredDb.storeSettings.gatewayConfig;
+    }
+
     await syncContentToMongo(restoredDb);
+    if (Object.keys(safeRestoredSettings).length > 0 && mongoose.connection.readyState === 1) {
+      await StoreSettings.findOneAndUpdate({}, { $set: safeRestoredSettings }, { upsert: true });
+    }
     saveDb(restoredDb);
-    addLog('WARN', 'BACKUP', `Database restored from backup snapshot by Super Admin (${req.user.name})`);
+    addLog('WARN', 'BACKUP', `Database content snapshot restored by Super Admin (${req.user.name})`);
 
     res.json({
       success: true,

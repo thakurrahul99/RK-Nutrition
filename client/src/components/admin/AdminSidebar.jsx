@@ -1,5 +1,6 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useContent } from '../../context/ContentContext';
 import { useConfirmation } from '../../context/ConfirmationContext';
 import { 
   LayoutDashboard, 
@@ -35,6 +36,7 @@ const STORE_NAV_ITEMS = [
 
 export default function AdminSidebar({ isOpen, onClose }) {
   const { logout, adminUser, isSuperAdmin } = useAuth();
+  const { showToast } = useContent();
   const { confirm } = useConfirmation();
   const navigate = useNavigate();
 
@@ -48,8 +50,16 @@ export default function AdminSidebar({ isOpen, onClose }) {
       icon: LogOut
     });
     if (confirmed) {
-      logout();
+      const logoutPromise = logout();
       navigate('/admin/login', { replace: true });
+      const result = await logoutPromise;
+      if (result && result.serverRevoked === false) {
+        try {
+          showToast('Signed out locally, but server-side session revocation could not be confirmed.', 'warning');
+        } catch {
+          // Notification failure must never block logout
+        }
+      }
     }
   };
 

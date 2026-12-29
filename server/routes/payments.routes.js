@@ -78,6 +78,18 @@ router.put('/methods', authenticateToken, requireClientAdmin, async (req, res) =
       return res.status(503).json({ success: false, error: 'Database unavailable. Cannot save payment methods.' });
     }
 
+    const gwConfig = await resolveGatewayConfig();
+    const wantsEnableOnline = Boolean(methods.upi?.enabled === true || methods.card?.enabled === true);
+    if (wantsEnableOnline && (!gwConfig.isConfigured || gwConfig.provider !== 'razorpay')) {
+      return res.status(400).json({
+        success: false,
+        code: gwConfig.modeMismatch ? 'GATEWAY_MODE_MISMATCH' : 'GATEWAY_NOT_CONFIGURED',
+        error: gwConfig.modeMismatch
+          ? 'Cannot enable online payments while gateway test/live mode is mismatched.'
+          : 'Cannot enable UPI or Card payments until valid Razorpay credentials are configured.'
+      });
+    }
+
     const db = getDb();
     const updatedMethods = { ...db.paymentMethods };
     for (const key of ['cod', 'upi', 'card']) {
@@ -119,10 +131,11 @@ router.put('/methods', authenticateToken, requireClientAdmin, async (req, res) =
   }
 });
 
-// GET /api/payments/config & /api/payments/gateway-config (Admin & Super Admin Gateway Info — secrets strictly masked)
+// GET /api/payments/config & /api/payments/gateway-config (Role-scoped: secrets/keys strictly masked and SUPER_ADMIN only)
 const handleGetGatewayConfig = async (req, res) => {
   try {
     const cfg = await resolveGatewayConfig();
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const maskedSecret = cfg.keySecret
       ? `${cfg.keySecret.slice(0, 4)}••••••••${cfg.keySecret.slice(-4)}`
       : '';
@@ -136,14 +149,20 @@ const handleGetGatewayConfig = async (req, res) => {
         provider: cfg.provider || 'razorpay',
         mode: cfg.mode || 'test',
         sandboxMode: cfg.mode !== 'live',
-        keyId: cfg.keyId || '',
-        keySecretMasked: maskedSecret,
+        ...(isSuperAdmin
+          ? {
+              keyId: cfg.keyId || '',
+              keySecretMasked: maskedSecret,
+              webhookSecretMasked: maskedWebhook
+            }
+          : {}),
         hasWebhookSecret: Boolean(cfg.webhookSecret),
-        webhookSecretMasked: req.user?.role === 'SUPER_ADMIN' ? maskedWebhook : undefined,
         isConfigured: cfg.isConfigured,
+        modeMismatch: Boolean(cfg.modeMismatch),
+        configIssue: cfg.configIssue || null,
         statusMessage: cfg.isConfigured
           ? `Active in ${(cfg.mode || 'test').toUpperCase()} mode.`
-          : 'Payment Gateway credentials pending configuration.'
+          : (cfg.configIssue || 'Payment Gateway credentials pending configuration.')
       }
     });
   } catch (err) {
@@ -188,6 +207,23 @@ const handleUpdateGatewayConfig = async (req, res) => {
       webhookSecret !== undefined && !String(webhookSecret).includes('••••')
         ? String(webhookSecret).trim()
         : current.webhookSecret;
+
+    if (resolvedProvider === 'razorpay' && resolvedKeyId) {
+      if (resolvedMode === 'live' && resolvedKeyId.startsWith('rzp_test_')) {
+        return res.status(400).json({
+          success: false,
+          code: 'GATEWAY_MODE_MISMATCH',
+          error: 'Cannot save a Razorpay test key while gateway mode is set to live.'
+        });
+      }
+      if (resolvedMode === 'test' && resolvedKeyId.startsWith('rzp_live_')) {
+        return res.status(400).json({
+          success: false,
+          code: 'GATEWAY_MODE_MISMATCH',
+          error: 'Cannot save a Razorpay live key while gateway mode is set to test.'
+        });
+      }
+    }
 
     const isConfigured = Boolean(resolvedKeyId && resolvedKeySecret);
     const nextCfg = {
@@ -264,8 +300,8 @@ router.post('/validate-cart', async (req, res) => {
         success: true,
         allowedMethods: [
           ...(isCodGloballyEnabled ? ['COD'] : []),
-          ...(isUpiGloballyEnabled ? ['UPI'] : []),
-          ...(isCardGloballyEnabled ? ['CARD'] : [])
+          ...(isGatewayReady && isUpiGloballyEnabled ? ['UPI'] : []),
+          ...(isGatewayReady && isCardGloballyEnabled ? ['CARD'] : [])
         ],
         codAllowed: isCodGloballyEnabled,
         codBlockedReason: isCodGloballyEnabled ? null : 'Cash on Delivery is currently disabled in store settings.',
@@ -273,7 +309,7 @@ router.post('/validate-cart', async (req, res) => {
         gatewayProvider: gwConfig.provider,
         gatewayMode: gwConfig.mode,
         gatewayWarning: !isGatewayReady
-          ? 'Online payments are pending gateway API configuration.'
+          ? (gwConfig.configIssue || 'Online payments are pending gateway API configuration.')
           : null,
         summary: 'Empty cart'
       });
@@ -318,8 +354,8 @@ router.post('/validate-cart', async (req, res) => {
 
     const allowedMethods = [];
     if (codAllowed) allowedMethods.push('COD');
-    if (isUpiGloballyEnabled) allowedMethods.push('UPI');
-    if (isCardGloballyEnabled) allowedMethods.push('CARD');
+    if (isGatewayReady && isUpiGloballyEnabled) allowedMethods.push('UPI');
+    if (isGatewayReady && isCardGloballyEnabled) allowedMethods.push('CARD');
 
     res.json({
       success: true,
@@ -331,7 +367,7 @@ router.post('/validate-cart', async (req, res) => {
       gatewayProvider: gwConfig.provider,
       gatewayMode: gwConfig.mode,
       gatewayWarning: !isGatewayReady
-        ? 'Online payments are temporarily unavailable until Razorpay credentials are configured.'
+        ? (gwConfig.configIssue || 'Online payments are temporarily unavailable until Razorpay credentials are configured.')
         : null
     });
   } catch (err) {
@@ -363,8 +399,7 @@ router.post('/create-order', apiMutationLimiter, authenticateToken, async (req, 
         }
 
         const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
-        const isOwner = order.userId === req.user.id ||
-          (!order.userId && order.customer?.email?.toLowerCase() === (req.user.email || '').toLowerCase());
+        const isOwner = Boolean(order.userId && order.userId === req.user.id);
 
         if (!isAdmin && !isOwner) {
           return res.status(403).json({ success: false, error: 'Unauthorized to initiate payment for this order.' });
@@ -511,8 +546,7 @@ router.post('/verify', apiMutationLimiter, authenticateToken, async (req, res) =
         }
 
         const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
-        const isOwner = order.userId === req.user.id ||
-          (!order.userId && order.customer?.email?.toLowerCase() === (req.user.email || '').toLowerCase());
+        const isOwner = Boolean(order.userId && order.userId === req.user.id);
 
         if (!isAdmin && !isOwner) {
           return res.status(403).json({
@@ -679,6 +713,7 @@ router.post('/verify', apiMutationLimiter, authenticateToken, async (req, res) =
         const updatedOrder = await Order.findOneAndUpdate(
           {
             id: order.id,
+            isDeleted: { $ne: true },
             paymentStatus: { $in: ['PENDING', 'AUTHORIZED', 'FAILED'] },
             orderStatus: { $ne: 'CANCELLED' }
           },
@@ -695,7 +730,19 @@ router.post('/verify', apiMutationLimiter, authenticateToken, async (req, res) =
               'paymentDetails.failureCode': '',
               'paymentDetails.failureReason': '',
               'paymentDetails.verifiedAt': verifiedAt
-            }
+            },
+            ...(order.orderStatus === 'PENDING'
+              ? {
+                  $push: {
+                    statusHistory: {
+                      status: 'CONFIRMED',
+                      changedAt: verifiedAt.toISOString(),
+                      changedBy: 'Razorpay Verification',
+                      reason: `Payment ${razorpay_payment_id} captured`
+                    }
+                  }
+                }
+              : {})
           },
           { returnDocument: 'after' }
         ).lean();
@@ -708,6 +755,44 @@ router.post('/verify', apiMutationLimiter, authenticateToken, async (req, res) =
               verified: true,
               alreadyVerified: true,
               order: latest
+            });
+          }
+          if (latest?.orderStatus === 'CANCELLED') {
+            const lateDoc = await Order.findOneAndUpdate(
+              { id: order.id, paymentStatus: { $ne: 'PAID' } },
+              {
+                $set: {
+                  paymentStatus: 'PAID',
+                  needsManualRefund: true,
+                  isDeleted: false,
+                  deletedAt: null,
+                  deletedBy: '',
+                  'paymentDetails.gatewayPaymentId': razorpay_payment_id,
+                  'paymentDetails.signature': razorpay_signature,
+                  'paymentDetails.capturedAmountPaise': Number(rzpPayment.amount),
+                  'paymentDetails.currency': String(rzpPayment.currency || 'INR').toUpperCase(),
+                  'paymentDetails.method': rzpPayment.method || order.paymentMethod.toLowerCase(),
+                  'paymentDetails.gatewayStatus': 'captured',
+                  'paymentDetails.verifiedAt': verifiedAt
+                },
+                $push: {
+                  statusHistory: {
+                    status: 'CANCELLED',
+                    changedAt: verifiedAt.toISOString(),
+                    changedBy: 'Razorpay Verification',
+                    reason: `Late payment ${razorpay_payment_id} captured on cancelled order; flagged for refund`
+                  }
+                }
+              },
+              { returnDocument: 'after' }
+            ).lean();
+            if (lateDoc) syncOrderToMemory(lateDoc);
+            addLog('WARN', 'PAYMENTS', `Payment ${razorpay_payment_id} captured on already-cancelled Order ${order.id} — flagged for refund review.`);
+            return res.status(409).json({
+              success: false,
+              verified: false,
+              needsManualRefund: true,
+              error: 'Order expired or was cancelled before payment completed. Payment has been recorded and flagged for refund.'
             });
           }
           return res.status(409).json({
@@ -815,8 +900,7 @@ router.get('/status/:orderId', authenticateToken, async (req, res) => {
     }
 
     const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
-    const isOwner = order.userId === req.user.id ||
-      (!order.userId && order.customer?.email?.toLowerCase() === (req.user.email || '').toLowerCase());
+    const isOwner = Boolean(order.userId && order.userId === req.user.id);
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ success: false, error: 'Access denied.' });
     }
@@ -845,9 +929,11 @@ router.get('/status/:orderId', authenticateToken, async (req, res) => {
           );
 
           if (captured) {
+            const nowDate = new Date();
             const reconciled = await Order.findOneAndUpdate(
               {
                 id: order.id,
+                isDeleted: { $ne: true },
                 paymentStatus: { $in: ['PENDING', 'AUTHORIZED', 'FAILED'] },
                 orderStatus: { $ne: 'CANCELLED' }
               },
@@ -860,14 +946,32 @@ router.get('/status/:orderId', authenticateToken, async (req, res) => {
                   'paymentDetails.currency': 'INR',
                   'paymentDetails.method': captured.method || order.paymentMethod.toLowerCase(),
                   'paymentDetails.gatewayStatus': 'captured',
-                  'paymentDetails.verifiedAt': new Date()
-                }
+                  'paymentDetails.verifiedAt': nowDate
+                },
+                ...(order.orderStatus === 'PENDING'
+                  ? {
+                      $push: {
+                        statusHistory: {
+                          status: 'CONFIRMED',
+                          changedAt: nowDate.toISOString(),
+                          changedBy: 'Gateway Status Reconciliation',
+                          reason: `Payment ${captured.id} reconciled as captured`
+                        }
+                      }
+                    }
+                  : {})
               },
               { returnDocument: 'after' }
             ).lean();
 
             if (reconciled) {
               syncOrderToMemory(reconciled);
+              if (reconciled.userId) {
+                await Cart.updateOne(
+                  { userId: reconciled.userId },
+                  { $set: { items: [], appliedCoupon: null } }
+                ).catch(() => {});
+              }
               return res.json({
                 success: true,
                 reconciled: true,
@@ -1043,24 +1147,46 @@ router.post('/webhook', async (req, res) => {
             currency
           });
         } else if (order.orderStatus === 'CANCELLED') {
-          // Order already cancelled before late webhook payment arrived -> flag for immediate refund review
-          await Order.updateOne(
-            { id: order.id },
+          // Order already cancelled before late webhook payment arrived -> flag for immediate refund review & unarchive if needed
+          const lateTime = new Date();
+          const lateDoc = await Order.findOneAndUpdate(
+            { id: order.id, paymentStatus: { $ne: 'PAID' } },
             {
               $set: {
                 paymentStatus: 'PAID',
                 needsManualRefund: true,
+                isDeleted: false,
+                deletedAt: null,
+                deletedBy: '',
                 'paymentDetails.gatewayPaymentId': rzpPaymentId,
                 'paymentDetails.capturedAmountPaise': paidPaise,
+                'paymentDetails.currency': 'INR',
+                'paymentDetails.method': paymentEntity?.method || order.paymentMethod.toLowerCase(),
                 'paymentDetails.gatewayStatus': 'captured',
-                'paymentDetails.verifiedAt': new Date()
+                'paymentDetails.verifiedAt': lateTime
+              },
+              $push: {
+                statusHistory: {
+                  status: 'CANCELLED',
+                  changedAt: lateTime.toISOString(),
+                  changedBy: 'Razorpay Webhook',
+                  reason: `Late webhook payment ${rzpPaymentId} captured on cancelled order; flagged for refund`
+                }
               }
-            }
-          );
+            },
+            { returnDocument: 'after' }
+          ).lean();
+          if (lateDoc) syncOrderToMemory(lateDoc);
           addLog('WARN', 'PAYMENTS', `Late payment captured on already-cancelled Order ${order.id} — flagged for refund review.`);
         } else if (order.paymentStatus !== 'PAID') {
+          const webhookTime = new Date();
           const updated = await Order.findOneAndUpdate(
-            { id: order.id, paymentStatus: { $in: ['PENDING', 'AUTHORIZED', 'FAILED'] } },
+            {
+              id: order.id,
+              isDeleted: { $ne: true },
+              orderStatus: { $ne: 'CANCELLED' },
+              paymentStatus: { $in: ['PENDING', 'AUTHORIZED', 'FAILED'] }
+            },
             {
               $set: {
                 paymentStatus: 'PAID',
@@ -1072,15 +1198,67 @@ router.post('/webhook', async (req, res) => {
                 'paymentDetails.gatewayStatus': 'captured',
                 'paymentDetails.failureCode': '',
                 'paymentDetails.failureReason': '',
-                'paymentDetails.verifiedAt': new Date()
-              }
+                'paymentDetails.verifiedAt': webhookTime
+              },
+              ...(order.orderStatus === 'PENDING'
+                ? {
+                    $push: {
+                      statusHistory: {
+                        status: 'CONFIRMED',
+                        changedAt: webhookTime.toISOString(),
+                        changedBy: 'Razorpay Webhook',
+                        reason: `Webhook ${eventName} captured payment ${rzpPaymentId}`
+                      }
+                    }
+                  }
+                : {})
             },
             { returnDocument: 'after' }
           ).lean();
           if (updated) {
             syncOrderToMemory(updated);
+            if (updated.userId) {
+              await Cart.updateOne(
+                { userId: updated.userId },
+                { $set: { items: [], appliedCoupon: null } }
+              ).catch(() => {});
+            }
             if (updated.customer?.email) {
               await sendOrderConfirmationEmail(updated).catch(() => {});
+            }
+          } else {
+            // Concurrent cancellation/expiry may have flipped PENDING -> CANCELLED right before webhook write
+            const latestOrder = await Order.findOne({ id: order.id }).lean();
+            if (latestOrder?.orderStatus === 'CANCELLED' && latestOrder.paymentStatus !== 'PAID') {
+              const lateDoc = await Order.findOneAndUpdate(
+                { id: order.id, paymentStatus: { $ne: 'PAID' } },
+                {
+                  $set: {
+                    paymentStatus: 'PAID',
+                    needsManualRefund: true,
+                    isDeleted: false,
+                    deletedAt: null,
+                    deletedBy: '',
+                    'paymentDetails.gatewayPaymentId': rzpPaymentId,
+                    'paymentDetails.capturedAmountPaise': paidPaise,
+                    'paymentDetails.currency': 'INR',
+                    'paymentDetails.method': paymentEntity?.method || order.paymentMethod.toLowerCase(),
+                    'paymentDetails.gatewayStatus': 'captured',
+                    'paymentDetails.verifiedAt': webhookTime
+                  },
+                  $push: {
+                    statusHistory: {
+                      status: 'CANCELLED',
+                      changedAt: webhookTime.toISOString(),
+                      changedBy: 'Razorpay Webhook',
+                      reason: `Late webhook payment ${rzpPaymentId} captured concurrently with cancellation; flagged for refund`
+                    }
+                  }
+                },
+                { returnDocument: 'after' }
+              ).lean();
+              if (lateDoc) syncOrderToMemory(lateDoc);
+              addLog('WARN', 'PAYMENTS', `Late webhook captured on concurrently cancelled Order ${order.id} — flagged for refund review.`);
             }
           }
         }

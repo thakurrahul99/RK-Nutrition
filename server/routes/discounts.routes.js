@@ -3,6 +3,11 @@ import { getDb, saveDb, addLog, Coupon } from '../config/db.js';
 import { authenticateToken, requireClientAdmin, optionalAuthenticateToken } from '../middleware/auth.js';
 import { apiMutationLimiter } from '../middleware/rateLimiter.js';
 import { sanitizeInput } from '../utils/security.js';
+import {
+  normalizeCouponCode,
+  parseCouponExpiryEndIst,
+  validateCouponEligibility
+} from '../utils/coupons.js';
 import { logEvent } from '../utils/logger.js';
 
 const router = Router();
@@ -57,17 +62,32 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Percentage discount must be between 1% and 90%.' });
     }
 
+    const maxUsesNum = maxUses === undefined || maxUses === '' ? 100 : Math.floor(Number(maxUses));
+    if (!Number.isFinite(maxUsesNum) || maxUsesNum < 1) {
+      return res.status(400).json({ success: false, error: 'Maximum redemptions must be at least 1.' });
+    }
+
+    const perCustNum = perCustomerLimit === undefined || perCustomerLimit === '' ? 1 : Math.floor(Number(perCustomerLimit));
+    if (!Number.isFinite(perCustNum) || perCustNum < 1) {
+      return res.status(400).json({ success: false, error: 'Per-customer limit must be at least 1.' });
+    }
+
+    const rawExpiry = expiryDate ? String(expiryDate).trim() : '2027-12-31';
+    if (!parseCouponExpiryEndIst(rawExpiry)) {
+      return res.status(400).json({ success: false, error: 'Please provide a valid expiry date (YYYY-MM-DD).' });
+    }
+
     const newCoupon = {
       id: `coup-${Date.now()}`,
       code: cleanCode,
       discountType: normalizedType,
       discountValue: val,
       minCartValue: Math.max(0, Number(minCartValue) || 0),
-      maxUses: Math.max(0, Number(maxUses) || 100),
+      maxUses: maxUsesNum,
       usedCount: 0,
-      perCustomerLimit: Math.max(1, Number(perCustomerLimit) || 1),
+      perCustomerLimit: perCustNum,
       usedByCustomers: [],
-      expiryDate: expiryDate || '2027-12-31',
+      expiryDate: rawExpiry,
       isActive: isActive !== false,
       description: sanitizeInput(String(description || '').trim())
     };
@@ -133,9 +153,27 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
     }
 
     if (data.minCartValue !== undefined) updates.minCartValue = Math.max(0, Number(data.minCartValue) || 0);
-    if (data.maxUses !== undefined) updates.maxUses = Math.max(0, Number(data.maxUses) || 0);
-    if (data.perCustomerLimit !== undefined) updates.perCustomerLimit = Math.max(1, Number(data.perCustomerLimit) || 1);
-    if (data.expiryDate) updates.expiryDate = String(data.expiryDate);
+    if (data.maxUses !== undefined) {
+      const m = Math.floor(Number(data.maxUses));
+      if (!Number.isFinite(m) || m < 1) {
+        return res.status(400).json({ success: false, error: 'Maximum redemptions must be at least 1.' });
+      }
+      updates.maxUses = m;
+    }
+    if (data.perCustomerLimit !== undefined) {
+      const pc = Math.floor(Number(data.perCustomerLimit));
+      if (!Number.isFinite(pc) || pc < 1) {
+        return res.status(400).json({ success: false, error: 'Per-customer limit must be at least 1.' });
+      }
+      updates.perCustomerLimit = pc;
+    }
+    if (data.expiryDate !== undefined) {
+      const rawExpiry = String(data.expiryDate || '').trim();
+      if (!parseCouponExpiryEndIst(rawExpiry)) {
+        return res.status(400).json({ success: false, error: 'Please provide a valid expiry date (YYYY-MM-DD).' });
+      }
+      updates.expiryDate = rawExpiry;
+    }
     if (data.isActive !== undefined) updates.isActive = Boolean(data.isActive);
     if (data.description !== undefined) updates.description = sanitizeInput(String(data.description).trim());
 
@@ -190,39 +228,19 @@ router.post('/validate', apiMutationLimiter, optionalAuthenticateToken, async (r
       return res.status(400).json({ success: false, error: 'Coupon code is required.' });
     }
 
-    const cleanCode = code.trim().toUpperCase();
+    const cleanCode = normalizeCouponCode(code);
     const coupon = await Coupon.findOne({ code: cleanCode }).lean();
-
-    if (!coupon || !coupon.isActive) {
-      return res.status(400).json({ success: false, error: 'Invalid or inactive coupon code.' });
-    }
-
-    if (coupon.expiryDate && new Date(coupon.expiryDate) < new Date()) {
-      return res.status(400).json({ success: false, error: 'This coupon code has expired.' });
-    }
-
-    if (coupon.maxUses && (coupon.usedCount || 0) >= coupon.maxUses) {
-      return res.status(400).json({ success: false, error: 'This coupon usage limit has been reached.' });
-    }
-
-    if (req.user?.id && coupon.perCustomerLimit) {
-      const customerUses = (coupon.usedByCustomers || []).filter((id) => id === req.user.id).length;
-      if (customerUses >= coupon.perCustomerLimit) {
-        return res.status(400).json({ success: false, error: 'You have already reached the usage limit for this coupon.' });
-      }
-    }
-
     const subtotalNum = Number(subtotal) || 0;
-    if (coupon.minCartValue && subtotalNum < coupon.minCartValue) {
-      return res.status(400).json({
-        success: false,
-        error: `Add items worth ₹${coupon.minCartValue - subtotalNum} more to apply this coupon (Minimum order value: ₹${coupon.minCartValue}).`
-      });
-    }
 
-    const discount = coupon.discountType === 'percentage'
-      ? Math.round((subtotalNum * coupon.discountValue) / 100)
-      : Math.min(coupon.discountValue, subtotalNum);
+    const check = validateCouponEligibility({
+      coupon,
+      userId: req.user?.id || null,
+      subtotal: subtotalNum
+    });
+
+    if (!check.valid) {
+      return res.status(400).json({ success: false, error: check.error });
+    }
 
     res.json({
       success: true,
@@ -230,7 +248,7 @@ router.post('/validate', apiMutationLimiter, optionalAuthenticateToken, async (r
         code: coupon.code,
         discountType: coupon.discountType,
         discountValue: coupon.discountValue,
-        discountAmount: discount,
+        discountAmount: check.discountAmount,
         minCartValue: coupon.minCartValue,
         description: coupon.description
       }

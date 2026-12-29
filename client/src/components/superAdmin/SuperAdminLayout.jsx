@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { useContent } from '../../context/ContentContext';
 import SuperAdminSidebar from './SuperAdminSidebar';
 import SuperAdminHeader from './SuperAdminHeader';
-import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 export default function SuperAdminLayout() {
   const { isAuthenticated, isSuperAdmin, isLoading } = useAuth();
-  const { toast } = useContent();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // If session is verifying with backend
@@ -46,20 +43,6 @@ export default function SuperAdminLayout() {
           <Outlet />
         </main>
       </div>
-
-      {/* Real-time System Toast Feedback */}
-      {toast && (
-        <aside
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-[#0F172A] border border-[#1E293B] shadow-2xl text-xs font-mono text-[#F1F5F9] animate-bounce-short"
-        >
-          {toast.type === 'error' && <AlertCircle className="w-4 h-4 text-[#F43F5E] shrink-0" />}
-          {toast.type === 'info' && <Info className="w-4 h-4 text-[#38BDF8] shrink-0" />}
-          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />}
-          <span className="max-w-xs">{toast.message}</span>
-        </aside>
-      )}
     </div>
   );
 }

@@ -12,7 +12,8 @@ const couponSchema = new mongoose.Schema({
   usedByCustomers: [{ type: String }],
   expiryDate: { type: String, required: true },
   isActive: { type: Boolean, default: true, index: true },
-  description: { type: String, default: '', trim: true }
+  description: { type: String, default: '', trim: true },
+  appliedRestorations: { type: [String], default: [] }
 }, { timestamps: true });
 
 export const Coupon = mongoose.models.Coupon || mongoose.model('Coupon', couponSchema);

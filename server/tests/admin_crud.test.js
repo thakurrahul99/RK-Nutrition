@@ -223,9 +223,30 @@ async function runAdminCrudTests() {
   assert.strictEqual(updateOrderStatusRes.status, 200, 'Order status update should succeed');
   console.log('  ✔ [PASS] Order status UPDATE succeeded');
 
-  const deleteOrderRes = await request('DELETE', `/api/orders/${testOrderId}`, null, clientAdminToken);
-  assert.strictEqual(deleteOrderRes.status, 200, 'Order DELETE should succeed');
-  console.log('  ✔ [PASS] Order DELETE succeeded');
+  const blockedDeleteRes = await request('DELETE', `/api/orders/${testOrderId}`, null, clientAdminToken);
+  assert.strictEqual(blockedDeleteRes.status, 400, 'Deleting DELIVERED/PAID order should be blocked');
+  console.log('  ✔ [PASS] Paid/delivered order deletion safely blocked');
+
+  const cancelOrderRes = await request('POST', '/api/orders', {
+    customer: {
+      name: 'Archive Test User',
+      email: 'archivetest@example.com',
+      phone: '9876500001',
+      address: '123 Test Street',
+      city: 'Delhi',
+      state: 'Delhi',
+      pincode: '110001'
+    },
+    items: [{ productId: 'rk-whey-protein-isolate', variantId: 'var-1', quantity: 1 }],
+    paymentMethod: 'COD'
+  }, clientAdminToken);
+  assert.strictEqual(cancelOrderRes.status, 201);
+  const archivableId = cancelOrderRes.body.order.id;
+  const doCancel = await request('PUT', `/api/orders/${archivableId}/cancel`, {}, clientAdminToken);
+  assert.strictEqual(doCancel.status, 200);
+  const deleteOrderRes = await request('DELETE', `/api/orders/${archivableId}`, null, clientAdminToken);
+  assert.strictEqual(deleteOrderRes.status, 200, 'Cancelled unpaid order archival DELETE should succeed');
+  console.log('  ✔ [PASS] Cancelled unpaid order archival DELETE succeeded');
 
   // 8. Super Admin Content & Backup/Restore
   const updateHomepageRes = await request('PUT', '/api/content/homepage', {

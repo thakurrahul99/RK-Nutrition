@@ -34,7 +34,7 @@ export default function AdminStoreSettingsPage() {
     businessHours: 'Mon - Sat: 9:00 AM - 7:00 PM IST',
     announcement: {
       enabled: true,
-      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10',
+      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10',
       linkText: 'SHOP NOW',
       linkHref: '/products'
     }
@@ -190,7 +190,7 @@ export default function AdminStoreSettingsPage() {
                 type="text"
                 value={settings.announcement?.text || ''}
                 onChange={(e) => handleAnnouncementChange('text', e.target.value)}
-                placeholder="e.g. OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10"
+                placeholder="e.g. OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10"
                 className="w-full bg-[#181818] border border-[#2C2C2C] focus:border-[#E11D2E] px-3 py-2 text-xs text-[#F5F4F2] focus:outline-none"
               />
             </div>

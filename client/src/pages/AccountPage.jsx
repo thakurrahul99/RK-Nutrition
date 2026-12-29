@@ -23,6 +23,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useContent } from '../context/ContentContext';
 import { useConfirmation } from '../context/ConfirmationContext';
 import { apiRequest } from '../services/api';
 import DocumentMeta from '../components/common/DocumentMeta';
@@ -31,6 +32,7 @@ import { readOrderItemPolicySnapshot, STATUTORY_CONSUMER_NOTE } from '../utils/r
 
 export default function AccountPage() {
   const navigate = useNavigate();
+  const { showToast } = useContent();
   const { confirm } = useConfirmation();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'overview';
@@ -75,7 +77,8 @@ export default function AccountPage() {
   const [profileForm, setProfileForm] = useState({
     name: '',
     email: '',
-    phone: ''
+    phone: '',
+    currentPassword: ''
   });
   const [profileSubmitting, setProfileSubmitting] = useState(false);
   const [profileMessage, setProfileMessage] = useState({ type: '', text: '' });
@@ -108,8 +111,16 @@ export default function AccountPage() {
       icon: LogOut
     });
     if (confirmed) {
-      logout();
+      const logoutPromise = logout();
       navigate('/login', { replace: true });
+      const result = await logoutPromise;
+      if (result && result.serverRevoked === false) {
+        try {
+          showToast('Signed out locally, but server-side session revocation could not be confirmed.', 'warning');
+        } catch {
+          // Notification failure must never block logout
+        }
+      }
     }
   };
 
@@ -119,7 +130,8 @@ export default function AccountPage() {
       setProfileForm({
         name: user.name || '',
         email: user.email || '',
-        phone: user.phone || ''
+        phone: user.phone || '',
+        currentPassword: ''
       });
     }
   }, [user]);
@@ -324,6 +336,7 @@ export default function AccountPage() {
     try {
       const res = await updateProfile(profileForm);
       if (res.success) {
+        setProfileForm((prev) => ({ ...prev, currentPassword: '' }));
         setProfileMessage({ type: 'success', text: 'Personal details updated successfully.' });
       } else {
         setProfileMessage({ type: 'error', text: res.error || 'Failed to update profile.' });
@@ -1083,6 +1096,22 @@ export default function AccountPage() {
                   className="w-full bg-[#111111] border border-[#2E2E2E] focus:border-[#E11D2E] px-4 py-3 text-sm text-[#F5F4F2] font-body outline-none transition-colors"
                 />
               </div>
+
+              {user?.email && profileForm.email.trim().toLowerCase() !== user.email.toLowerCase() && (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#E11D2E]">
+                    Confirm Current Password to Change Email
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={profileForm.currentPassword}
+                    onChange={(e) => setProfileForm({ ...profileForm, currentPassword: e.target.value })}
+                    placeholder="Enter current password"
+                    className="w-full bg-[#111111] border border-[#E11D2E]/60 focus:border-[#E11D2E] px-4 py-3 text-sm text-[#F5F4F2] font-body outline-none transition-colors"
+                  />
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#A3A3A3]">

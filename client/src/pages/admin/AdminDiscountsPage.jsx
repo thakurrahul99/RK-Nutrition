@@ -32,6 +32,7 @@ export default function AdminDiscountsPage() {
     discountValue: '',
     minCartValue: '',
     maxUses: 100,
+    perCustomerLimit: 1,
     expiryDate: '2027-12-31',
     description: '',
     isActive: true
@@ -96,6 +97,7 @@ export default function AdminDiscountsPage() {
       discountValue: '',
       minCartValue: '',
       maxUses: 100,
+      perCustomerLimit: 1,
       expiryDate: '2027-12-31',
       description: '',
       isActive: true
@@ -112,6 +114,7 @@ export default function AdminDiscountsPage() {
       discountValue: c.discountValue,
       minCartValue: c.minCartValue || '',
       maxUses: c.maxUses || 100,
+      perCustomerLimit: c.perCustomerLimit || 1,
       expiryDate: c.expiryDate || '2027-12-31',
       description: c.description || '',
       isActive: c.isActive !== false
@@ -172,6 +175,7 @@ export default function AdminDiscountsPage() {
           discountValue: '',
           minCartValue: '',
           maxUses: 100,
+          perCustomerLimit: 1,
           expiryDate: '2027-12-31',
           description: '',
           isActive: true
@@ -437,16 +441,31 @@ export default function AdminDiscountsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[10px] font-mono uppercase text-[#A0A0A0] mb-1">
-                  Expiry Date
-                </label>
-                <input
-                  type="date"
-                  value={newCoupon.expiryDate}
-                  onChange={(e) => setNewCoupon({ ...newCoupon, expiryDate: e.target.value })}
-                  className="w-full bg-[#181818] border border-[#2C2C2C] focus:border-[#E11D2E] px-3 py-2 text-xs text-[#F5F4F2] focus:outline-none"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#A0A0A0] mb-1">
+                    Per-Customer Limit
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={newCoupon.perCustomerLimit}
+                    onChange={(e) => setNewCoupon({ ...newCoupon, perCustomerLimit: e.target.value })}
+                    className="w-full bg-[#181818] border border-[#2C2C2C] focus:border-[#E11D2E] px-3 py-2 text-xs text-[#F5F4F2] font-mono focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#A0A0A0] mb-1">
+                    Expiry Date
+                  </label>
+                  <input
+                    type="date"
+                    value={newCoupon.expiryDate}
+                    onChange={(e) => setNewCoupon({ ...newCoupon, expiryDate: e.target.value })}
+                    className="w-full bg-[#181818] border border-[#2C2C2C] focus:border-[#E11D2E] px-3 py-2 text-xs text-[#F5F4F2] focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div>

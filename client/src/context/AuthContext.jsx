@@ -184,7 +184,11 @@ export function AuthProvider({ children }) {
     };
   };
 
-  const logout = () => {
+  const logout = async (options = {}) => {
+    const activeToken = token || getAuthToken();
+    const allSessions = Boolean(options?.allSessions);
+
+    // Clear local credentials immediately so sensitive tokens are never left accessible in storage
     setAuthToken(null);
     setToken(null);
     setUser(null);
@@ -196,7 +200,54 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore storage errors
     }
-    logActivity('User signed out of session', 'auth');
+
+    if (!activeToken) {
+      logActivity('Local session cleared (no active server token)', 'auth');
+      return { success: true, localSignedOut: true, serverRevoked: false };
+    }
+
+    try {
+      const res = await apiRequest('/auth/logout', {
+        method: 'POST',
+        timeoutMs: 8000,
+        headers: { Authorization: `Bearer ${activeToken}` },
+        body: JSON.stringify({ allSessions })
+      });
+
+      if (res?.success && res.serverRevoked === true) {
+        logActivity(
+          allSessions
+            ? 'Signed out from all devices (server confirmed)'
+            : 'User signed out of current session (server confirmed)',
+          'auth'
+        );
+        return {
+          success: true,
+          localSignedOut: true,
+          serverRevoked: true,
+          scope: res.scope || (allSessions ? 'all_sessions' : 'current_device')
+        };
+      }
+
+      const errMsg = res?.error || 'Signed out locally, but server-side session revocation could not be confirmed.';
+      logActivity('Signed out locally (server revocation unconfirmed)', 'warn');
+      return {
+        success: false,
+        localSignedOut: true,
+        serverRevoked: false,
+        status: res?.status || 0,
+        error: errMsg
+      };
+    } catch (err) {
+      logActivity('Signed out locally (server unreachable during revocation)', 'warn');
+      return {
+        success: false,
+        localSignedOut: true,
+        serverRevoked: false,
+        status: 0,
+        error: err?.message || 'Signed out locally, but the server could not be reached to revoke your session.'
+      };
+    }
   };
 
   const updateProfile = async (updates) => {
@@ -206,8 +257,10 @@ export function AuthProvider({ children }) {
     });
 
     if (res.success && res.user) {
+      const nextToken = res.token || token;
       setUser(res.user);
-      persistUserSession(res.user, token);
+      if (res.token) setToken(res.token);
+      persistUserSession(res.user, nextToken);
       logActivity('User profile details updated', 'settings');
       return { success: true, user: res.user };
     }

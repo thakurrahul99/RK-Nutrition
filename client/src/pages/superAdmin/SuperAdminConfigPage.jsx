@@ -31,6 +31,9 @@ export default function SuperAdminConfigPage() {
     keyId: '',
     keySecret: '',
     webhookSecret: '',
+    keySecretMasked: '',
+    webhookSecretMasked: '',
+    hasWebhookSecret: false,
     sandboxMode: true,
     isConfigured: false
   });
@@ -74,8 +77,11 @@ export default function SuperAdminConfigPage() {
         ...prev,
         provider: res.gatewayConfig.provider || 'razorpay',
         keyId: res.gatewayConfig.keyId || '',
-        keySecret: res.gatewayConfig.keySecret || '',
-        webhookSecret: res.gatewayConfig.webhookSecret || '',
+        keySecret: '',
+        webhookSecret: '',
+        keySecretMasked: res.gatewayConfig.keySecretMasked || '',
+        webhookSecretMasked: res.gatewayConfig.webhookSecretMasked || '',
+        hasWebhookSecret: Boolean(res.gatewayConfig.hasWebhookSecret),
         sandboxMode: res.gatewayConfig.sandboxMode !== false,
         isConfigured: Boolean(res.gatewayConfig.isConfigured)
       }));
@@ -396,20 +402,25 @@ export default function SuperAdminConfigPage() {
                 type={showSecret ? 'text' : 'password'}
                 value={gatewayForm.keySecret}
                 onChange={(e) => setGatewayForm({ ...gatewayForm, keySecret: e.target.value })}
-                placeholder="••••••••••••••••••••••••••••••••"
+                placeholder={gatewayForm.keySecretMasked || 'Enter new Key Secret (leave blank to keep existing)'}
                 className="w-full bg-[#0F172A] border border-[#1E293B] focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F1F5F9] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs uppercase text-[#94A3B8] mb-1">
-                Webhook Secret (For Payment Settlement Verification)
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs uppercase text-[#94A3B8]">
+                  Webhook Secret (For Payment Settlement Verification)
+                </label>
+                {gatewayForm.hasWebhookSecret && (
+                  <span className="text-[10px] text-[#10B981]">Saved on server</span>
+                )}
+              </div>
               <input
-                type="text"
+                type={showSecret ? 'text' : 'password'}
                 value={gatewayForm.webhookSecret}
                 onChange={(e) => setGatewayForm({ ...gatewayForm, webhookSecret: e.target.value })}
-                placeholder="webhook_secret_key"
+                placeholder={gatewayForm.webhookSecretMasked || 'Enter new Webhook Secret (leave blank to keep existing)'}
                 className="w-full bg-[#0F172A] border border-[#1E293B] focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F1F5F9] focus:outline-none"
               />
             </div>
@@ -621,9 +632,12 @@ export default function SuperAdminConfigPage() {
             </div>
           </div>
 
-          {/* SMTP Mailer */}
+          {/* SMTP Mailer Metadata (Read-Only with respect to live mailer transport) */}
           <div className="p-4 bg-[#0F172A] border border-[#1E293B] space-y-3">
-            <span className="text-xs uppercase font-bold text-[#38BDF8] block">SMTP Notification Relay</span>
+            <span className="text-xs uppercase font-bold text-[#38BDF8] block">SMTP Notification Metadata</span>
+            <p className="text-[11px] text-[#EAB308] font-body">
+              Display metadata only: live outbound email transport uses server environment variables (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM). Updating fields below does not modify the active server mailer.
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[10px] uppercase text-[#94A3B8] mb-1">SMTP Server Host</label>

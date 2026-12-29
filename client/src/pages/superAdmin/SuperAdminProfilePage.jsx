@@ -9,7 +9,8 @@ export default function SuperAdminProfilePage() {
 
   const [profileForm, setProfileForm] = useState({
     name: adminUser?.name || 'Developer Lead',
-    email: adminUser?.email || 'developer@rknutrition.com'
+    email: adminUser?.email || 'developer@rknutrition.com',
+    currentPassword: ''
   });
 
   const [passwordForm, setPasswordForm] = useState({
@@ -28,6 +29,7 @@ export default function SuperAdminProfilePage() {
 
     const res = await updateProfile(profileForm);
     if (res.success) {
+      setProfileForm((prev) => ({ ...prev, currentPassword: '' }));
       showToast('Developer profile updated.', 'success');
     } else {
       showToast(res.error || 'Failed to update profile.', 'error');
@@ -107,6 +109,20 @@ export default function SuperAdminProfilePage() {
                 className="w-full bg-[#0F172A] border border-[#1E293B] focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F1F5F9] focus:outline-none"
               />
             </div>
+
+            {adminUser?.email && profileForm.email.trim().toLowerCase() !== adminUser.email.toLowerCase() && (
+              <div>
+                <label className="block text-xs uppercase text-[#38BDF8] mb-1">Confirm Current Password to Change Email</label>
+                <input
+                  type="password"
+                  required
+                  value={profileForm.currentPassword}
+                  onChange={(e) => setProfileForm({ ...profileForm, currentPassword: e.target.value })}
+                  placeholder="Enter current password"
+                  className="w-full bg-[#0F172A] border border-[#38BDF8]/60 focus:border-[#38BDF8] px-3 py-2 text-xs text-[#F1F5F9] focus:outline-none"
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-xs uppercase text-[#94A3B8] mb-1">Role Privileges</label>

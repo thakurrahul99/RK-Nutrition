@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { brandConfig } from '../config/brandConfig';
 import { broadcastSync, subscribeSync } from '../utils/syncBus';
@@ -72,7 +73,7 @@ const DEFAULT_CONTENT = {
       enabled: true,
       isActive: true,
       heading: 'OFFICIAL LAUNCH OFFER',
-      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10',
+      text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10',
       linkText: 'SHOP NOW',
       linkHref: '/products',
       ctaText: 'SHOP NOW',
@@ -208,12 +209,34 @@ export function ContentProvider({ children }) {
   });
 
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const lastSyncRef = useRef(0);
 
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type, id: Date.now() });
-    setTimeout(() => setToast(null), 3500);
-  };
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((message, type = 'success') => {
+    if (!message) return;
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message: String(message), type, id: Date.now() });
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, type === 'warning' || type === 'error' ? 5000 : 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const refreshContent = useCallback(async () => {
     const [contentRes, settingsRes] = await Promise.all([
@@ -449,6 +472,37 @@ export function ContentProvider({ children }) {
       }}
     >
       {children}
+      {toast && (
+        <aside
+          data-testid="global-toast"
+          data-toast-type={toast.type}
+          role={toast.type === 'error' || toast.type === 'warning' ? 'alert' : 'status'}
+          aria-live={toast.type === 'error' || toast.type === 'warning' ? 'assertive' : 'polite'}
+          className={`fixed bottom-24 left-4 right-4 sm:bottom-28 sm:left-auto sm:right-8 sm:max-w-sm z-[120] flex items-start gap-3 px-4 py-3 border shadow-2xl text-xs font-mono leading-relaxed ${
+            toast.type === 'warning'
+              ? 'bg-[#1A1508] border-[#EAB308]/60 text-[#FEF3C7]'
+              : toast.type === 'error'
+              ? 'bg-[#1A0D0E] border-[#E11D2E]/60 text-[#FFE4E6]'
+              : toast.type === 'info'
+              ? 'bg-[#0F172A] border-[#38BDF8]/50 text-[#E0F2FE]'
+              : 'bg-[#141414] border-[#2E2E2E] text-[#F5F4F2]'
+          }`}
+        >
+          {toast.type === 'warning' && <AlertTriangle className="w-4 h-4 text-[#EAB308] shrink-0 mt-0.5" />}
+          {toast.type === 'error' && <AlertCircle className="w-4 h-4 text-[#E11D2E] shrink-0 mt-0.5" />}
+          {toast.type === 'info' && <Info className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />}
+          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />}
+          <span className="flex-1 break-words">{toast.message}</span>
+          <button
+            type="button"
+            onClick={dismissToast}
+            aria-label="Dismiss notification"
+            className="text-current opacity-60 hover:opacity-100 shrink-0 mt-0.5 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </aside>
+      )}
     </ContentContext.Provider>
   );
 }

@@ -66,6 +66,7 @@ const productSchema = new mongoose.Schema({
   },
   seoTitle: { type: String, default: '', trim: true },
   seoDescription: { type: String, default: '', trim: true },
+  appliedRestorations: { type: [String], default: [], index: true },
   returnPolicy: {
     type: returnPolicySchema,
     default: () => ({

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
-import { getDb, User } from '../config/db.js';
+import { getDb, User, RevokedToken } from '../config/db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,39 +18,71 @@ if (!JWT_SECRET) {
 const TOKEN_OPTIONS = { algorithms: ['HS256'] };
 
 const resolveActiveUser = async (decoded) => {
-  if (!decoded?.id) return null;
-  const db = getDb();
-  let user = null;
+  if (!decoded?.id) return { ok: false, status: 403, code: 'INVALID_TOKEN' };
 
-  // Query authoritative MongoDB user first so deactivations and tokenVersion rotations take immediate effect
-  if (mongoose.connection.readyState === 1) {
-    try {
-      const mongoUser = await User.findOne({ id: decoded.id }).lean();
-      if (!mongoUser || mongoUser.isActive === false) {
-        return null;
-      }
-      user = mongoUser;
-    } catch {
-      // Fallback to in-memory cache only on transient Mongo lookup errors
-      user = (db.users || []).find((u) => u.id === decoded.id && u.isActive !== false) || null;
-    }
-  } else {
-    user = (db.users || []).find((u) => u.id === decoded.id && u.isActive !== false) || null;
+  // Legacy tokens issued before Stage 3 lack jti and cannot be individually revoked.
+  // Reject them deterministically so users re-authenticate with a revocable session token.
+  if (typeof decoded.jti !== 'string' || !decoded.jti.trim()) {
+    return {
+      ok: false,
+      status: 401,
+      code: 'LEGACY_TOKEN_REAUTH_REQUIRED',
+      error: 'Your session format is outdated. Please sign in again.'
+    };
   }
 
-  if (!user) return null;
+  // Fail closed if MongoDB is unavailable: revocation status cannot be established.
+  if (mongoose.connection.readyState !== 1) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'AUTH_SERVICE_UNAVAILABLE',
+      error: 'Authentication verification is temporarily unavailable. Please try again shortly.'
+    };
+  }
 
-  // Verify tokenVersion to invalidate stolen/old tokens after password reset or change
+  let user = null;
+  try {
+    const mongoUser = await User.findOne({ id: decoded.id }).lean();
+    if (!mongoUser || mongoUser.isActive === false) {
+      return { ok: false, status: 403, code: 'ACCOUNT_INACTIVE' };
+    }
+    user = mongoUser;
+  } catch {
+    return {
+      ok: false,
+      status: 503,
+      code: 'AUTH_SERVICE_UNAVAILABLE',
+      error: 'Authentication verification is temporarily unavailable. Please try again shortly.'
+    };
+  }
+
+  // Verify tokenVersion to invalidate stolen/old tokens after password reset, email change, or all-device logout
   const tokenVer = typeof decoded.tv === 'number' ? decoded.tv : 0;
   const userVer = typeof user.tokenVersion === 'number' ? user.tokenVersion : 0;
   if (tokenVer !== userVer) {
-    return null;
+    return { ok: false, status: 403, code: 'TOKEN_VERSION_MISMATCH' };
   }
 
-  return user;
+  // Fail closed on per-token JTI revocation lookup failure (never accept a token whose revocation status is unknown)
+  try {
+    const isRevoked = await RevokedToken.exists({ jti: decoded.jti });
+    if (isRevoked) {
+      return { ok: false, status: 403, code: 'TOKEN_REVOKED' };
+    }
+  } catch {
+    return {
+      ok: false,
+      status: 503,
+      code: 'AUTH_SERVICE_UNAVAILABLE',
+      error: 'Session revocation check is temporarily unavailable. Please try again shortly.'
+    };
+  }
+
+  return { ok: true, user };
 };
 
-const attachUser = (req, user) => {
+const attachUser = (req, user, decoded = null) => {
   req.user = {
     id: user.id,
     name: user.name,
@@ -61,6 +93,8 @@ const attachUser = (req, user) => {
     addresses: user.addresses || [],
     tokenVersion: user.tokenVersion || 0
   };
+  req.tokenJti = decoded?.jti || null;
+  req.tokenExp = decoded?.exp || null;
 };
 
 export const authenticateToken = (req, res, next) => {
@@ -82,15 +116,16 @@ export const authenticateToken = (req, res, next) => {
       });
     }
 
-    const user = await resolveActiveUser(decoded);
-    if (!user) {
-      return res.status(403).json({
+    const result = await resolveActiveUser(decoded);
+    if (!result.ok) {
+      return res.status(result.status || 403).json({
         success: false,
-        error: 'User account is inactive, logged out, or no longer available.'
+        code: result.code,
+        error: result.error || 'User account is inactive, logged out, or no longer available.'
       });
     }
 
-    attachUser(req, user);
+    attachUser(req, result.user, decoded);
     next();
   });
 };
@@ -127,7 +162,7 @@ export const requireSuperAdmin = (req, res, next) => {
   next();
 };
 
-// Optional authentication: public routes remain public, valid tokens attach req.user.
+// Optional authentication: public routes remain public, valid verified tokens attach req.user.
 export const optionalAuthenticateToken = (req, res, next) => {
   const authHeader = req.headers.authorization || '';
   const [scheme, token] = authHeader.split(' ');
@@ -135,8 +170,8 @@ export const optionalAuthenticateToken = (req, res, next) => {
 
   jwt.verify(token, JWT_SECRET, TOKEN_OPTIONS, async (err, decoded) => {
     if (err) return next();
-    const user = await resolveActiveUser(decoded);
-    if (user) attachUser(req, user);
+    const result = await resolveActiveUser(decoded);
+    if (result.ok) attachUser(req, result.user, decoded);
     next();
   });
 };

@@ -3,8 +3,49 @@ import Product from '../models/Product.js';
 import Coupon from '../models/Coupon.js';
 import Counter from '../models/Counter.js';
 import Order from '../models/Order.js';
+import RestorationRecord from '../models/RestorationRecord.js';
 import { logEvent } from './logger.js';
 import { buildOrderPolicySnapshot } from './returnPolicy.js';
+import { isCouponDateValid } from './coupons.js';
+
+const DEFAULT_RESTORATION_LEASE_MS = 60 * 1000;
+const DEFAULT_PRUNE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+let testRestorationHooks = {};
+
+async function recordDurableRestoration(doc, session = null) {
+  if (session) {
+    // Inside an ACID transaction, insert directly so duplicate unique key aborts & rolls back target mutations
+    await RestorationRecord.create([doc], { session });
+    return;
+  }
+  await RestorationRecord.updateOne(
+    { key: doc.key },
+    { $setOnInsert: doc },
+    { upsert: true }
+  );
+}
+
+export function setRestorationHooksForTests(hooks = null) {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('Test restoration hooks can only be set in test environment.');
+  }
+  testRestorationHooks = hooks && typeof hooks === 'object' ? { ...hooks } : {};
+}
+
+export function getRestorationLeaseMs(overrideMs = null) {
+  const overrideNum = Number(overrideMs);
+  if (Number.isFinite(overrideNum) && overrideNum > 0) return overrideNum;
+  const envNum = Number(process.env.RESTORATION_LEASE_MS);
+  if (Number.isFinite(envNum) && envNum > 0) return envNum;
+  return DEFAULT_RESTORATION_LEASE_MS;
+}
+
+export function buildItemRestorationKey(orderId, itemIndex, item) {
+  const prodKey = String(item?.productId || 'unknown');
+  const varKey = String(item?.variantId || item?.sku || 'base');
+  return `${orderId}:${itemIndex}:${prodKey}:${varKey}`;
+}
 
 /**
  * Checks whether a MongoDB error indicates transactions are not supported on the topology
@@ -305,12 +346,44 @@ export async function executeAtomicOrderPlacement({
 
       if (claimedCoupon && targetCoupon) {
         try {
+          // Atomically decrement usedCount and remove EXACTLY ONE occurrence of userId via update pipeline
+          // (avoids $pull removing prior successful redemptions when perCustomerLimit > 1 and avoids read-modify-write races)
           await Coupon.findOneAndUpdate(
             { code: targetCoupon.code, usedCount: { $gt: 0 } },
-            {
-              $inc: { usedCount: -1 },
-              $pull: { usedByCustomers: userId }
-            }
+            [
+              {
+                $set: {
+                  usedCount: { $max: [0, { $subtract: [{ $ifNull: ['$usedCount', 0] }, 1] }] },
+                  usedByCustomers: {
+                    $let: {
+                      vars: {
+                        arr: { $ifNull: ['$usedByCustomers', []] },
+                        idx: { $indexOfArray: [{ $ifNull: ['$usedByCustomers', []] }, userId] }
+                      },
+                      in: {
+                        $cond: [
+                          { $lt: ['$$idx', 0] },
+                          '$$arr',
+                          {
+                            $concatArrays: [
+                              { $slice: ['$$arr', '$$idx'] },
+                              {
+                                $cond: [
+                                  { $gte: [{ $add: ['$$idx', 1] }, { $size: '$$arr' }] },
+                                  [],
+                                  { $slice: ['$$arr', { $add: ['$$idx', 1] }, { $size: '$$arr' }] }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            { updatePipeline: true }
           );
         } catch (rbErr) {
           logEvent('ERROR', 'COUPONS', 'Compensating coupon rollback failed', {
@@ -322,17 +395,22 @@ export async function executeAtomicOrderPlacement({
     };
 
     try {
-      // 1. Atomic coupon claim enforcing global maxUses & perCustomerLimit
+      // 1. Atomic coupon claim enforcing global maxUses, perCustomerLimit, isActive & IST expiry
       if (targetCoupon) {
+        if (!isCouponDateValid(targetCoupon.expiryDate, new Date())) {
+          const err = new Error(`Coupon "${targetCoupon.code}" has expired.`);
+          err.statusCode = 400;
+          throw err;
+        }
+
         const couponFilter = {
           code: targetCoupon.code,
           isActive: true,
+          expiryDate: targetCoupon.expiryDate,
+          maxUses: { $gt: 0 },
           $and: [
             {
-              $or: [
-                { maxUses: { $lte: 0 } },
-                { $expr: { $lt: ['$usedCount', '$maxUses'] } }
-              ]
+              $expr: { $lt: ['$usedCount', '$maxUses'] }
             },
             ...(targetCoupon.perCustomerLimit > 0
               ? [
@@ -367,7 +445,7 @@ export async function executeAtomicOrderPlacement({
         );
 
         if (!claimed) {
-          const err = new Error(`Coupon "${targetCoupon.code}" has reached its usage limit or is inactive.`);
+          const err = new Error(`Coupon "${targetCoupon.code}" has expired, reached its usage limit, or is inactive.`);
           err.statusCode = 400;
           throw err;
         }
@@ -484,101 +562,450 @@ export async function executeAtomicOrderPlacement({
 }
 
 /**
- * Restores inventory once for a cancelled order directly in authoritative MongoDB.
+ * Restores inventory once per item using deterministic Product.appliedRestorations
+ * idempotency keys and Order lease/completion tracking (crash-safe without transactions,
+ * and ACID inside transactions when supported). Never marks inventoryRestored=true until
+ * every order item succeeds.
  */
-export async function restoreInventoryForOrder(order, session = null) {
+export async function restoreInventoryForOrder(order, session = null, options = {}) {
+  if (!order) return [];
+  if (order.inventoryRestored === true && order.inventoryRestorationStatus === 'RESTORED') {
+    return [];
+  }
+
   const restoredProducts = [];
   const opts = { returnDocument: 'after', ...(session ? { session } : {}) };
+  const items = Array.isArray(order.items) ? order.items : [];
+  const attemptId = options.attemptId || order.inventoryRestorationAttemptId || '';
 
-  try {
-    for (const item of order.items || []) {
-      const qty = Math.max(1, Number(item.quantity) || 1);
-      const product = await Product.findOne(
-        { $or: [{ id: item.productId }, { slug: item.productId }] },
-        null,
+  for (let idx = 0; idx < items.length; idx += 1) {
+    const item = items[idx];
+    const itemKey = buildItemRestorationKey(order.id, idx, item);
+
+    if (Array.isArray(order.restoredItemKeys) && order.restoredItemKeys.includes(itemKey)) {
+      continue;
+    }
+
+    if (!session && attemptId) {
+      const stillOwnsLease = await Order.exists({
+        id: order.id,
+        orderStatus: 'CANCELLED',
+        inventoryRestored: { $ne: true },
+        inventoryRestorationStatus: 'RESTORING',
+        inventoryRestorationAttemptId: attemptId
+      });
+      if (!stillOwnsLease) {
+        return restoredProducts;
+      }
+    }
+
+    if (typeof testRestorationHooks.onBeforeItemRestore === 'function') {
+      await testRestorationHooks.onBeforeItemRestore({ order, idx, item, itemKey, session });
+    }
+
+    const ledgerExists = await RestorationRecord.exists(
+      { key: itemKey },
+      session ? { session } : undefined
+    );
+    if (ledgerExists) {
+      await Order.updateOne(
+        { id: order.id },
+        { $addToSet: { restoredItemKeys: itemKey } },
         session ? { session } : undefined
+      );
+      continue;
+    }
+
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const product = await Product.findOne(
+      { $or: [{ id: item.productId }, { slug: item.productId }] },
+      null,
+      session ? { session } : undefined
+    ).lean();
+
+    if (!product) {
+      logEvent('WARN', 'INVENTORY', 'Product missing during order cancellation restore', {
+        orderId: order.id,
+        productId: item.productId,
+        itemKey
+      });
+      await recordDurableRestoration({
+        key: itemKey,
+        kind: 'INVENTORY',
+        orderId: order.id,
+        productId: String(item.productId || ''),
+        variantId: item.variantId || null,
+        quantity: qty,
+        attemptId
+      }, session);
+      await Order.updateOne(
+        { id: order.id },
+        { $addToSet: { restoredItemKeys: itemKey } },
+        session ? { session } : undefined
+      );
+      continue;
+    }
+
+    let matchedVariant = null;
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
+      matchedVariant =
+        (item.variantId && product.variants.find((v) => v.id === item.variantId)) ||
+        (item.sku && product.variants.find((v) => v.sku === item.sku)) ||
+        (item.variant && product.variants.find((v) => v.name?.toLowerCase() === String(item.variant).toLowerCase())) ||
+        null;
+    }
+
+    if (typeof testRestorationHooks.onBeforeProductTargetMutation === 'function') {
+      await testRestorationHooks.onBeforeProductTargetMutation({
+        order,
+        idx,
+        item,
+        itemKey,
+        product,
+        matchedVariant,
+        session
+      });
+    }
+
+    if (matchedVariant) {
+      const updated = await Product.findOneAndUpdate(
+        {
+          id: product.id,
+          'variants.id': matchedVariant.id,
+          appliedRestorations: { $ne: itemKey }
+        },
+        {
+          $inc: { 'variants.$.stock': qty, stock: qty },
+          $addToSet: { appliedRestorations: itemKey }
+        },
+        opts
       ).lean();
 
-      if (!product) {
-        logEvent('WARN', 'INVENTORY', 'Product missing during order cancellation restore', {
-          orderId: order.id,
-          productId: item.productId
-        });
-        continue;
-      }
-
-      let matchedVariant = null;
-      if (Array.isArray(product.variants) && product.variants.length > 0) {
-        matchedVariant =
-          (item.variantId && product.variants.find((v) => v.id === item.variantId)) ||
-          (item.sku && product.variants.find((v) => v.sku === item.sku)) ||
-          (item.variant && product.variants.find((v) => v.name?.toLowerCase() === String(item.variant).toLowerCase())) ||
-          null;
-      }
-
-      if (matchedVariant) {
-        const updated = await Product.findOneAndUpdate(
-          { id: product.id, 'variants.id': matchedVariant.id },
-          { $inc: { 'variants.$.stock': qty, stock: qty } },
-          opts
-        ).lean();
-
-        if (updated) {
-          const totalStock = computeProductTotalStock(updated);
-          const nextAvail = resolveAvailabilityAfterStockChange(updated.availability, totalStock);
-          if (updated.stock !== totalStock || updated.availability !== nextAvail) {
-            await Product.updateOne(
-              { id: product.id },
-              { $set: { stock: totalStock, availability: nextAvail } },
-              session ? { session } : undefined
-            );
-          }
-          restoredProducts.push({ productId: product.id, variantId: matchedVariant.id, qty });
+      if (updated) {
+        const totalStock = computeProductTotalStock(updated);
+        const nextAvail = resolveAvailabilityAfterStockChange(updated.availability, totalStock);
+        if (updated.stock !== totalStock || updated.availability !== nextAvail) {
+          await Product.updateOne(
+            { id: product.id },
+            { $set: { stock: totalStock, availability: nextAvail } },
+            session ? { session } : undefined
+          );
         }
+        restoredProducts.push({ productId: product.id, variantId: matchedVariant.id, qty, itemKey });
       } else {
-        const updated = await Product.findOneAndUpdate(
-          { id: product.id },
-          { $inc: { stock: qty } },
-          opts
-        ).lean();
+        const alreadyApplied = await Product.exists(
+          { id: product.id, appliedRestorations: itemKey },
+          session ? { session } : undefined
+        );
+        if (!alreadyApplied) {
+          const err = new Error(`Variant "${matchedVariant.id}" for product "${product.id}" unavailable during stock restore.`);
+          err.statusCode = 500;
+          throw err;
+        }
+      }
+    } else {
+      const updated = await Product.findOneAndUpdate(
+        {
+          id: product.id,
+          appliedRestorations: { $ne: itemKey }
+        },
+        {
+          $inc: { stock: qty },
+          $addToSet: { appliedRestorations: itemKey }
+        },
+        opts
+      ).lean();
 
-        if (updated && updated.stock > 0 && updated.availability === 'out-of-stock') {
+      if (updated) {
+        if (updated.stock > 0 && updated.availability === 'out-of-stock') {
           await Product.updateOne(
             { id: product.id },
             { $set: { availability: 'in-stock' } },
             session ? { session } : undefined
           );
         }
-        if (updated) {
-          restoredProducts.push({ productId: product.id, variantId: null, qty });
+        restoredProducts.push({ productId: product.id, variantId: null, qty, itemKey });
+      } else {
+        const alreadyApplied = await Product.exists(
+          { id: product.id, appliedRestorations: itemKey },
+          session ? { session } : undefined
+        );
+        if (!alreadyApplied) {
+          const err = new Error(`Product "${product.id}" missing during stock restore.`);
+          err.statusCode = 500;
+          throw err;
         }
       }
     }
 
-    return restoredProducts;
-  } catch (err) {
+    if (typeof testRestorationHooks.onAfterItemRestore === 'function') {
+      await testRestorationHooks.onAfterItemRestore({ order, idx, item, itemKey, session });
+    }
+
+    await recordDurableRestoration({
+      key: itemKey,
+      kind: 'INVENTORY',
+      orderId: order.id,
+      productId: product.id,
+      variantId: matchedVariant?.id || null,
+      quantity: qty,
+      attemptId
+    }, session);
+
+    await Order.updateOne(
+      { id: order.id },
+      { $addToSet: { restoredItemKeys: itemKey } },
+      session ? { session } : undefined
+    );
+  }
+
+  if (typeof testRestorationHooks.onAfterInventoryRestored === 'function') {
+    await testRestorationHooks.onAfterInventoryRestored({ order, session, restoredProducts });
+  }
+
+  await Order.findOneAndUpdate(
+    {
+      id: order.id,
+      orderStatus: 'CANCELLED',
+      ...(attemptId ? { inventoryRestorationAttemptId: attemptId } : {})
+    },
+    {
+      $set: {
+        inventoryRestorationStatus: 'RESTORED',
+        inventoryRestored: true,
+        inventoryRestorationLeaseUntil: null
+      }
+    },
+    { returnDocument: 'after', ...(session ? { session } : {}) }
+  ).lean();
+
+  return restoredProducts;
+}
+
+/**
+ * Releases coupon usage count and one customer claim entry once for cancelled/expired
+ * unpaid orders using an independent Order lease + durable Coupon.appliedRestorations &
+ * RestorationRecord ledgers (never bounded/evicted). Coupon failures never undo inventory.
+ */
+export async function restoreCouponForOrder(order, session = null, options = {}) {
+  if (!order) return false;
+  if (!order.couponCode) {
+    if (order.couponRestorationStatus !== 'NONE') {
+      await Order.updateOne(
+        { id: order.id, couponRestorationStatus: { $ne: 'NONE' } },
+        { $set: { couponRestorationStatus: 'NONE', couponRestorationLeaseUntil: null } },
+        session ? { session } : undefined
+      ).catch(() => {});
+    }
+    return false;
+  }
+  if (order.couponReleased === true) return false;
+
+  // Never release coupon count if the order was paid (full/partial/refunded via verified capture)
+  if (['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.paymentStatus)) {
+    return false;
+  }
+
+  const nowDate = options.now instanceof Date ? options.now : new Date();
+  const leaseMs = getRestorationLeaseMs(options.leaseMs);
+  const leaseUntil = new Date(nowDate.getTime() + leaseMs);
+  const attemptId = options.attemptId || `coup_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  const claimedLease = await Order.findOneAndUpdate(
+    {
+      id: order.id,
+      orderStatus: 'CANCELLED',
+      couponReleased: { $ne: true },
+      paymentStatus: { $nin: ['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'] },
+      $or: [
+        { couponRestorationStatus: { $in: [null, 'NONE', 'PENDING'] } },
+        { couponRestorationStatus: 'RESTORING', couponRestorationLeaseUntil: { $lte: nowDate } }
+      ]
+    },
+    {
+      $set: {
+        couponRestorationStatus: 'RESTORING',
+        couponRestorationLeaseUntil: leaseUntil,
+        couponRestorationAttemptId: attemptId
+      }
+    },
+    { returnDocument: 'after', ...(session ? { session } : {}) }
+  ).lean();
+
+  if (!claimedLease) return false;
+
+  const cleanCode = String(order.couponCode).trim().toUpperCase();
+  const couponRestoreKey = `${order.id}:coupon:${cleanCode}`;
+
+  try {
     if (!session) {
-      // Compensate any partial restorations if Mongo failed mid-loop
-      for (const r of restoredProducts) {
-        try {
-          if (r.variantId) {
-            await Product.findOneAndUpdate(
-              { id: r.productId, 'variants.id': r.variantId, 'variants.stock': { $gte: r.qty } },
-              { $inc: { 'variants.$.stock': -r.qty, stock: -r.qty } }
-            );
-          } else {
-            await Product.findOneAndUpdate(
-              { id: r.productId, stock: { $gte: r.qty } },
-              { $inc: { stock: -r.qty } }
-            );
+      const stillOwnsLease = await Order.exists({
+        id: order.id,
+        orderStatus: 'CANCELLED',
+        couponReleased: { $ne: true },
+        couponRestorationStatus: 'RESTORING',
+        couponRestorationAttemptId: attemptId
+      });
+      if (!stillOwnsLease) return false;
+    }
+
+    if (typeof testRestorationHooks.onBeforeCouponRestore === 'function') {
+      await testRestorationHooks.onBeforeCouponRestore({ order: claimedLease, couponRestoreKey, session });
+    }
+
+    const ledgerExists = await RestorationRecord.exists(
+      { key: couponRestoreKey },
+      session ? { session } : undefined
+    );
+
+    if (!ledgerExists) {
+      const coupon = await Coupon.findOne({ code: cleanCode }, null, session ? { session } : undefined).lean();
+      if (coupon) {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const latestCoupon = attempt === 0
+            ? coupon
+            : await Coupon.findOne({ code: cleanCode }, null, session ? { session } : undefined).lean();
+          if (!latestCoupon) break;
+
+          if (Array.isArray(latestCoupon.appliedRestorations) && latestCoupon.appliedRestorations.includes(couponRestoreKey)) {
+            break;
           }
-        } catch {
-          // Best-effort rollback
+
+          const updatedCustomers = Array.isArray(latestCoupon.usedByCustomers) ? [...latestCoupon.usedByCustomers] : [];
+          if (order.userId) {
+            const idx = updatedCustomers.indexOf(order.userId);
+            if (idx !== -1) updatedCustomers.splice(idx, 1);
+          }
+
+          const decFilter = {
+            code: cleanCode,
+            appliedRestorations: { $ne: couponRestoreKey },
+            ...(latestCoupon.usedCount > 0 ? { usedCount: { $gt: 0 } } : {})
+          };
+          const decUpdate = {
+            ...(latestCoupon.usedCount > 0 ? { $inc: { usedCount: -1 } } : {}),
+            $set: { usedByCustomers: updatedCustomers },
+            $addToSet: { appliedRestorations: couponRestoreKey }
+          };
+
+          if (attempt === 0 && typeof testRestorationHooks.onBeforeCouponTargetMutation === 'function') {
+            await testRestorationHooks.onBeforeCouponTargetMutation({
+              order: claimedLease,
+              couponRestoreKey,
+              coupon: latestCoupon,
+              session
+            });
+          }
+
+          const updatedCoupon = await Coupon.findOneAndUpdate(
+            decFilter,
+            decUpdate,
+            { returnDocument: 'after', ...(session ? { session } : {}) }
+          ).lean();
+
+          if (updatedCoupon) break;
+          const alreadyDone = await Coupon.exists(
+            { code: cleanCode, appliedRestorations: couponRestoreKey },
+            session ? { session } : undefined
+          );
+          if (alreadyDone) break;
         }
       }
+
+      if (typeof testRestorationHooks.onAfterCouponRestore === 'function') {
+        await testRestorationHooks.onAfterCouponRestore({ order: claimedLease, couponRestoreKey, session });
+      }
+
+      await recordDurableRestoration({
+        key: couponRestoreKey,
+        kind: 'COUPON',
+        orderId: order.id,
+        couponCode: cleanCode,
+        quantity: 1,
+        attemptId
+      }, session);
+    }
+
+    await Order.findOneAndUpdate(
+      {
+        id: order.id,
+        couponRestorationAttemptId: attemptId
+      },
+      {
+        $set: {
+          couponReleased: true,
+          couponRestorationStatus: 'RESTORED',
+          couponRestorationLeaseUntil: null
+        }
+      },
+      { returnDocument: 'after', ...(session ? { session } : {}) }
+    ).lean();
+
+    return true;
+  } catch (err) {
+    if (!session) {
+      await Order.updateOne(
+        { id: order.id, couponRestorationAttemptId: attemptId, couponReleased: { $ne: true } },
+        {
+          $set: {
+            couponRestorationStatus: 'PENDING',
+            couponRestorationLeaseUntil: null
+          }
+        }
+      ).catch(() => {});
     }
     throw err;
   }
+}
+
+/**
+ * Non-destructive audit helper retained for API/test compatibility.
+ * Target-side barriers (Product.appliedRestorations & Coupon.appliedRestorations) MUST NEVER be
+ * pruned automatically while live restoration workers can stall at a TOCTOU boundary.
+ */
+export async function pruneReconciledRestorationKeys({
+  retentionMs = DEFAULT_PRUNE_RETENTION_MS,
+  now = new Date(),
+  limit = 100
+} = {}) {
+  const nowDate = now instanceof Date ? now : new Date(now);
+  const cutoffDate = new Date(nowDate.getTime() - Math.max(0, Number(retentionMs) || 0));
+
+  const candidates = await RestorationRecord.find({
+    appliedAt: { $lte: cutoffDate }
+  })
+    .sort({ appliedAt: 1 })
+    .limit(limit)
+    .lean();
+
+  if (candidates.length === 0) {
+    return { scanned: 0, reconciledCount: 0, prunedInventory: 0, prunedCoupons: 0, preservedTargetBarriers: true };
+  }
+
+  const orderIds = [...new Set(candidates.map((c) => c.orderId))];
+  const orders = await Order.find({ id: { $in: orderIds } })
+    .select('id orderStatus inventoryRestored inventoryRestorationStatus couponReleased couponRestorationStatus')
+    .lean();
+  const orderMap = new Map(orders.map((o) => [o.id, o]));
+
+  let reconciledCount = 0;
+  for (const rec of candidates) {
+    const ord = orderMap.get(rec.orderId);
+    if (!ord || ord.orderStatus !== 'CANCELLED') continue;
+    if (rec.kind === 'INVENTORY' && ord.inventoryRestored === true && ord.inventoryRestorationStatus === 'RESTORED') {
+      reconciledCount += 1;
+    } else if (rec.kind === 'COUPON' && ord.couponReleased === true && ord.couponRestorationStatus === 'RESTORED') {
+      reconciledCount += 1;
+    }
+  }
+
+  return {
+    scanned: candidates.length,
+    reconciledCount,
+    prunedInventory: 0,
+    prunedCoupons: 0,
+    preservedTargetBarriers: true
+  };
 }
 
 /**
@@ -638,6 +1065,11 @@ export default {
   resolveAndAggregateOrderItems,
   allocateNextOrderNumber,
   executeAtomicOrderPlacement,
+  buildItemRestorationKey,
+  getRestorationLeaseMs,
+  setRestorationHooksForTests,
   restoreInventoryForOrder,
+  restoreCouponForOrder,
+  pruneReconciledRestorationKeys,
   auditInventoryConsistency
 };

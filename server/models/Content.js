@@ -24,7 +24,7 @@ const contentSchema = new mongoose.Schema({
       enabled: { type: Boolean, default: true },
       isActive: { type: Boolean, default: true },
       heading: { type: String, default: 'SPECIAL LAUNCH OFFER' },
-      text: { type: String, default: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10' },
+      text: { type: String, default: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10' },
       ctaText: { type: String, default: 'SHOP NOW' },
       linkText: { type: String, default: 'SHOP NOW' },
       ctaHref: { type: String, default: '/products' },

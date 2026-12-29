@@ -9,7 +9,8 @@ const cartItemSchema = new mongoose.Schema({
 const cartSchema = new mongoose.Schema({
   userId: { type: String, unique: true, index: true, required: true },
   items: [cartItemSchema],
-  appliedCoupon: { type: String, default: null }
+  appliedCoupon: { type: String, default: null },
+  version: { type: Number, default: 0 }
 }, { timestamps: true });
 
 export const Cart = mongoose.models.Cart || mongoose.model('Cart', cartSchema);

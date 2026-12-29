@@ -30,12 +30,29 @@ export async function resolveGatewayConfig() {
   const db = getDb();
   const cfg = stored?.gatewayConfig || db.gatewayConfig || {};
 
-  const provider = cfg.provider || 'razorpay';
+  const provider = String(cfg.provider || 'razorpay').toLowerCase();
   const mode = cfg.mode || (process.env.NODE_ENV === 'production' ? 'live' : 'test');
   const keyId = String(cfg.keyId || process.env.RAZORPAY_KEY_ID || '').trim();
   const keySecret = String(cfg.keySecret || process.env.RAZORPAY_KEY_SECRET || '').trim();
   const webhookSecret = String(cfg.webhookSecret || process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
-  const isConfigured = Boolean(keyId && keySecret);
+
+  const hasCredentials = Boolean(keyId && keySecret);
+  let modeMismatch = false;
+  let configIssue = null;
+
+  if (provider === 'razorpay' && hasCredentials) {
+    if (mode === 'live' && keyId.startsWith('rzp_test_')) {
+      modeMismatch = true;
+      configIssue = 'Gateway mode mismatch: test key configured while mode is set to live.';
+    } else if (mode === 'test' && keyId.startsWith('rzp_live_')) {
+      modeMismatch = true;
+      configIssue = 'Gateway mode mismatch: live key configured while mode is set to test.';
+    }
+  } else if (!hasCredentials) {
+    configIssue = 'Online payment gateway credentials are not configured.';
+  }
+
+  const isConfigured = hasCredentials && !modeMismatch;
 
   return {
     provider,
@@ -43,7 +60,9 @@ export async function resolveGatewayConfig() {
     keyId,
     keySecret,
     webhookSecret,
-    isConfigured
+    isConfigured,
+    modeMismatch,
+    configIssue
   };
 }
 

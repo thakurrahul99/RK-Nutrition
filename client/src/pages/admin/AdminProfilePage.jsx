@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useContent } from '../../context/ContentContext';
 import { useConfirmation } from '../../context/ConfirmationContext';
 import { 
   Lock, 
@@ -14,6 +15,7 @@ import {
 
 export default function AdminProfilePage() {
   const { adminUser, updateProfile, changePassword, logout } = useAuth();
+  const { showToast } = useContent();
   const { confirm } = useConfirmation();
   const navigate = useNavigate();
 
@@ -27,8 +29,16 @@ export default function AdminProfilePage() {
       icon: LogOut
     });
     if (confirmed) {
-      logout();
+      const logoutPromise = logout();
       navigate('/admin/login', { replace: true });
+      const result = await logoutPromise;
+      if (result && result.serverRevoked === false) {
+        try {
+          showToast('Signed out locally, but server-side session revocation could not be confirmed.', 'warning');
+        } catch {
+          // Notification failure must never block logout
+        }
+      }
     }
   };
 
@@ -36,7 +46,8 @@ export default function AdminProfilePage() {
   const [profileForm, setProfileForm] = useState({
     name: adminUser?.name || 'RK Operations Manager',
     email: adminUser?.email || 'admin@rknutrition.com',
-    role: adminUser?.role || 'Brand Administrator'
+    role: adminUser?.role || 'Brand Administrator',
+    currentPassword: ''
   });
   const [profileSaved, setProfileSaved] = useState(false);
 
@@ -52,6 +63,7 @@ export default function AdminProfilePage() {
     e.preventDefault();
     const res = await updateProfile(profileForm);
     if (res.success) {
+      setProfileForm((prev) => ({ ...prev, currentPassword: '' }));
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 3000);
     }
@@ -153,6 +165,22 @@ export default function AdminProfilePage() {
                   className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-sm text-[#F5F4F2]"
                 />
               </div>
+
+              {adminUser?.email && profileForm.email.trim().toLowerCase() !== adminUser.email.toLowerCase() && (
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#E11D2E] mb-2">
+                    Confirm Current Password to Change Email
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={profileForm.currentPassword}
+                    onChange={(e) => setProfileForm({ ...profileForm, currentPassword: e.target.value })}
+                    placeholder="Enter current password"
+                    className="w-full bg-[#181818] border border-[#E11D2E]/60 focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-sm text-[#F5F4F2]"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-2">

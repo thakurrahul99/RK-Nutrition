@@ -13,7 +13,7 @@ export default function MobileMenu({
   onOpenSearch,
   onCartClick
 }) {
-  const { content } = useContent();
+  const { content, showToast } = useContent();
   const { openCart, itemCount } = useCart();
   const { openWishlist, wishlistCount } = useWishlist();
   const { user, isAuthenticated, logout } = useAuth();
@@ -30,9 +30,17 @@ export default function MobileMenu({
       icon: LogOut
     });
     if (confirmed) {
-      logout();
+      const logoutPromise = logout();
       onClose();
       navigate('/login', { replace: true });
+      const result = await logoutPromise;
+      if (result && result.serverRevoked === false) {
+        try {
+          showToast('Signed out locally, but server-side session revocation could not be confirmed.', 'warning');
+        } catch {
+          // Notification failure must never block logout
+        }
+      }
     }
   };
 

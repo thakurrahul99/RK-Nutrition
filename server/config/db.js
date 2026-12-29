@@ -21,6 +21,8 @@ import AuditLog from '../models/AuditLog.js';
 import Counter from '../models/Counter.js';
 import IdempotencyRecord from '../models/IdempotencyRecord.js';
 import WebhookEvent from '../models/WebhookEvent.js';
+import RestorationRecord from '../models/RestorationRecord.js';
+import RevokedToken from '../models/RevokedToken.js';
 import { redactLogMeta, logEvent } from '../utils/logger.js';
 
 export {
@@ -39,7 +41,9 @@ export {
   AuditLog,
   Counter,
   IdempotencyRecord,
-  WebhookEvent
+  WebhookEvent,
+  RestorationRecord,
+  RevokedToken
 };
 
 const __filename = fileURLToPath(import.meta.url);
@@ -717,6 +721,46 @@ const bindConnectionEvents = () => {
   });
 };
 
+// Critical startup index initializer: surfaces exact model/error and fails readiness on unique-index failures.
+export const ensureCriticalIndexes = async () => {
+  const modelsToInit = [
+    { name: 'IdempotencyRecord', model: IdempotencyRecord },
+    { name: 'Cart', model: Cart },
+    { name: 'Review', model: Review },
+    { name: 'RestorationRecord', model: RestorationRecord },
+    { name: 'RevokedToken', model: RevokedToken },
+    { name: 'WebhookEvent', model: WebhookEvent },
+    { name: 'Coupon', model: Coupon },
+    { name: 'Order', model: Order }
+  ];
+
+  const results = await Promise.allSettled(
+    modelsToInit.map(({ model }) => model.init())
+  );
+
+  const failures = [];
+  for (let i = 0; i < results.length; i += 1) {
+    const r = results[i];
+    if (r.status === 'rejected') {
+      const modelName = modelsToInit[i].name;
+      const errMsg = r.reason?.message || String(r.reason);
+      const errCode = r.reason?.code ?? 'unknown';
+      failures.push({ model: modelName, operation: 'init', code: errCode, error: errMsg });
+      logEvent('ERROR', 'DB_INDEX', `Critical index initialization failed for ${modelName}`, {
+        model: modelName,
+        operation: `${modelName}.init()`,
+        code: errCode,
+        error: errMsg
+      });
+    }
+  }
+
+  if (failures.length > 0) {
+    const summary = failures.map((f) => `${f.model} (${f.code}: ${f.error})`).join('; ');
+    throw new Error(`Critical database index initialization failed: ${summary}`);
+  }
+};
+
 // Mongoose Database Connection & Automated Seeder
 export const connectDb = async () => {
   const uri = process.env.MONGODB_URI;
@@ -743,6 +787,7 @@ export const connectDb = async () => {
     });
     retryAttempt = 0;
     console.log('[RK Nutrition DB] MongoDB connection established successfully.');
+    await ensureCriticalIndexes();
     await seedMongooseIfEmpty();
     await syncFromMongoToMemory();
   } catch (err) {
@@ -968,8 +1013,8 @@ const seedMongooseIfEmpty = async () => {
           updates['pages.shippingPolicy'] = seed.content.pages.shippingPolicy;
         }
         const bannerText = existingContent.homepage?.banner?.text;
-        if (typeof bannerText === 'string' && bannerText.includes('FREE NATIONWIDE SHIPPING')) {
-          updates['homepage.banner.text'] = 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10';
+        if (typeof bannerText === 'string' && (bannerText.includes('FREE NATIONWIDE SHIPPING') || bannerText.includes('WITH CODE RK10'))) {
+          updates['homepage.banner.text'] = 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10';
         }
         const h = existingContent.homepage?.hero || {};
         for (const key of ['badge', 'headingLine1', 'headingLine2', 'headingLine3', 'headlineWhite', 'headlineRed', 'subtext']) {

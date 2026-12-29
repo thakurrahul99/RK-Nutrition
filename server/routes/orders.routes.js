@@ -8,17 +8,25 @@ import { sendOrderConfirmationEmail } from '../utils/mailer.js';
 import { extractIdempotencyKey, executeIdempotent } from '../utils/idempotency.js';
 import {
   runWithOptionalTransaction,
+  getRestorationLeaseMs,
   resolveAndAggregateOrderItems,
   executeAtomicOrderPlacement,
-  restoreInventoryForOrder
+  restoreInventoryForOrder,
+  restoreCouponForOrder
 } from '../utils/inventory.js';
 import { executeOrderRefund, syncPendingRefund } from '../utils/refunds.js';
+import {
+  ALLOWED_ORDER_STATUSES,
+  ALLOWED_PAYMENT_STATUSES,
+  isPrepaidOrder,
+  validateOrderStatusTransition
+} from '../utils/orderLifecycle.js';
+import { normalizeCouponCode, validateCouponEligibility } from '../utils/coupons.js';
+import { resolveGatewayConfig } from '../utils/razorpay.js';
+import { expireAbandonedPrepaidOrders } from '../utils/orderExpiry.js';
 import { logEvent } from '../utils/logger.js';
 
 const router = Router();
-
-const ALLOWED_ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
-const ALLOWED_PAYMENT_STATUSES = ['PENDING', 'AUTHORIZED', 'PAID', 'FAILED', 'PARTIALLY_REFUNDED', 'REFUNDED'];
 
 // Bounded per-IP sliding-window rate limiter for public order tracking
 const publicLookupAttempts = new Map();
@@ -28,6 +36,7 @@ const PUBLIC_LOOKUP_MAX_ATTEMPTS = 10;
 async function findOrder(id) {
   if (mongoose.connection.readyState !== 1) return null;
   const doc = await Order.findOne({
+    isDeleted: { $ne: true },
     $or: [
       { id },
       { orderNumber: Number(id) || -1 },
@@ -37,16 +46,8 @@ async function findOrder(id) {
   return doc || null;
 }
 
-async function syncOrderUpdate(order, db) {
-  if (mongoose.connection.readyState === 1) {
-    const { _id, __v, ...updateData } = order;
-    await Order.findOneAndUpdate(
-      { $or: [{ id: order.id }, { orderNumber: order.orderNumber }] },
-      { $set: updateData },
-      { returnDocument: 'after', upsert: true }
-    );
-  }
-
+function syncOrderToMemory(order, db = getDb()) {
+  if (!order) return;
   db.orders = db.orders || [];
   const idx = db.orders.findIndex((o) => o.id === order.id || o.orderNumber === order.orderNumber);
   if (idx !== -1) {
@@ -78,7 +79,7 @@ async function refreshProductsCacheFromMongo(productIds = []) {
 router.get('/', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
     const { status, paymentMethod, paymentStatus, search, page = 1, limit = 500 } = req.query;
-    const mongoOrders = await Order.find().sort({ createdAt: -1 }).lean();
+    const mongoOrders = await Order.find({ isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean();
 
     const db = getDb();
     db.orders = mongoOrders;
@@ -129,17 +130,14 @@ router.get('/', authenticateToken, requireClientAdmin, async (req, res) => {
   }
 });
 
-// GET /api/orders/my-orders (Customer Order History)
+// GET /api/orders/my-orders (Customer Order History — strictly scoped to authenticated userId)
 router.get('/my-orders', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
-    const userEmail = (req.user.email || '').toLowerCase();
 
     const orders = await Order.find({
-      $or: [
-        { userId },
-        ...(userEmail ? [{ userId: null, 'customer.email': userEmail }] : [])
-      ]
+      isDeleted: { $ne: true },
+      userId
     })
       .sort({ createdAt: -1 })
       .lean();
@@ -152,6 +150,18 @@ router.get('/my-orders', authenticateToken, async (req, res) => {
   } catch (err) {
     logEvent('ERROR', 'ORDERS', 'My-orders query error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to retrieve customer orders.' });
+  }
+});
+
+// POST /api/orders/expire-unpaid (Admin-triggered sweep of expired unpaid prepaid orders)
+router.post('/expire-unpaid', authenticateToken, requireClientAdmin, async (req, res) => {
+  try {
+    const expiryMinutes = req.body?.expiryMinutes;
+    const result = await expireAbandonedPrepaidOrders({ expiryMinutes });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    logEvent('ERROR', 'ORDERS', 'Manual unpaid-order expiry error', { error: err.message });
+    res.status(500).json({ success: false, error: err.message || 'Failed to run unpaid order expiry.' });
   }
 });
 
@@ -189,6 +199,7 @@ router.get('/public/:id', async (req, res) => {
     }
 
     const order = await Order.findOne({
+      isDeleted: { $ne: true },
       $or: [{ id }, { orderNumber: Number(id) || -1 }]
     }).lean();
 
@@ -251,9 +262,7 @@ router.get('/:id', optionalAuthenticateToken, async (req, res) => {
     }
 
     const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
-    const isOwner =
-      order.userId === req.user.id ||
-      (!order.userId && order.customer?.email?.toLowerCase() === (req.user.email || '').toLowerCase());
+    const isOwner = Boolean(order.userId && order.userId === req.user.id);
 
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ success: false, error: 'Access denied: You cannot view this order.' });
@@ -359,6 +368,19 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
           return res.status(400).json({ success: false, error: 'Card payment is currently disabled in store settings.' });
         }
 
+        if (normalizedMethod === 'UPI' || normalizedMethod === 'CARD') {
+          const gwConfig = await resolveGatewayConfig();
+          if (!gwConfig.isConfigured || gwConfig.provider !== 'razorpay') {
+            return res.status(503).json({
+              success: false,
+              code: gwConfig.modeMismatch ? 'GATEWAY_MODE_MISMATCH' : 'GATEWAY_NOT_CONFIGURED',
+              error: gwConfig.modeMismatch
+                ? 'Online payments are temporarily unavailable due to gateway configuration mismatch. Please use Cash on Delivery where available.'
+                : 'Online payments are temporarily unavailable until Razorpay credentials are configured. Please use Cash on Delivery where available.'
+            });
+          }
+        }
+
         // 3. Authoritative Inventory & Pricing Verification directly from MongoDB
         const {
           subtotal,
@@ -374,41 +396,23 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
           });
         }
 
-        // 4. Validate Coupon against authoritative MongoDB Coupon
+        // 4. Validate Coupon against authoritative MongoDB Coupon (Asia/Kolkata IST expiry & atomic rules)
         let discount = 0;
         let appliedCoupon = null;
         let targetCoupon = null;
         if (couponCode) {
-          const cleanCode = String(couponCode).trim().toUpperCase();
+          const cleanCode = normalizeCouponCode(couponCode);
           const coupon = await Coupon.findOne({ code: cleanCode, isActive: true }).lean();
-          if (!coupon) {
-            return res.status(400).json({ success: false, error: `Coupon "${cleanCode}" is invalid or inactive.` });
+          const check = validateCouponEligibility({
+            coupon,
+            userId: req.user.id,
+            subtotal
+          });
+          if (!check.valid) {
+            return res.status(400).json({ success: false, error: check.error });
           }
 
-          const notExpired = !coupon.expiryDate || new Date(coupon.expiryDate) >= new Date();
-          if (!notExpired) {
-            return res.status(400).json({ success: false, error: `Coupon "${cleanCode}" has expired.` });
-          }
-          if (coupon.minCartValue && subtotal < coupon.minCartValue) {
-            return res.status(400).json({
-              success: false,
-              error: `Minimum order value of ₹${coupon.minCartValue} required for coupon "${cleanCode}".`
-            });
-          }
-          if (coupon.maxUses && (coupon.usedCount || 0) >= coupon.maxUses) {
-            return res.status(400).json({ success: false, error: `Coupon "${cleanCode}" usage limit reached.` });
-          }
-          const customerUses = (coupon.usedByCustomers || []).filter((uid) => uid === req.user.id).length;
-          if (coupon.perCustomerLimit && customerUses >= coupon.perCustomerLimit) {
-            return res.status(400).json({
-              success: false,
-              error: `You have already reached the usage limit for coupon "${cleanCode}".`
-            });
-          }
-
-          discount = coupon.discountType === 'percentage'
-            ? Math.round((subtotal * coupon.discountValue) / 100)
-            : Math.min(coupon.discountValue, subtotal);
+          discount = check.discountAmount;
           appliedCoupon = coupon.code;
           targetCoupon = coupon;
         }
@@ -476,6 +480,16 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
               needsManualRefund: false,
               inventoryDeducted: true,
               inventoryRestored: false,
+              inventoryRestorationStatus: 'NONE',
+              couponRestorationStatus: 'NONE',
+              statusHistory: [
+                {
+                  status: 'PENDING',
+                  changedBy: req.user?.name || 'Customer',
+                  reason: 'Order placed',
+                  changedAt: new Date()
+                }
+              ],
               notes: sanitizeInput(String(notes || customer.notes || '').trim().slice(0, 500)),
               createdAt: new Date().toISOString()
             };
@@ -585,10 +599,7 @@ router.put('/:id/cancel', optionalAuthenticateToken, async (req, res) => {
     }
 
     const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
-    // Strictly check userId or guest email (never unverified editable phone number)
-    const isOwner =
-      order.userId === req.user.id ||
-      (!order.userId && order.customer?.email && req.user.email && order.customer.email.toLowerCase() === req.user.email.toLowerCase());
+    const isOwner = Boolean(order.userId && order.userId === req.user.id);
 
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ success: false, error: 'Unauthorized to cancel this order.' });
@@ -603,13 +614,17 @@ router.put('/:id/cancel', optionalAuthenticateToken, async (req, res) => {
     }
 
     const nowIso = new Date().toISOString();
+    const nowDate = new Date(nowIso);
     const canceller = `${req.user.name} (${req.user.role})`;
     const isPrepaidPaid = order.paymentMethod !== 'COD' && ['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus);
+    const leaseMs = getRestorationLeaseMs();
+    const attemptId = `cancel_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-    const updatedOrder = await runWithOptionalTransaction(async (session) => {
+    const claimedOrder = await runWithOptionalTransaction(async (session) => {
       const claimedCancel = await Order.findOneAndUpdate(
         {
           id: order.id,
+          isDeleted: { $ne: true },
           orderStatus: { $nin: ['CANCELLED', 'SHIPPED', 'DELIVERED'] },
           inventoryRestored: { $ne: true }
         },
@@ -618,8 +633,20 @@ router.put('/:id/cancel', optionalAuthenticateToken, async (req, res) => {
             orderStatus: 'CANCELLED',
             cancelledAt: nowIso,
             cancelledBy: canceller,
-            inventoryRestored: true,
+            inventoryRestored: false,
+            inventoryRestorationStatus: 'RESTORING',
+            inventoryRestorationLeaseUntil: new Date(nowDate.getTime() + leaseMs),
+            inventoryRestorationAttemptId: attemptId,
+            couponRestorationStatus: order.couponCode ? 'PENDING' : 'NONE',
             ...(isPrepaidPaid ? { needsManualRefund: true } : {})
+          },
+          $push: {
+            statusHistory: {
+              status: 'CANCELLED',
+              changedAt: nowIso,
+              changedBy: canceller,
+              reason: 'Order cancelled'
+            }
           }
         },
         { returnDocument: 'after', ...(session ? { session } : {}) }
@@ -632,19 +659,16 @@ router.put('/:id/cancel', optionalAuthenticateToken, async (req, res) => {
       }
 
       try {
-        await restoreInventoryForOrder(order, session);
+        await restoreInventoryForOrder(claimedCancel, session, { attemptId, leaseMs });
       } catch (restoreErr) {
         if (!session) {
-          // Revert claim if restoration failed cleanly
+          // Keep CANCELLED state durable and release only the lease so recovery finishes cleanly
           await Order.updateOne(
-            { id: order.id },
+            { id: claimedCancel.id, inventoryRestorationAttemptId: attemptId, inventoryRestored: { $ne: true } },
             {
               $set: {
-                orderStatus: order.orderStatus,
-                cancelledAt: null,
-                cancelledBy: '',
-                inventoryRestored: false,
-                needsManualRefund: order.needsManualRefund || false
+                inventoryRestorationStatus: 'PENDING',
+                inventoryRestorationLeaseUntil: null
               }
             }
           ).catch(() => {});
@@ -655,9 +679,21 @@ router.put('/:id/cancel', optionalAuthenticateToken, async (req, res) => {
       return claimedCancel;
     });
 
+    if (claimedOrder.couponCode) {
+      try {
+        await restoreCouponForOrder(claimedOrder, null, { leaseMs, now: nowDate });
+      } catch (couponErr) {
+        logEvent('WARN', 'ORDERS', 'Coupon restoration deferred to recovery after order cancel', {
+          orderId: claimedOrder.id,
+          error: couponErr.message
+        });
+      }
+    }
+
+    const updatedOrder = (await Order.findOne({ id: order.id }).lean()) || claimedOrder;
     const db = getDb();
     await refreshProductsCacheFromMongo((order.items || []).map((i) => i.productId));
-    await syncOrderUpdate(updatedOrder, db);
+    syncOrderToMemory(updatedOrder, db);
 
     addLog('INFO', 'ORDERS', `Order ${order.id} cancelled (${order.paymentMethod}/${order.paymentStatus}). Inventory restored.`, req.user);
 
@@ -727,11 +763,11 @@ router.post('/:id/refund/:refundId/sync', authenticateToken, requireClientAdmin,
   }
 });
 
-// PUT /api/orders/:id/status (Client Admin Update Status with validation & safe COD/prepaid guards)
+// PUT /api/orders/:id/status (Client Admin Update Status with validation & atomic field updates)
 router.put('/:id/status', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { orderStatus, paymentStatus, carrier, trackingNumber, estimatedDelivery } = req.body;
+    const { orderStatus, paymentStatus, carrier, trackingNumber, estimatedDelivery } = req.body || {};
     const db = getDb();
 
     const order = await findOrder(id);
@@ -747,64 +783,115 @@ router.put('/:id/status', authenticateToken, requireClientAdmin, async (req, res
     }
 
     // Prevent fake/manual payment/refund transitions on prepaid gateway orders
-    if (paymentStatus === 'REFUNDED' && order.paymentStatus !== 'REFUNDED') {
+    if (paymentStatus && paymentStatus !== order.paymentStatus) {
+      if (paymentStatus === 'REFUNDED') {
+        return res.status(400).json({
+          success: false,
+          error: 'Use the refund endpoint to issue and record verified refunds rather than setting REFUNDED manually.'
+        });
+      }
+      if (isPrepaidOrder(order)) {
+        return res.status(400).json({
+          success: false,
+          error: `Payment status for ${order.paymentMethod} prepaid orders can only be updated by verified gateway/webhook flows.`
+        });
+      }
+      if (order.orderStatus === 'CANCELLED') {
+        return res.status(400).json({
+          success: false,
+          error: 'Payment status cannot be manually modified on cancelled orders.'
+        });
+      }
+    }
+
+    const trimmedTracking = trackingNumber !== undefined ? String(trackingNumber).trim() : undefined;
+    const trimmedCarrier = carrier !== undefined ? String(carrier).trim() : undefined;
+    const trimmedEta = estimatedDelivery !== undefined ? String(estimatedDelivery).trim() : undefined;
+    const modifiesTracking = trimmedTracking !== undefined || trimmedCarrier !== undefined || trimmedEta !== undefined;
+
+    if (modifiesTracking && ['CANCELLED', 'DELIVERED'].includes(order.orderStatus) && orderStatus !== 'DELIVERED') {
       return res.status(400).json({
         success: false,
-        error: 'Use the refund endpoint to issue and record verified refunds rather than setting REFUNDED manually.'
+        error: `Tracking details cannot be modified while order is in "${order.orderStatus}" status.`
       });
     }
-    if (
-      paymentStatus === 'PAID' &&
-      order.paymentMethod !== 'COD' &&
-      !order.paymentDetails?.gatewayPaymentId
-    ) {
+
+    const wantsTrackingDispatch = Boolean(trimmedTracking && trimmedTracking.length > 0 && !order.tracking?.shippedAt);
+    const effectiveInitialTarget =
+      orderStatus ||
+      (wantsTrackingDispatch && ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(order.orderStatus) ? 'SHIPPED' : null);
+
+    if (effectiveInitialTarget && effectiveInitialTarget !== order.orderStatus) {
+      const transition = validateOrderStatusTransition(order, effectiveInitialTarget);
+      if (!transition.valid) {
+        return res.status(400).json({ success: false, error: transition.error });
+      }
+    } else if (trimmedTracking && trimmedTracking.length > 0 && isPrepaidOrder(order) && order.paymentStatus !== 'PAID') {
       return res.status(400).json({
         success: false,
-        error: 'Online prepaid orders cannot be marked PAID without a verified gateway transaction ID.'
+        error: `Prepaid ${order.paymentMethod} order must be PAID before adding shipment tracking.`
       });
     }
 
-    let workingOrder = { ...order };
+    const nowIso = new Date().toISOString();
+    const actor = `${req.user.name} (${req.user.role})`;
+    let updatedOrder = null;
 
-    // Atomic cancellation & stock restoration when transitioning to CANCELLED
-    if (orderStatus && orderStatus === 'CANCELLED' && order.orderStatus !== 'CANCELLED') {
-      const nowIso = new Date().toISOString();
-      const canceller = `${req.user.name} (${req.user.role})`;
-      const isPrepaidPaid = order.paymentMethod !== 'COD' && ['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus);
+    // Atomic cancellation & stock/coupon restoration when transitioning to CANCELLED
+    if (effectiveInitialTarget === 'CANCELLED') {
+      const isPrepaidPaid = isPrepaidOrder(order) && ['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus);
+      const leaseMs = getRestorationLeaseMs();
+      const attemptId = `admin_cancel_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const nowDate = new Date(nowIso);
 
-      workingOrder = await runWithOptionalTransaction(async (session) => {
+      const claimedOrder = await runWithOptionalTransaction(async (session) => {
         const claimed = await Order.findOneAndUpdate(
-          { id: order.id, orderStatus: { $ne: 'CANCELLED' }, inventoryRestored: { $ne: true } },
+          {
+            id: order.id,
+            isDeleted: { $ne: true },
+            orderStatus: { $nin: ['CANCELLED', 'SHIPPED', 'DELIVERED'] },
+            inventoryRestored: { $ne: true }
+          },
           {
             $set: {
               orderStatus: 'CANCELLED',
               cancelledAt: nowIso,
-              cancelledBy: canceller,
-              inventoryRestored: true,
+              cancelledBy: actor,
+              inventoryRestored: false,
+              inventoryRestorationStatus: 'RESTORING',
+              inventoryRestorationLeaseUntil: new Date(nowDate.getTime() + leaseMs),
+              inventoryRestorationAttemptId: attemptId,
+              couponRestorationStatus: order.couponCode ? 'PENDING' : 'NONE',
               ...(isPrepaidPaid ? { needsManualRefund: true } : {})
+            },
+            $push: {
+              statusHistory: {
+                status: 'CANCELLED',
+                changedAt: nowIso,
+                changedBy: actor,
+                reason: 'Cancelled by admin'
+              }
             }
           },
           { returnDocument: 'after', ...(session ? { session } : {}) }
         ).lean();
 
         if (!claimed) {
-          const err = new Error('Order has already been cancelled.');
+          const err = new Error('Order has already been cancelled or cannot be cancelled in its current status.');
           err.statusCode = 400;
           throw err;
         }
 
         try {
-          await restoreInventoryForOrder(order, session);
+          await restoreInventoryForOrder(claimed, session, { attemptId, leaseMs });
         } catch (restoreErr) {
           if (!session) {
             await Order.updateOne(
-              { id: order.id },
+              { id: claimed.id, inventoryRestorationAttemptId: attemptId, inventoryRestored: { $ne: true } },
               {
                 $set: {
-                  orderStatus: order.orderStatus,
-                  cancelledAt: null,
-                  cancelledBy: '',
-                  inventoryRestored: false
+                  inventoryRestorationStatus: 'PENDING',
+                  inventoryRestorationLeaseUntil: null
                 }
               }
             ).catch(() => {});
@@ -814,41 +901,104 @@ router.put('/:id/status', authenticateToken, requireClientAdmin, async (req, res
         return claimed;
       });
 
-      await refreshProductsCacheFromMongo((order.items || []).map((i) => i.productId));
-    }
-
-    if (orderStatus && workingOrder.orderStatus !== 'CANCELLED') {
-      workingOrder.orderStatus = orderStatus;
-    }
-    if (paymentStatus) {
-      workingOrder.paymentStatus = paymentStatus;
-    }
-
-    if (!workingOrder.tracking) {
-      workingOrder.tracking = { carrier: '', trackingNumber: '', shippedAt: null, estimatedDelivery: '' };
-    }
-
-    if (carrier !== undefined) workingOrder.tracking.carrier = String(carrier).trim();
-    if (trackingNumber !== undefined) {
-      workingOrder.tracking.trackingNumber = String(trackingNumber).trim();
-      if (workingOrder.tracking.trackingNumber && !workingOrder.tracking.shippedAt) {
-        workingOrder.tracking.shippedAt = new Date().toISOString();
-        if (workingOrder.orderStatus === 'PENDING' || workingOrder.orderStatus === 'CONFIRMED') {
-          workingOrder.orderStatus = 'SHIPPED';
+      if (claimedOrder.couponCode) {
+        try {
+          await restoreCouponForOrder(claimedOrder, null, { leaseMs, now: nowDate });
+        } catch (couponErr) {
+          logEvent('WARN', 'ORDERS', 'Coupon restoration deferred to recovery after admin cancel', {
+            orderId: claimedOrder.id,
+            error: couponErr.message
+          });
         }
       }
-    }
-    if (estimatedDelivery !== undefined) {
-      workingOrder.tracking.estimatedDelivery = String(estimatedDelivery).trim();
+
+      updatedOrder = (await Order.findOne({ id: order.id }).lean()) || claimedOrder;
+      await refreshProductsCacheFromMongo((order.items || []).map((i) => i.productId));
+    } else {
+      // Targeted atomic field update (never overwrite paymentStatus/paymentDetails from stale snapshot)
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const current = attempt === 0 ? order : await findOrder(id);
+        if (!current) {
+          return res.status(404).json({ success: false, error: 'Order not found.' });
+        }
+
+        const attemptWantsDispatch = Boolean(trimmedTracking && trimmedTracking.length > 0 && !current.tracking?.shippedAt);
+        const targetStatus =
+          orderStatus ||
+          (attemptWantsDispatch && ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(current.orderStatus) ? 'SHIPPED' : null);
+
+        if (targetStatus && targetStatus !== current.orderStatus) {
+          const check = validateOrderStatusTransition(current, targetStatus);
+          if (!check.valid) {
+            return res.status(400).json({ success: false, error: check.error });
+          }
+        }
+
+        const setFields = {};
+        if (targetStatus && targetStatus !== current.orderStatus) {
+          setFields.orderStatus = targetStatus;
+        }
+        if (paymentStatus && !isPrepaidOrder(current) && paymentStatus !== current.paymentStatus) {
+          setFields.paymentStatus = paymentStatus;
+        }
+        if (trimmedCarrier !== undefined) {
+          setFields['tracking.carrier'] = trimmedCarrier;
+        }
+        if (trimmedTracking !== undefined) {
+          setFields['tracking.trackingNumber'] = trimmedTracking;
+          if (trimmedTracking && !current.tracking?.shippedAt) {
+            setFields['tracking.shippedAt'] = nowIso;
+          }
+        }
+        if (trimmedEta !== undefined) {
+          setFields['tracking.estimatedDelivery'] = trimmedEta;
+        }
+
+        if (Object.keys(setFields).length === 0) {
+          updatedOrder = current;
+          break;
+        }
+
+        const updateDoc = { $set: setFields };
+        if (setFields.orderStatus) {
+          updateDoc.$push = {
+            statusHistory: {
+              status: setFields.orderStatus,
+              changedAt: nowIso,
+              changedBy: actor,
+              reason: setFields.orderStatus === 'SHIPPED' && trimmedTracking ? `Tracking: ${trimmedTracking}` : 'Status updated by admin'
+            }
+          };
+        }
+
+        updatedOrder = await Order.findOneAndUpdate(
+          {
+            id: current.id,
+            isDeleted: { $ne: true },
+            orderStatus: current.orderStatus
+          },
+          updateDoc,
+          { returnDocument: 'after' }
+        ).lean();
+
+        if (updatedOrder) break;
+      }
+
+      if (!updatedOrder) {
+        return res.status(409).json({
+          success: false,
+          error: 'Order state changed concurrently. Please refresh and retry.'
+        });
+      }
     }
 
-    await syncOrderUpdate(workingOrder, db);
+    syncOrderToMemory(updatedOrder, db);
 
-    addLog('INFO', 'ORDERS', `Order ${workingOrder.id} updated: Status=${workingOrder.orderStatus}, Payment=${workingOrder.paymentStatus} by ${req.user.name}`);
+    addLog('INFO', 'ORDERS', `Order ${updatedOrder.id} updated: Status=${updatedOrder.orderStatus}, Payment=${updatedOrder.paymentStatus} by ${req.user.name}`);
 
     res.json({
       success: true,
-      order: workingOrder
+      order: updatedOrder
     });
   } catch (err) {
     logEvent('ERROR', 'ORDERS', 'Order status update error', { error: err.message });
@@ -856,11 +1006,11 @@ router.put('/:id/status', authenticateToken, requireClientAdmin, async (req, res
   }
 });
 
-// PUT /api/orders/:id/tracking (Client Admin Update Courier Tracking)
+// PUT /api/orders/:id/tracking (Client Admin Targeted Courier Tracking Update)
 router.put('/:id/tracking', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { carrier, trackingNumber, estimatedDelivery } = req.body;
+    const { carrier, trackingNumber, estimatedDelivery } = req.body || {};
     const db = getDb();
 
     const order = await findOrder(id);
@@ -868,39 +1018,92 @@ router.put('/:id/tracking', authenticateToken, requireClientAdmin, async (req, r
       return res.status(404).json({ success: false, error: 'Order not found.' });
     }
 
-    if (!order.tracking) {
-      order.tracking = { carrier: '', trackingNumber: '', shippedAt: null, estimatedDelivery: '' };
+    if (['CANCELLED', 'DELIVERED'].includes(order.orderStatus)) {
+      return res.status(400).json({
+        success: false,
+        error: `Shipping tracking cannot be updated while order is in "${order.orderStatus}" status.`
+      });
     }
 
-    if (carrier !== undefined) order.tracking.carrier = String(carrier).trim();
-    if (trackingNumber !== undefined) {
-      order.tracking.trackingNumber = String(trackingNumber).trim();
-      if (order.tracking.trackingNumber && !order.tracking.shippedAt) {
-        order.tracking.shippedAt = new Date().toISOString();
-        if (order.orderStatus === 'PENDING' || order.orderStatus === 'CONFIRMED') {
-          order.orderStatus = 'SHIPPED';
-        }
+    const trimmedTracking = trackingNumber !== undefined ? String(trackingNumber).trim() : undefined;
+    const trimmedCarrier = carrier !== undefined ? String(carrier).trim() : undefined;
+    const trimmedEta = estimatedDelivery !== undefined ? String(estimatedDelivery).trim() : undefined;
+
+    const wantsShipment = Boolean(trimmedTracking && trimmedTracking.length > 0);
+    const shouldAdvanceToShipped = wantsShipment && !order.tracking?.shippedAt && ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(order.orderStatus);
+
+    if (shouldAdvanceToShipped) {
+      const check = validateOrderStatusTransition(order, 'SHIPPED');
+      if (!check.valid) {
+        return res.status(400).json({ success: false, error: check.error });
+      }
+    } else if (wantsShipment && isPrepaidOrder(order) && order.paymentStatus !== 'PAID') {
+      return res.status(400).json({
+        success: false,
+        error: `Prepaid ${order.paymentMethod} order must be PAID before adding shipment tracking.`
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    const actor = `${req.user.name} (${req.user.role})`;
+    const setFields = {};
+
+    if (trimmedCarrier !== undefined) setFields['tracking.carrier'] = trimmedCarrier;
+    if (trimmedTracking !== undefined) {
+      setFields['tracking.trackingNumber'] = trimmedTracking;
+      if (trimmedTracking && !order.tracking?.shippedAt) {
+        setFields['tracking.shippedAt'] = nowIso;
       }
     }
-    if (estimatedDelivery !== undefined) {
-      order.tracking.estimatedDelivery = String(estimatedDelivery).trim();
+    if (trimmedEta !== undefined) setFields['tracking.estimatedDelivery'] = trimmedEta;
+
+    const updateDoc = { $set: setFields };
+    if (shouldAdvanceToShipped) {
+      setFields.orderStatus = 'SHIPPED';
+      updateDoc.$push = {
+        statusHistory: {
+          status: 'SHIPPED',
+          changedAt: nowIso,
+          changedBy: actor,
+          reason: `Tracking added: ${trimmedCarrier ? `${trimmedCarrier} ` : ''}${trimmedTracking}`
+        }
+      };
     }
 
-    await syncOrderUpdate(order, db);
+    const updatedOrder = Object.keys(setFields).length > 0
+      ? await Order.findOneAndUpdate(
+          {
+            id: order.id,
+            isDeleted: { $ne: true },
+            orderStatus: { $nin: ['CANCELLED', 'DELIVERED'] }
+          },
+          updateDoc,
+          { returnDocument: 'after' }
+        ).lean()
+      : order;
 
-    addLog('INFO', 'ORDERS', `Tracking updated for Order ${order.id}: ${order.tracking.carrier} - ${order.tracking.trackingNumber} by ${req.user.name}`);
+    if (!updatedOrder) {
+      return res.status(409).json({
+        success: false,
+        error: 'Order was cancelled or delivered concurrently and tracking could not be updated.'
+      });
+    }
+
+    syncOrderToMemory(updatedOrder, db);
+
+    addLog('INFO', 'ORDERS', `Tracking updated for Order ${updatedOrder.id}: ${updatedOrder.tracking?.carrier || ''} - ${updatedOrder.tracking?.trackingNumber || ''} by ${req.user.name}`);
 
     res.json({
       success: true,
-      order
+      order: updatedOrder
     });
   } catch (err) {
     logEvent('ERROR', 'ORDERS', 'Order tracking update error', { error: err.message });
-    res.status(500).json({ success: false, error: 'Failed to update order tracking.' });
+    res.status(err.statusCode || 500).json({ success: false, error: err.message || 'Failed to update order tracking.' });
   }
 });
 
-// DELETE /api/orders/:id (Client Admin / Super Admin Delete Order)
+// DELETE /api/orders/:id (Soft-Archive Eligible Cancelled/Unpaid Orders Only)
 router.delete('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
     const { id } = req.params;
@@ -911,26 +1114,74 @@ router.delete('/:id', authenticateToken, requireClientAdmin, async (req, res) =>
       return res.status(404).json({ success: false, error: 'Order not found.' });
     }
 
-    await Order.deleteOne({
-      $or: [
-        { id: order.id },
-        { orderNumber: order.orderNumber },
-        ...(mongoose.Types.ObjectId.isValid(id) ? [{ _id: id }] : [])
-      ]
-    });
+    if (order.orderStatus !== 'CANCELLED') {
+      return res.status(400).json({
+        success: false,
+        error: 'Active orders cannot be deleted. Cancel the order first before archiving.'
+      });
+    }
+
+    if (['PAID', 'PARTIALLY_REFUNDED', 'AUTHORIZED'].includes(order.paymentStatus)) {
+      return res.status(400).json({
+        success: false,
+        error: `Orders with payment status "${order.paymentStatus}" cannot be deleted. Complete a full refund first to preserve financial history.`
+      });
+    }
+
+    const hasPendingRefund =
+      order.needsManualRefund === true ||
+      order.refundStatus === 'PENDING' ||
+      (Array.isArray(order.refunds) && order.refunds.some((r) => r.status === 'PENDING'));
+
+    if (hasPendingRefund) {
+      return res.status(400).json({
+        success: false,
+        error: 'Orders requiring manual refund review or with pending refunds cannot be archived.'
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    const actor = `${req.user.name} (${req.user.role})`;
+
+    const archived = await Order.findOneAndUpdate(
+      {
+        id: order.id,
+        isDeleted: { $ne: true },
+        orderStatus: 'CANCELLED',
+        needsManualRefund: { $ne: true },
+        refundStatus: { $ne: 'PENDING' },
+        paymentStatus: { $nin: ['PAID', 'PARTIALLY_REFUNDED', 'AUTHORIZED'] }
+      },
+      {
+        $set: {
+          isDeleted: true,
+          deletedAt: nowIso,
+          deletedBy: actor
+        }
+      },
+      { returnDocument: 'after' }
+    ).lean();
+
+    if (!archived) {
+      return res.status(409).json({
+        success: false,
+        error: 'Order state changed concurrently and could not be archived.'
+      });
+    }
 
     db.orders = (db.orders || []).filter((o) => o.id !== order.id && o.orderNumber !== order.orderNumber);
     saveDb(db);
 
-    addLog('WARN', 'ORDERS', `Deleted order ${order.id} by ${req.user.name}`);
+    addLog('WARN', 'ORDERS', `Archived order ${order.id} by ${req.user.name}`);
 
     res.json({
       success: true,
-      message: `Order #${order.id} deleted successfully.`
+      archived: true,
+      message: `Order #${order.id} archived successfully.`
     });
   } catch (err) {
     logEvent('ERROR', 'ORDERS', 'Order delete error', { error: err.message });
-    res.status(500).json({ success: false, error: 'Failed to delete order.' });
+    res.status(500).json({ success: false, error: 'Failed to archive order.' });
   }
 });
 

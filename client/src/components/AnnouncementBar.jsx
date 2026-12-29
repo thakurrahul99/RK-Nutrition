@@ -28,7 +28,7 @@ export default function AnnouncementBar() {
     rawAnnouncement.text || 
     rawAnnouncement.heading || 
     brandConfig.announcement?.text || 
-    'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10';
+    'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10';
 
   const linkHref = 
     rawAnnouncement.linkHref || 

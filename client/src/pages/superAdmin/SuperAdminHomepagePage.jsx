@@ -76,7 +76,7 @@ export default function SuperAdminHomepagePage() {
   });
 
   const [bannerForm, setBannerForm] = useState({
-    text: '10% OFF ORDERS ABOVE ₹1,999 WITH CODE RK10',
+    text: '10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10',
     link: '/products',
     linkText: 'SHOP NOW',
     isActive: true,

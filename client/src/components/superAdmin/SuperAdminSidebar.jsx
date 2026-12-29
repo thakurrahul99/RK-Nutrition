@@ -1,5 +1,6 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useContent } from '../../context/ContentContext';
 import { useConfirmation } from '../../context/ConfirmationContext';
 import { 
   Terminal, 
@@ -26,6 +27,7 @@ const DEV_NAV_ITEMS = [
 
 export default function SuperAdminSidebar({ isOpen, onClose }) {
   const { logout, adminUser } = useAuth();
+  const { showToast } = useContent();
   const { confirm } = useConfirmation();
   const navigate = useNavigate();
 
@@ -39,8 +41,16 @@ export default function SuperAdminSidebar({ isOpen, onClose }) {
       icon: LogOut
     });
     if (confirmed) {
-      logout();
+      const logoutPromise = logout();
       navigate('/super-admin/login', { replace: true });
+      const result = await logoutPromise;
+      if (result && result.serverRevoked === false) {
+        try {
+          showToast('Signed out locally, but server-side session revocation could not be confirmed.', 'warning');
+        } catch {
+          // Notification failure must never block logout
+        }
+      }
     }
   };
 

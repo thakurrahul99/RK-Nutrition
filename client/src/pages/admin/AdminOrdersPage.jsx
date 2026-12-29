@@ -20,6 +20,41 @@ import {
 import ReturnPolicySummary from '../../components/common/ReturnPolicySummary';
 import { readOrderItemPolicySnapshot, STATUTORY_CONSUMER_NOTE } from '../../utils/returnPolicy';
 
+const ORDER_TRANSITIONS = {
+  PENDING: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'CANCELLED'],
+  CONFIRMED: ['PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
+  PROCESSING: ['SHIPPED', 'DELIVERED', 'CANCELLED'],
+  SHIPPED: ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: []
+};
+
+const PREPAID_METHODS = new Set(['UPI', 'CARD']);
+
+function isPrepaidOrder(order) {
+  return Boolean(order && PREPAID_METHODS.has(String(order.paymentMethod || '').toUpperCase()));
+}
+
+function canTransitionOrderTo(order, nextStatus) {
+  if (!order || !nextStatus || order.orderStatus === nextStatus) return false;
+  const allowed = ORDER_TRANSITIONS[order.orderStatus] || [];
+  if (!allowed.includes(nextStatus)) return false;
+  if (
+    isPrepaidOrder(order) &&
+    order.paymentStatus !== 'PAID' &&
+    ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(nextStatus)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function canArchiveOrder(order) {
+  if (!order) return false;
+  if (order.orderStatus !== 'CANCELLED') return false;
+  return !['PAID', 'PARTIALLY_REFUNDED', 'AUTHORIZED'].includes(order.paymentStatus);
+}
+
 export default function AdminOrdersPage() {
   const { showToast } = useContent();
   const { logActivity } = useAuth();
@@ -176,9 +211,9 @@ export default function AdminOrdersPage() {
 
   const handleDeleteOrder = async (orderId) => {
     const confirmed = await confirm({
-      title: `Delete Order #${orderId}?`,
-      message: 'Are you sure you want to permanently delete this order record? This action cannot be undone.',
-      confirmText: 'Delete Order',
+      title: `Archive Cancelled Order #${orderId}?`,
+      message: 'This archives an eligible cancelled/unpaid order from active operational views while preserving database history.',
+      confirmText: 'Archive Order',
       cancelText: 'Keep Order',
       variant: 'danger',
       icon: Trash2
@@ -194,10 +229,10 @@ export default function AdminOrdersPage() {
       if (selectedOrder?.id === orderId) {
         setSelectedOrder(null);
       }
-      showToast(`Order #${orderId} deleted permanently.`, 'info');
-      logActivity(`Deleted order #${orderId}`, 'orders');
+      showToast(`Order #${orderId} archived.`, 'info');
+      logActivity(`Archived order #${orderId}`, 'orders');
     } else {
-      showToast(res.error || 'Failed to delete order.', 'error');
+      showToast(res.error || 'Failed to archive order.', 'error');
     }
   };
 
@@ -494,12 +529,17 @@ export default function AdminOrdersPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={!canArchiveOrder(selectedOrder)}
                   onClick={() => handleDeleteOrder(selectedOrder.id)}
-                  title="Delete Order"
-                  className="px-2.5 py-1.5 bg-[#1C1C1C] hover:bg-[#E11D2E]/20 border border-[#2D2D2D] hover:border-[#E11D2E]/60 text-xs font-mono text-[#E11D2E] flex items-center gap-1.5 transition-colors"
+                  title={canArchiveOrder(selectedOrder) ? 'Archive Cancelled Order' : 'Only cancelled unpaid or fully refunded orders can be archived'}
+                  className={`px-2.5 py-1.5 border text-xs font-mono flex items-center gap-1.5 transition-colors ${
+                    canArchiveOrder(selectedOrder)
+                      ? 'bg-[#1C1C1C] hover:bg-[#E11D2E]/20 border-[#2D2D2D] hover:border-[#E11D2E]/60 text-[#E11D2E]'
+                      : 'bg-[#151515] border-[#222222] text-[#555555] cursor-not-allowed'
+                  }`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete</span>
+                  <span>Archive</span>
                 </button>
                 <button
                   type="button"
@@ -520,22 +560,40 @@ export default function AdminOrdersPage() {
                   Order Status Pipeline
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  {['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      disabled={isUpdatingStatus || selectedOrder.orderStatus === st}
-                      onClick={() => handleUpdateStatus(st)}
-                      className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider transition-all border ${
-                        selectedOrder.orderStatus === st
-                          ? 'bg-[#E11D2E] border-[#E11D2E] text-[#F5F4F2] font-bold shadow-lg shadow-[#E11D2E]/20'
-                          : 'bg-[#181818] border-[#2A2A2A] text-[#8C8C8C] hover:text-[#F5F4F2] hover:border-[#444444]'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  ))}
+                  {['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((st) => {
+                    const isCurrent = selectedOrder.orderStatus === st;
+                    const allowed = canTransitionOrderTo(selectedOrder, st);
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={isUpdatingStatus || isCurrent || !allowed}
+                        onClick={() => handleUpdateStatus(st)}
+                        title={
+                          isCurrent
+                            ? 'Current status'
+                            : allowed
+                            ? `Transition to ${st}`
+                            : `Transition from ${selectedOrder.orderStatus} to ${st} is not permitted`
+                        }
+                        className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider transition-all border ${
+                          isCurrent
+                            ? 'bg-[#E11D2E] border-[#E11D2E] text-[#F5F4F2] font-bold shadow-lg shadow-[#E11D2E]/20'
+                            : allowed
+                            ? 'bg-[#181818] border-[#2A2A2A] text-[#C8C8C8] hover:text-[#F5F4F2] hover:border-[#444444]'
+                            : 'bg-[#121212] border-[#1F1F1F] text-[#4B4B4B] cursor-not-allowed'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    );
+                  })}
                 </div>
+                {isPrepaidOrder(selectedOrder) && selectedOrder.paymentStatus !== 'PAID' && selectedOrder.orderStatus === 'PENDING' && (
+                  <p className="mt-2.5 text-[11px] font-mono text-[#EAB308]">
+                    Prepaid {selectedOrder.paymentMethod} payment is {selectedOrder.paymentStatus}. Confirmation and fulfillment remain locked until gateway capture is verified.
+                  </p>
+                )}
                 {selectedOrder.orderStatus === 'CANCELLED' && (
                   <div className="mt-3 p-3 bg-[#2B1416] border border-[#852229] text-xs font-mono text-red-300 flex flex-wrap items-center justify-between gap-2">
                     <span>
@@ -642,22 +700,32 @@ export default function AdminOrdersPage() {
                       {selectedOrder.paymentStatus}
                     </span>
                   </div>
-                  <div className="pt-2 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleUpdatePaymentStatus('PAID')}
-                      className="px-2.5 py-1 bg-[#1C1C1C] hover:bg-[#252525] border border-[#2D2D2D] text-[10px] font-mono text-[#4CAF50]"
-                    >
-                      Mark Paid
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleUpdatePaymentStatus('PENDING')}
-                      className="px-2.5 py-1 bg-[#1C1C1C] hover:bg-[#252525] border border-[#2D2D2D] text-[10px] font-mono text-[#EAB308]"
-                    >
-                      Mark Pending
-                    </button>
-                  </div>
+                  {selectedOrder.paymentMethod === 'COD' && selectedOrder.orderStatus !== 'CANCELLED' ? (
+                    <div className="pt-2 flex gap-2">
+                      <button
+                        type="button"
+                        disabled={selectedOrder.paymentStatus === 'PAID'}
+                        onClick={() => handleUpdatePaymentStatus('PAID')}
+                        className="px-2.5 py-1 bg-[#1C1C1C] hover:bg-[#252525] disabled:opacity-40 border border-[#2D2D2D] text-[10px] font-mono text-[#4CAF50]"
+                      >
+                        Mark COD Paid
+                      </button>
+                      <button
+                        type="button"
+                        disabled={selectedOrder.paymentStatus === 'PENDING'}
+                        onClick={() => handleUpdatePaymentStatus('PENDING')}
+                        className="px-2.5 py-1 bg-[#1C1C1C] hover:bg-[#252525] disabled:opacity-40 border border-[#2D2D2D] text-[10px] font-mono text-[#EAB308]"
+                      >
+                        Mark COD Pending
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="pt-1 text-[10px] font-mono text-[#777]">
+                      {isPrepaidOrder(selectedOrder)
+                        ? 'Gateway payment status is controlled exclusively by Razorpay verification and webhooks.'
+                        : 'Payment collection toggles are locked on cancelled orders.'}
+                    </p>
+                  )}
                 </div>
 
                 {/* Totals */}
@@ -781,6 +849,16 @@ export default function AdminOrdersPage() {
               )}
 
               {/* Shipping Tracking Update Form */}
+              {(() => {
+                const trackingLockedReason =
+                  selectedOrder.orderStatus === 'CANCELLED'
+                    ? 'Tracking cannot be edited for cancelled orders.'
+                    : selectedOrder.orderStatus === 'DELIVERED'
+                    ? 'Tracking cannot be edited after delivery.'
+                    : isPrepaidOrder(selectedOrder) && selectedOrder.paymentStatus !== 'PAID'
+                    ? `Prepaid ${selectedOrder.paymentMethod} payment must be captured before dispatching tracking.`
+                    : null;
+                return (
               <form onSubmit={handleSaveTracking} className="p-4 bg-[#111111] border border-[#242424] space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-mono text-[#E11D2E] uppercase font-bold">
@@ -794,34 +872,41 @@ export default function AdminOrdersPage() {
                   )}
                 </div>
 
+                {trackingLockedReason && (
+                  <p className="text-[11px] font-mono text-[#8C8C8C]">{trackingLockedReason}</p>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[10px] font-mono uppercase text-[#8C8C8C] mb-1">Carrier Name</label>
                     <input
                       type="text"
+                      disabled={Boolean(trackingLockedReason)}
                       value={trackingForm.carrier}
                       onChange={(e) => setTrackingForm({ ...trackingForm, carrier: e.target.value })}
                       placeholder="e.g. Delhivery, BlueDart, DTDC"
-                      className="w-full bg-[#181818] border border-[#2C2C2C] px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none"
+                      className="w-full bg-[#181818] border border-[#2C2C2C] disabled:opacity-50 px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none"
                     />
                   </div>
                   <div>
                     <label className="block text-[10px] font-mono uppercase text-[#8C8C8C] mb-1">Tracking Number / AWB</label>
                     <input
                       type="text"
+                      disabled={Boolean(trackingLockedReason)}
                       value={trackingForm.trackingNumber}
                       onChange={(e) => setTrackingForm({ ...trackingForm, trackingNumber: e.target.value })}
                       placeholder="e.g. DEL-9876543210"
-                      className="w-full bg-[#181818] border border-[#2C2C2C] px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none"
+                      className="w-full bg-[#181818] border border-[#2C2C2C] disabled:opacity-50 px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none"
                     />
                   </div>
                   <div>
                     <label className="block text-[10px] font-mono uppercase text-[#8C8C8C] mb-1">Estimated Delivery</label>
                     <input
                       type="date"
+                      disabled={Boolean(trackingLockedReason)}
                       value={trackingForm.estimatedDelivery}
                       onChange={(e) => setTrackingForm({ ...trackingForm, estimatedDelivery: e.target.value })}
-                      className="w-full bg-[#181818] border border-[#2C2C2C] px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none"
+                      className="w-full bg-[#181818] border border-[#2C2C2C] disabled:opacity-50 px-3 py-1.5 text-xs text-[#F5F4F2] focus:border-[#E11D2E] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -829,14 +914,16 @@ export default function AdminOrdersPage() {
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    disabled={isUpdatingTracking}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#E11D2E] hover:bg-[#AC1721] text-xs font-heading uppercase tracking-wider text-[#F5F4F2] font-bold transition-colors"
+                    disabled={isUpdatingTracking || Boolean(trackingLockedReason)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#E11D2E] hover:bg-[#AC1721] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-heading uppercase tracking-wider text-[#F5F4F2] font-bold transition-colors"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{isUpdatingTracking ? 'Saving...' : 'Update Tracking'}</span>
                   </button>
                 </div>
               </form>
+                );
+              })()}
             </div>
           </div>
         </div>

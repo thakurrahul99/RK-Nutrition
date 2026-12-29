@@ -124,6 +124,40 @@ const orderSchema = new mongoose.Schema({
   needsManualRefund: { type: Boolean, default: false },
   inventoryDeducted: { type: Boolean, default: true },
   inventoryRestored: { type: Boolean, default: false },
+  inventoryRestorationStatus: {
+    type: String,
+    enum: ['NONE', 'PENDING', 'RESTORING', 'RESTORED'],
+    default: 'NONE',
+    index: true
+  },
+  inventoryRestorationLeaseUntil: { type: Date, default: null, index: true },
+  inventoryRestorationAttemptId: { type: String, default: '', trim: true },
+  restoredItemKeys: { type: [String], default: [] },
+  couponReleased: { type: Boolean, default: false },
+  couponRestorationStatus: {
+    type: String,
+    enum: ['NONE', 'PENDING', 'RESTORING', 'RESTORED'],
+    default: 'NONE',
+    index: true
+  },
+  couponRestorationLeaseUntil: { type: Date, default: null, index: true },
+  couponRestorationAttemptId: { type: String, default: '', trim: true },
+  expiredAt: { type: Date, default: null },
+  expiryReason: { type: String, default: '', trim: true },
+  isDeleted: { type: Boolean, default: false, index: true },
+  deletedAt: { type: Date, default: null },
+  deletedBy: { type: String, default: '', trim: true },
+  statusHistory: {
+    type: [
+      {
+        status: { type: String, required: true },
+        changedBy: { type: String, default: '' },
+        reason: { type: String, default: '' },
+        changedAt: { type: Date, default: Date.now }
+      }
+    ],
+    default: []
+  },
   cancelledAt: { type: Date, default: null },
   cancelledBy: { type: String, default: '', trim: true },
   notes: { type: String, default: '', trim: true }

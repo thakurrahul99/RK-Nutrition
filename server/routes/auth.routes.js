@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
-import { getDb, saveDb, addLog, User } from '../config/db.js';
+import { getDb, saveDb, addLog, User, RevokedToken } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { authRateLimiter, apiMutationLimiter } from '../middleware/rateLimiter.js';
 import { isValidEmail, sanitizeInput, hashToken } from '../utils/security.js';
@@ -25,12 +25,14 @@ const getInitials = (name) => {
 
 const signUserToken = (user) => {
   const expiresIn = user.role === 'CUSTOMER' ? '7d' : '12h';
+  const jti = crypto.randomUUID();
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role,
       name: user.name,
+      jti,
       tv: typeof user.tokenVersion === 'number' ? user.tokenVersion : 0
     },
     JWT_SECRET,
@@ -320,10 +322,10 @@ router.get('/me', authenticateToken, async (req, res) => {
   }
 });
 
-// PUT /api/auth/profile
+// PUT /api/auth/profile (Requires currentPassword & rotates tokenVersion on actual email change)
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
-    const { name, email, phone } = req.body;
+    const { name, email, phone, currentPassword } = req.body || {};
     const mongoUser = await User.findOne({ id: req.user.id });
     if (!mongoUser) {
       return res.status(404).json({ success: false, error: 'User not found.' });
@@ -339,16 +341,27 @@ router.put('/profile', authenticateToken, async (req, res) => {
       mongoUser.phone = String(phone).trim().slice(0, 20);
     }
 
+    let emailChanged = false;
     if (email !== undefined) {
       if (typeof email !== 'string' || !isValidEmail(email)) {
         return res.status(400).json({ success: false, error: 'Invalid email format.' });
       }
       const cleanEmail = email.trim().toLowerCase();
-      const inUse = await User.findOne({ email: cleanEmail, id: { $ne: req.user.id } }).select('_id').lean();
-      if (inUse) {
-        return res.status(400).json({ success: false, error: 'Email is already in use by another account.' });
+      if (cleanEmail !== mongoUser.email) {
+        if (!currentPassword || typeof currentPassword !== 'string' || !bcrypt.compareSync(currentPassword, mongoUser.passwordHash)) {
+          return res.status(400).json({
+            success: false,
+            error: 'Current password confirmation is required to change your account email.'
+          });
+        }
+        const inUse = await User.findOne({ email: cleanEmail, id: { $ne: req.user.id } }).select('_id').lean();
+        if (inUse) {
+          return res.status(400).json({ success: false, error: 'Email is already in use by another account.' });
+        }
+        mongoUser.email = cleanEmail;
+        mongoUser.tokenVersion = (mongoUser.tokenVersion || 0) + 1;
+        emailChanged = true;
       }
-      mongoUser.email = cleanEmail;
     }
 
     mongoUser.avatarInitials = getInitials(mongoUser.name);
@@ -357,14 +370,23 @@ router.put('/profile', authenticateToken, async (req, res) => {
     const db = getDb();
     const idx = (db.users || []).findIndex((u) => u.id === req.user.id);
     if (idx !== -1) {
-      db.users[idx] = { ...db.users[idx], name: mongoUser.name, email: mongoUser.email, phone: mongoUser.phone, avatarInitials: mongoUser.avatarInitials };
+      db.users[idx] = {
+        ...db.users[idx],
+        name: mongoUser.name,
+        email: mongoUser.email,
+        phone: mongoUser.phone,
+        avatarInitials: mongoUser.avatarInitials,
+        tokenVersion: mongoUser.tokenVersion || 0
+      };
       saveDb(db);
     }
 
-    addLog('INFO', 'AUTH', `User profile updated: ${mongoUser.email}`);
+    const refreshedToken = emailChanged ? signUserToken(mongoUser) : undefined;
+    addLog('INFO', 'AUTH', `User profile updated: ${mongoUser.email}${emailChanged ? ' (email changed & sessions rotated)' : ''}`);
 
     res.json({
       success: true,
+      ...(refreshedToken ? { token: refreshedToken } : {}),
       user: {
         id: mongoUser.id,
         name: mongoUser.name,
@@ -377,6 +399,64 @@ router.put('/profile', authenticateToken, async (req, res) => {
   } catch (err) {
     logEvent('ERROR', 'AUTH', 'Profile update error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to update profile.' });
+  }
+});
+
+// POST /api/auth/logout (Single-device token revocation by default; optional allSessions=true global revocation)
+router.post('/logout', authenticateToken, async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        serverRevoked: false,
+        error: 'Session revocation service is temporarily unavailable. Your browser session was cleared locally.'
+      });
+    }
+
+    const allSessions = Boolean(req.body?.allSessions);
+    if (allSessions) {
+      await User.updateOne({ id: req.user.id }, { $inc: { tokenVersion: 1 } });
+      addLog('INFO', 'AUTH', `All sessions signed out for user ${req.user.id}`);
+      return res.json({
+        success: true,
+        serverRevoked: true,
+        scope: 'all_sessions',
+        message: 'Signed out from all devices successfully.'
+      });
+    }
+
+    if (!req.tokenJti) {
+      return res.status(401).json({
+        success: false,
+        serverRevoked: false,
+        code: 'LEGACY_TOKEN_REAUTH_REQUIRED',
+        error: 'Legacy session cannot be individually revoked. Please sign in again or sign out of all devices.'
+      });
+    }
+
+    const expiresAt = req.tokenExp
+      ? new Date(req.tokenExp * 1000)
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await RevokedToken.updateOne(
+      { jti: req.tokenJti },
+      { $setOnInsert: { jti: req.tokenJti, userId: req.user.id, expiresAt } },
+      { upsert: true }
+    );
+
+    addLog('INFO', 'AUTH', `Single session signed out cleanly (${req.user.role})`, req.user);
+    return res.json({
+      success: true,
+      serverRevoked: true,
+      scope: 'current_device',
+      message: 'Signed out cleanly.'
+    });
+  } catch (err) {
+    logEvent('ERROR', 'AUTH', 'Logout error', { error: err.message });
+    res.status(500).json({
+      success: false,
+      serverRevoked: false,
+      error: 'Failed to revoke session on server.'
+    });
   }
 });
 

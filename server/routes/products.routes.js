@@ -158,6 +158,72 @@ router.post('/reconcile-inventory', authenticateToken, requireClientAdmin, async
   }
 });
 
+const sanitizePublicReview = (doc, viewerUserId = null) => {
+  if (!doc) return null;
+  const resolvedId = doc.id || (doc._id ? String(doc._id) : '');
+  const {
+    userEmail: _omitEmail,
+    userId,
+    __v: _omitV,
+    ...rest
+  } = doc;
+  return {
+    ...rest,
+    id: resolvedId,
+    isOwnReview: Boolean(viewerUserId && userId && userId === viewerUserId)
+  };
+};
+
+const checkVerifiedPurchase = async (userId, product) => {
+  if (!userId || !product) return false;
+  // Eligibility rule: owned by userId, not deleted/cancelled, matches product, and either DELIVERED or PAID prepaid order.
+  // Policy note: badge reflects verified purchase status at submission/edit time; later order cancellations do not
+  // retroactively mutate historical review documents automatically (admins may moderate status if abused; edits re-check).
+  return Boolean(
+    await Order.exists({
+      userId,
+      isDeleted: { $ne: true },
+      orderStatus: { $ne: 'CANCELLED' },
+      'items.productId': { $in: [product.id, product.slug].filter(Boolean) },
+      $or: [
+        { orderStatus: 'DELIVERED' },
+        { paymentMethod: { $in: ['UPI', 'CARD'] }, paymentStatus: 'PAID' }
+      ]
+    })
+  );
+};
+
+// GET /api/products/reviews/admin (Client Admin — list reviews across all statuses for moderation)
+router.get('/reviews/admin', authenticateToken, requireClientAdmin, async (req, res) => {
+  try {
+    const { status, productId } = req.query;
+    const filter = {};
+    if (status && ['approved', 'pending', 'rejected'].includes(String(status))) {
+      filter.status = String(status);
+    }
+    if (productId && String(productId).trim()) {
+      filter.productId = String(productId).trim();
+    }
+
+    const reviews = await Review.find(filter).sort({ createdAt: -1 }).limit(300).lean();
+    res.json({
+      success: true,
+      count: reviews.length,
+      reviews: reviews.map((r) => {
+        const { userEmail: _omitEmail, userId, __v: _omitV, ...safe } = r;
+        return {
+          ...safe,
+          id: r.id || (r._id ? String(r._id) : ''),
+          hasAccount: Boolean(userId)
+        };
+      })
+    });
+  } catch (err) {
+    logEvent('ERROR', 'REVIEWS', 'Admin reviews list error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load reviews.' });
+  }
+});
+
 // GET /api/products/:id (Single Product Details from authoritative MongoDB)
 router.get('/:id', optionalAuthenticateToken, async (req, res) => {
   try {
@@ -177,15 +243,15 @@ router.get('/:id', optionalAuthenticateToken, async (req, res) => {
       .lean();
 
     const avgRating = reviews.length > 0
-      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-      : 5.0;
+      ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1))
+      : null;
 
     res.json({
       success: true,
       product: {
         ...withNormalizedReturnPolicy(product),
         reviewsCount: reviews.length,
-        rating: parseFloat(avgRating)
+        rating: avgRating
       }
     });
   } catch (err) {
@@ -656,26 +722,55 @@ router.delete('/:id', authenticateToken, requireClientAdmin, async (req, res) =>
   }
 });
 
-// GET /api/products/:id/reviews (Product Reviews)
-router.get('/:id/reviews', async (req, res) => {
+// GET /api/products/:id/reviews (Public Product Reviews — bounded pagination, never exposes reviewer PII)
+router.get('/:id/reviews', optionalAuthenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const reviews = await Review.find({
-      productId: { $regex: new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
-      status: 'approved'
-    })
-      .sort({ createdAt: -1 })
-      .lean();
+    const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limitNum = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
 
-    const avgRating = reviews.length > 0
-      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-      : 5.0;
+    const product = await Product.findOne({ $or: [{ id }, { slug: id }] }).select('id slug status visibility').lean();
+    const matchKeys = product
+      ? [product.id, product.slug].filter(Boolean)
+      : [id];
+
+    const matchFilter = {
+      productId: { $in: matchKeys },
+      status: 'approved'
+    };
+
+    const [statsResult, reviews] = await Promise.all([
+      Review.aggregate([
+        { $match: matchFilter },
+        {
+          $group: {
+            _id: null,
+            totalCount: { $sum: 1 },
+            avgRating: { $avg: '$rating' }
+          }
+        }
+      ]),
+      Review.find(matchFilter)
+        .sort({ createdAt: -1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .lean()
+    ]);
+
+    const totalCount = statsResult[0]?.totalCount || 0;
+    const avgRating = totalCount > 0
+      ? Number((statsResult[0].avgRating || 0).toFixed(1))
+      : 0;
 
     res.json({
       success: true,
-      count: reviews.length,
-      averageRating: parseFloat(avgRating),
-      reviews
+      count: totalCount,
+      totalCount,
+      page: pageNum,
+      limit: limitNum,
+      totalPages: totalCount > 0 ? Math.ceil(totalCount / limitNum) : 0,
+      averageRating: avgRating,
+      reviews: reviews.map((r) => sanitizePublicReview(r, req.user?.id || null))
     });
   } catch (err) {
     logEvent('ERROR', 'REVIEWS', 'Review fetch error', { error: err.message });
@@ -683,71 +778,155 @@ router.get('/:id/reviews', async (req, res) => {
   }
 });
 
-// POST /api/products/:id/reviews (Customer Submit Review)
-router.post('/:id/reviews', apiMutationLimiter, optionalAuthenticateToken, async (req, res) => {
+// POST /api/products/:id/reviews (Authenticated Customer Submit Review — 1 per user per product)
+router.post('/:id/reviews', apiMutationLimiter, authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const { userName, userEmail, rating, title, comment } = req.body;
+    const { rating, title, comment } = req.body || {};
 
-    const product = await Product.findOne({ $or: [{ id }, { slug: id }] }).select('id slug').lean();
+    const product = await Product.findOne({
+      $or: [{ id }, { slug: id }],
+      status: 'published',
+      visibility: { $ne: false }
+    }).select('id slug').lean();
     if (!product) {
       return res.status(404).json({ success: false, error: 'Product not found.' });
     }
 
     const rateNum = Number(rating);
-    if (!Number.isFinite(rateNum) || rateNum < 1 || rateNum > 5) {
-      return res.status(400).json({ success: false, error: 'Rating must be between 1 and 5 stars.' });
+    if (!Number.isInteger(rateNum) || rateNum < 1 || rateNum > 5) {
+      return res.status(400).json({ success: false, error: 'Rating must be a whole number between 1 and 5 stars.' });
     }
 
-    if (!comment || typeof comment !== 'string' || comment.trim().length < 5) {
-      return res.status(400).json({ success: false, error: 'Review comment must be at least 5 characters.' });
+    const cleanComment = sanitizeInput(typeof comment === 'string' ? comment.trim() : '');
+    if (cleanComment.length < 5 || cleanComment.length > 2000) {
+      return res.status(400).json({ success: false, error: 'Review comment must be between 5 and 2000 characters.' });
     }
 
-    const reviewerName = req.user?.name || String(userName || '').trim() || 'Verified Athlete';
-    const reviewerEmail = (req.user?.email || String(userEmail || '').trim()).toLowerCase();
+    const cleanTitle = sanitizeInput(typeof title === 'string' ? title.trim().slice(0, 140) : '');
 
-    const isVerified = Boolean(
-      req.user?.id &&
-        (await Order.exists({
-          userId: req.user.id,
-          $or: [
-            { orderStatus: 'DELIVERED' },
-            { orderStatus: 'CONFIRMED' },
-            { paymentStatus: 'PAID' }
-          ],
-          'items.productId': { $in: [product.id, product.slug] }
-        }))
-    );
+    const existingDuplicate = await Review.findOne({
+      productId: { $in: [product.id, product.slug] },
+      userId: req.user.id
+    }).select('_id id').lean();
+
+    if (existingDuplicate) {
+      return res.status(409).json({
+        success: false,
+        error: 'You have already reviewed this product. You can edit or delete your existing review instead.'
+      });
+    }
+
+    const isVerified = await checkVerifiedPurchase(req.user.id, product);
+    const reviewId = `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     const newReview = {
-      id: `rev-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      id: reviewId,
       productId: product.id,
-      userId: req.user?.id || null,
-      userName: sanitizeInput(reviewerName),
-      userEmail: reviewerEmail,
+      userId: req.user.id,
+      userName: sanitizeInput(String(req.user.name || 'Customer').slice(0, 80)),
+      userEmail: String(req.user.email || '').trim().toLowerCase(),
       rating: rateNum,
-      title: sanitizeInput(String(title || '').trim()),
-      comment: sanitizeInput(comment.trim()),
+      title: cleanTitle,
+      comment: cleanComment,
       isVerifiedPurchase: isVerified,
       status: 'approved',
       createdAt: new Date().toISOString()
     };
 
-    await Review.create(newReview);
+    const createdDoc = (await Review.create(newReview)).toObject();
+    const publicReview = sanitizePublicReview(createdDoc, req.user.id);
+
     const db = getDb();
-    db.reviews = [newReview, ...(db.reviews || [])];
+    db.reviews = [publicReview, ...(db.reviews || [])];
     saveDb(db);
 
-    addLog('INFO', 'REVIEWS', `New review added for product ${product.id} (${rateNum} stars)`);
+    addLog('INFO', 'REVIEWS', `New review (${publicReview.id}) added for product ${product.id} (${rateNum} stars, verified=${isVerified})`);
 
     res.status(201).json({
       success: true,
       message: 'Thank you! Your product review has been published.',
-      review: newReview
+      review: publicReview
     });
   } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        error: 'You have already submitted a review for this product.'
+      });
+    }
     logEvent('ERROR', 'REVIEWS', 'Review submit error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to submit review.' });
+  }
+});
+
+// PUT /api/products/reviews/:reviewId (Review Owner Edit Own Review)
+router.put('/reviews/:reviewId', apiMutationLimiter, authenticateToken, async (req, res) => {
+  try {
+    const { reviewId } = req.params;
+    const { rating, title, comment } = req.body || {};
+
+    const matchQuery = {
+      $or: [
+        { id: reviewId },
+        ...(mongoose.Types.ObjectId.isValid(reviewId) ? [{ _id: reviewId }] : [])
+      ]
+    };
+
+    const existing = await Review.findOne(matchQuery).lean();
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'Review not found.' });
+    }
+
+    if (!existing.userId || existing.userId !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You can only edit your own review.' });
+    }
+
+    const updates = {};
+    if (rating !== undefined) {
+      const rateNum = Number(rating);
+      if (!Number.isInteger(rateNum) || rateNum < 1 || rateNum > 5) {
+        return res.status(400).json({ success: false, error: 'Rating must be a whole number between 1 and 5 stars.' });
+      }
+      updates.rating = rateNum;
+    }
+
+    if (title !== undefined) {
+      updates.title = sanitizeInput(String(title || '').trim().slice(0, 140));
+    }
+
+    if (comment !== undefined) {
+      const cleanComment = sanitizeInput(typeof comment === 'string' ? comment.trim() : '');
+      if (cleanComment.length < 5 || cleanComment.length > 2000) {
+        return res.status(400).json({ success: false, error: 'Review comment must be between 5 and 2000 characters.' });
+      }
+      updates.comment = cleanComment;
+    }
+
+    const product = await Product.findOne({ $or: [{ id: existing.productId }, { slug: existing.productId }] }).select('id slug').lean();
+    if (product) {
+      updates.isVerifiedPurchase = await checkVerifiedPurchase(req.user.id, product);
+    }
+
+    const updated = await Review.findOneAndUpdate(
+      { _id: existing._id, userId: req.user.id },
+      { $set: updates },
+      { returnDocument: 'after' }
+    ).lean();
+
+    if (!updated) {
+      return res.status(404).json({ success: false, error: 'Review not found.' });
+    }
+
+    const safeUpdated = sanitizePublicReview(updated, req.user.id);
+    const db = getDb();
+    db.reviews = (db.reviews || []).map((r) => (r.id === reviewId || String(r._id) === reviewId ? safeUpdated : r));
+    saveDb(db);
+
+    res.json({ success: true, review: safeUpdated });
+  } catch (err) {
+    logEvent('ERROR', 'REVIEWS', 'Review edit error', { error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update review.' });
   }
 });
 
@@ -761,34 +940,60 @@ router.put('/reviews/:reviewId/status', authenticateToken, requireClientAdmin, a
       return res.status(400).json({ success: false, error: 'Invalid review status.' });
     }
 
+    const matchQuery = {
+      $or: [
+        { id: reviewId },
+        ...(mongoose.Types.ObjectId.isValid(reviewId) ? [{ _id: reviewId }] : [])
+      ]
+    };
+
     const rev = await Review.findOneAndUpdate(
-      { id: reviewId },
+      matchQuery,
       { $set: { status } },
       { returnDocument: 'after' }
     ).lean();
 
     if (!rev) return res.status(404).json({ success: false, error: 'Review not found.' });
 
+    const { userEmail: _omitEmail, userId, __v: _omitV, ...safeRev } = rev;
+    safeRev.id = rev.id || String(rev._id);
+    safeRev.hasAccount = Boolean(userId);
+
     const db = getDb();
-    db.reviews = (db.reviews || []).map((r) => (r.id === reviewId ? { ...r, status } : r));
+    db.reviews = (db.reviews || []).map((r) => (r.id === reviewId || String(r._id) === reviewId ? { ...r, status } : r));
     saveDb(db);
 
-    res.json({ success: true, review: rev });
+    res.json({ success: true, review: safeRev });
   } catch (err) {
     logEvent('ERROR', 'REVIEWS', 'Review moderation error', { error: err.message });
     res.status(500).json({ success: false, error: 'Failed to moderate review.' });
   }
 });
 
-// DELETE /api/products/reviews/:reviewId (Admin Delete Review)
-router.delete('/reviews/:reviewId', authenticateToken, requireClientAdmin, async (req, res) => {
+// DELETE /api/products/reviews/:reviewId (Review Owner OR Client Admin Delete Review)
+router.delete('/reviews/:reviewId', authenticateToken, async (req, res) => {
   try {
     const { reviewId } = req.params;
-    const deleted = await Review.findOneAndDelete({ id: reviewId }).lean();
-    if (!deleted) return res.status(404).json({ success: false, error: 'Review not found.' });
+    const matchQuery = {
+      $or: [
+        { id: reviewId },
+        ...(mongoose.Types.ObjectId.isValid(reviewId) ? [{ _id: reviewId }] : [])
+      ]
+    };
+
+    const existing = await Review.findOne(matchQuery).lean();
+    if (!existing) return res.status(404).json({ success: false, error: 'Review not found.' });
+
+    const isAdmin = req.user.role === 'CLIENT_ADMIN' || req.user.role === 'SUPER_ADMIN';
+    const isOwner = Boolean(existing.userId && existing.userId === req.user.id);
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You cannot delete another customer review.' });
+    }
+
+    await Review.deleteOne({ _id: existing._id });
 
     const db = getDb();
-    db.reviews = (db.reviews || []).filter((r) => r.id !== reviewId);
+    db.reviews = (db.reviews || []).filter((r) => r.id !== reviewId && String(r._id) !== String(existing._id));
     saveDb(db);
 
     res.json({ success: true, message: 'Review deleted.' });

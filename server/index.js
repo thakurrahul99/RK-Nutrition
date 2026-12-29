@@ -35,6 +35,7 @@ import {
   requestTimeoutMiddleware,
   requireDbConnection
 } from './middleware/requestSafety.js';
+import { expireAbandonedPrepaidOrders } from './utils/orderExpiry.js';
 import { logEvent } from './utils/logger.js';
 import { isAllowedCorsOrigin } from './utils/origins.js';
 
@@ -241,11 +242,16 @@ const isMain = Boolean(process.argv[1] && path.resolve(process.argv[1]) === file
 getDb();
 
 let httpServer = null;
+let orderExpiryTimer = null;
 let isShuttingDownProcess = false;
 
 export async function gracefulShutdown(signal, exitCode = 0) {
   if (isShuttingDownProcess) return;
   isShuttingDownProcess = true;
+  if (orderExpiryTimer) {
+    clearInterval(orderExpiryTimer);
+    orderExpiryTimer = null;
+  }
   setDbShuttingDown(true);
   stopDbRetryTimer();
   logEvent('WARN', 'SERVER', `Graceful shutdown initiated (${signal})`);
@@ -285,6 +291,17 @@ if (isMain && process.env.NODE_ENV !== 'test') {
   connectDbWithRetry().catch((err) => {
     console.warn('[RK Nutrition Server] Background DB connection attempt failed:', err.message);
   });
+
+  // Periodic sweep to expire abandoned unpaid prepaid orders and release stock/coupons
+  const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+  if (!orderExpiryTimer) {
+    orderExpiryTimer = setInterval(() => {
+      void expireAbandonedPrepaidOrders().catch(() => {});
+    }, SWEEP_INTERVAL_MS);
+    if (typeof orderExpiryTimer.unref === 'function') {
+      orderExpiryTimer.unref();
+    }
+  }
 
   process.on('SIGTERM', () => void gracefulShutdown('SIGTERM', 0));
   process.on('SIGINT', () => void gracefulShutdown('SIGINT', 0));
