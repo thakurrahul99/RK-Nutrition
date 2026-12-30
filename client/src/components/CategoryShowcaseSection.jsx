@@ -1,12 +1,23 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useCategories } from '../context/CategoryContext';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { optimizeImageUrl, buildCloudinarySrcSet } from '../utils/imageOptimize';
-import { Dumbbell, Flame, Sparkles, Layers, ArrowRight, Zap, Utensils } from 'lucide-react';
+import { Dumbbell, Flame, Sparkles, Layers, ArrowRight, Zap, Utensils, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function CategoryShowcaseSection() {
   const { categories } = useCategories();
   const containerRef = useScrollReveal();
+  const sliderRef = useRef(null);
+
+  const handleSlide = (direction) => {
+    if (!sliderRef.current) return;
+    const step = Math.max(280, Math.round(sliderRef.current.clientWidth * 0.72));
+    sliderRef.current.scrollBy({
+      left: direction === 'left' ? -step : step,
+      behavior: 'smooth'
+    });
+  };
 
   const getCategoryIcon = (slug = '') => {
     const s = slug.toLowerCase();
@@ -49,23 +60,47 @@ export default function CategoryShowcaseSection() {
             </h2>
           </div>
 
-          <Link
-            to="/categories"
-            className="group inline-flex items-center gap-2 text-xs font-heading uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] transition-colors font-bold whitespace-nowrap self-start sm:self-end py-1"
-          >
-            <span>Category Overview</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#E11D2E] transition-transform duration-200 group-hover:translate-x-1.5" />
-          </Link>
+          <div className="flex items-center gap-4 self-start sm:self-end">
+            <div className="hidden sm:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleSlide('left')}
+                aria-label="Scroll categories left"
+                className="w-8 h-8 rounded-lg bg-[#141414] hover:bg-[#1E1E1E] border border-white/[0.09] hover:border-[#E11D2E]/50 flex items-center justify-center text-[#D4D4D4] hover:text-white transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSlide('right')}
+                aria-label="Scroll categories right"
+                className="w-8 h-8 rounded-lg bg-[#141414] hover:bg-[#1E1E1E] border border-white/[0.09] hover:border-[#E11D2E]/50 flex items-center justify-center text-[#D4D4D4] hover:text-white transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <Link
+              to="/categories"
+              className="group inline-flex items-center gap-2 text-xs font-heading uppercase tracking-wider text-[#F5F4F2] hover:text-[#E11D2E] transition-colors font-bold whitespace-nowrap py-1"
+            >
+              <span>Category Overview</span>
+              <ArrowRight className="w-3.5 h-3.5 text-[#E11D2E] transition-transform duration-200 group-hover:translate-x-1.5" />
+            </Link>
+          </div>
         </div>
 
-        {/* Mobile Horizontal Scroll / Tablet & Desktop Grid */}
-        <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 overflow-x-auto sm:overflow-visible gap-4 sm:gap-6 scroll-smooth snap-x snap-mandatory horizontal-scroll-track pb-4 sm:pb-0">
+        {/* Horizontal Snap Slider across Mobile, Tablet & Desktop */}
+        <div
+          ref={sliderRef}
+          className="flex overflow-x-auto gap-4 sm:gap-5 lg:gap-6 scroll-smooth snap-x snap-mandatory scrollbar-hide pb-2 pt-1"
+        >
           {categories.map((category, idx) => (
             <Link 
               key={category.id || category.slug} 
               id={`cat-${category.slug}`}
               to={`/categories/${category.slug}`}
-              className={`reveal-init stagger-${(idx % 4) + 1} shrink-0 sm:shrink w-[260px] min-[360px]:w-[280px] sm:w-auto snap-start float-card-category group relative flex flex-col justify-between overflow-hidden cursor-pointer`}
+              className={`reveal-init stagger-${(idx % 4) + 1} shrink-0 w-[260px] min-[360px]:w-[280px] sm:w-[270px] lg:w-[286px] snap-start float-card-category group relative flex flex-col justify-between overflow-hidden cursor-pointer`}
             >
               {/* Cover Banner (4:3 aspect ratio) */}
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#141414]">

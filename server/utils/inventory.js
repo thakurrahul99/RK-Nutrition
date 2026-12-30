@@ -7,6 +7,7 @@ import RestorationRecord from '../models/RestorationRecord.js';
 import { logEvent } from './logger.js';
 import { buildOrderPolicySnapshot } from './returnPolicy.js';
 import { isCouponDateValid } from './coupons.js';
+import { formatVariantLabel } from './variantLabel.js';
 
 const DEFAULT_RESTORATION_LEASE_MS = 60 * 1000;
 const DEFAULT_PRUNE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -191,10 +192,11 @@ export async function resolveAndAggregateOrderItems(rawItems) {
   for (const entry of aggregated.values()) {
     const { product, variant, variantNameFallback, qty } = entry;
     const availableStock = variant ? Math.max(0, Number(variant.stock) || 0) : Math.max(0, Number(product.stock) || 0);
+    const variantLabel = variant ? formatVariantLabel(variant) : variantNameFallback;
 
     if (availableStock < qty) {
       const err = new Error(
-        `Insufficient stock for "${product.name}${variant ? ' (' + variant.name + ')' : ''}". Available: ${availableStock}, requested: ${qty}.`
+        `Insufficient stock for "${product.name}${variant ? ' (' + variantLabel + ')' : ''}". Available: ${availableStock}, requested: ${qty}.`
       );
       err.statusCode = 400;
       throw err;
@@ -211,7 +213,7 @@ export async function resolveAndAggregateOrderItems(rawItems) {
     verifiedItems.push({
       productId: product.id,
       name: product.name,
-      variant: variant ? variant.name : variantNameFallback,
+      variant: variantLabel,
       variantId: variant ? variant.id : null,
       flavour: variant?.flavour || '',
       sku: variant?.sku || product.sku,

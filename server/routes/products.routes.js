@@ -22,6 +22,7 @@ import {
   validateAndBuildReturnPolicy,
   withNormalizedReturnPolicy
 } from '../utils/returnPolicy.js';
+import { formatVariantLabel } from '../utils/variantLabel.js';
 
 const router = Router();
 
@@ -296,8 +297,10 @@ const sanitizeVariantsList = (rawVariants, productSku, productPrice, defaultStoc
     .map((v, idx) => {
       const flavour = sanitizeInput(v.flavour?.trim() || '');
       const size = sanitizeInput(v.size?.trim() || '');
-      const autoName = [flavour, size].filter(Boolean).join(' - ') || `Option ${idx + 1}`;
-      const name = sanitizeInput(v.name?.trim() || autoName);
+      const rawName = sanitizeInput(v.name?.trim() || '');
+      const name = (flavour || size)
+        ? formatVariantLabel({ flavour, size, name: rawName }, `Option ${idx + 1}`)
+        : (rawName || `Option ${idx + 1}`);
       const autoSku = `${productSku}-V${idx + 1}${flavour ? '-' + flavour.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() : ''}`;
       const sku = sanitizeInput(v.sku?.trim() || autoSku).toUpperCase();
       const price = (v.price !== undefined && v.price !== null && v.price !== '' && Number.isFinite(Number(v.price)))

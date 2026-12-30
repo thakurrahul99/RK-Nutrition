@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import ReturnPolicySummary from '../../components/common/ReturnPolicySummary';
 import { readOrderItemPolicySnapshot, STATUTORY_CONSUMER_NOTE } from '../../utils/returnPolicy';
+import { formatOrderItemVariant } from '../../utils/variantLabel';
 
 const ORDER_TRANSITIONS = {
   PENDING: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'CANCELLED'],
@@ -669,7 +670,7 @@ export default function AdminOrdersPage() {
                               showStatutoryNote={false}
                             />
                           </td>
-                          <td className="p-3 font-mono text-[#A0A0A0] align-top">{item.variant || 'Standard'}</td>
+                          <td className="p-3 font-mono text-[#A0A0A0] align-top">{formatOrderItemVariant(item)}</td>
                           <td className="p-3 font-mono text-center text-[#F5F4F2] align-top">{item.quantity}</td>
                           <td className="p-3 font-mono text-right text-[#A0A0A0] align-top">{formatCurrency(item.price)}</td>
                           <td className="p-3 font-mono text-right font-bold text-[#F5F4F2] align-top">{formatCurrency(item.itemTotal || (item.price * item.quantity))}</td>
@@ -1011,7 +1012,7 @@ export default function AdminOrdersPage() {
                 {selectedOrder.items?.map((item, idx) => (
                   <tr key={idx}>
                     <td className="py-2.5 font-bold text-gray-800">{item.name}</td>
-                    <td className="py-2.5 text-gray-600">{item.variant || 'Standard'}</td>
+                    <td className="py-2.5 text-gray-600">{formatOrderItemVariant(item)}</td>
                     <td className="py-2.5 text-center font-mono">{item.quantity}</td>
                     <td className="py-2.5 text-right font-mono">{formatCurrency(item.price)}</td>
                     <td className="py-2.5 text-right font-mono font-bold">{formatCurrency(item.itemTotal || (item.price * item.quantity))}</td>

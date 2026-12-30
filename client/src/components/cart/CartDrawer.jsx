@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, Truck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { formatVariantLabel } from '../../utils/variantLabel';
 import { useAuth } from '../../context/AuthContext';
 
 export default function CartDrawer() {
@@ -220,7 +221,7 @@ export default function CartDrawer() {
                       {item.variant && (
                         <div className="mt-0.5">
                           <span className="inline-block rounded-md text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] bg-white/[0.04] px-1.5 py-0.5 border border-white/[0.08]">
-                            {item.variant.name}
+                            {formatVariantLabel(item.variant)}
                           </span>
                         </div>
                       )}

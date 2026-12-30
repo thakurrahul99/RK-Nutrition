@@ -1,4 +1,5 @@
 import ProductGallery from './ProductGallery';
+import { formatVariantLabel } from '../../utils/variantLabel';
 import ProductInfo from './ProductInfo';
 import ProductAccordion from './ProductAccordion';
 import ProductReviews from './ProductReviews';
@@ -79,7 +80,7 @@ export default function ProductDetailPage({ product, onBackToShop }) {
     variants.length > 0
       ? {
           label: 'Available Options',
-          value: variants.map((v) => v.name || [v.flavour, v.size].filter(Boolean).join(' - ')).filter(Boolean).join(', ')
+          value: variants.map((v) => formatVariantLabel(v, '')).filter(Boolean).join(', ')
         }
       : null
   ].filter(Boolean);

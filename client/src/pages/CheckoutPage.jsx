@@ -23,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
 import { apiRequest, createIdempotencyKey } from '../services/api';
 import ReturnPolicySummary from '../components/common/ReturnPolicySummary';
+import { formatVariantLabel } from '../utils/variantLabel';
 import { normalizeProductReturnPolicy, STATUTORY_CONSUMER_NOTE } from '../utils/returnPolicy';
 
 const loadRazorpayCheckoutScript = () => {
@@ -422,7 +423,7 @@ export default function CheckoutPage() {
           items: items.map((item) => ({
             productId: item.productId,
             variantId: item.variant?.id || null,
-            variantName: item.variant?.name || 'Standard',
+            variantName: formatVariantLabel(item.variant, 'Standard'),
             quantity: item.quantity
           })),
           paymentMethod: selectedPaymentMethod,
@@ -1084,7 +1085,7 @@ export default function CheckoutPage() {
                       </p>
                       {item.variant && (
                         <span className="text-[10px] font-mono text-[#E11D2E] uppercase block">
-                          {item.variant.name}
+                          {formatVariantLabel(item.variant)}
                         </span>
                       )}
                       <span className="text-[11px] font-mono text-[#8C8C8C]">

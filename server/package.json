@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch --watch-path=routes --watch-path=middleware --watch-path=models --watch-path=config --watch-path=utils --watch-path=index.js index.js",
-    "test": "node tests/api.test.js && node tests/admin_crud.test.js && node tests/production_readiness.test.js && node tests/return_policy.test.js && node tests/cloudflare.test.js && node tests/e2e_sync.test.js && node tests/cart_sync.test.js && node tests/stage2_orders_payments.test.js && node tests/stage3_security_reviews_coupons.test.js && node tests/multi_brand.test.js",
+    "test": "node tests/api.test.js && node tests/admin_crud.test.js && node tests/production_readiness.test.js && node tests/return_policy.test.js && node tests/cloudflare.test.js && node tests/e2e_sync.test.js && node tests/cart_sync.test.js && node tests/stage2_orders_payments.test.js && node tests/stage3_security_reviews_coupons.test.js && node tests/multi_brand.test.js && node tests/variant_display.test.js",
     "test:db": "node test-db.js"
   },
   "dependencies": {

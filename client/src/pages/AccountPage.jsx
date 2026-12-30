@@ -23,6 +23,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { formatOrderItemVariant } from '../utils/variantLabel';
 import { useContent } from '../context/ContentContext';
 import { useConfirmation } from '../context/ConfirmationContext';
 import { apiRequest } from '../services/api';
@@ -661,7 +662,7 @@ export default function AccountPage() {
                             {(latest.items || []).slice(0, 2).map((item, idx) => (
                               <div key={idx} className="flex items-center justify-between text-xs py-1">
                                 <span className="text-[#CCCCCC] font-body truncate max-w-[280px] sm:max-w-md">
-                                  {item.quantity}x {item.name} {item.variant ? `(${item.variant})` : ''}
+                                  {item.quantity}x {item.name} {(item.variant || item.flavour) ? `(${formatOrderItemVariant(item)})` : ''}
                                 </span>
                                 <span className="font-mono text-[#F5F4F2] font-semibold">
                                   {formatCurrency(item.total || item.price * item.quantity)}
@@ -847,7 +848,7 @@ export default function AccountPage() {
                               )}
                               <span className="font-body text-[#CCCCCC]">
                                 <span className="font-bold text-[#F5F4F2] font-mono mr-1.5">{item.quantity}x</span>
-                                {item.name} {item.variant ? <span className="text-[#888888]">({item.variant})</span> : ''}
+                                {item.name} {(item.variant || item.flavour) ? <span className="text-[#888888]">({formatOrderItemVariant(item)})</span> : ''}
                               </span>
                             </div>
                             <span className="font-mono text-[#F5F4F2]">
@@ -1363,7 +1364,7 @@ export default function AccountPage() {
                                 {item.name}
                               </p>
                               <p className="text-xs text-[#8C8C8C] font-body">
-                                {item.variant ? `Variant: ${item.variant} • ` : ''}Qty: {item.quantity}
+                                {(item.variant || item.flavour) ? `Variant: ${formatOrderItemVariant(item)} • ` : ''}Qty: {item.quantity}
                               </p>
                             </div>
                           </div>

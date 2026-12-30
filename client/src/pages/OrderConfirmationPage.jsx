@@ -4,6 +4,7 @@ import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ReturnPolicySummary from '../components/common/ReturnPolicySummary';
 import { readOrderItemPolicySnapshot, STATUTORY_CONSUMER_NOTE } from '../utils/returnPolicy';
+import { formatOrderItemVariant } from '../utils/variantLabel';
 import { 
   CheckCircle2, 
   Package, 
@@ -226,9 +227,9 @@ export default function OrderConfirmationPage() {
                       <h3 className="font-heading font-bold text-sm text-[#F5F4F2] uppercase truncate">
                         {item.name}
                       </h3>
-                      {item.variant && (
+                      {(item.variant || item.flavour) && (
                         <span className="text-[10px] font-mono uppercase tracking-wider text-[#E11D2E] block">
-                          {item.variant}
+                          {formatOrderItemVariant(item)}
                         </span>
                       )}
                       <span className="text-xs font-mono text-[#8C8C8C]">

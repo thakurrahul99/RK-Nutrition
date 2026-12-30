@@ -9,6 +9,7 @@ import {
   isCouponDateValid,
   validateCouponEligibility
 } from '../utils/coupons.js';
+import { formatVariantLabel } from '../utils/variantLabel.js';
 
 const router = Router();
 
@@ -184,8 +185,9 @@ const calculateCartDetails = async (cartItems, appliedCouponCode = null, userId 
       ? Math.max(0, Number(variant.stock) || 0)
       : Math.max(0, Number(product.stock) || 0);
 
+    const variantLabel = variant ? formatVariantLabel(variant) : null;
     if (availableStock < qty) {
-      warnings.push(`Only ${availableStock} units available for "${product.name}${variant ? ' (' + variant.name + ')' : ''}".`);
+      warnings.push(`Only ${availableStock} units available for "${product.name}${variantLabel ? ' (' + variantLabel + ')' : ''}".`);
     }
 
     const price = variant?.salePrice || variant?.price || product.salePrice || product.price || 0;
@@ -197,7 +199,16 @@ const calculateCartDetails = async (cartItems, appliedCouponCode = null, userId 
       name: product.name,
       slug: product.slug,
       image: (product.images && product.images[0]) || product.image || '',
-      variant: variant ? { id: variant.id, name: variant.name, sku: variant.sku, price } : null,
+      variant: variant
+        ? {
+            id: variant.id,
+            name: variantLabel,
+            flavour: variant.flavour || '',
+            size: variant.size || '',
+            sku: variant.sku || '',
+            price
+          }
+        : null,
       sku: variant?.sku || product.sku,
       price,
       quantity: qty,

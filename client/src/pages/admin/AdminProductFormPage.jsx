@@ -17,6 +17,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { normalizeProductReturnPolicy, DEFAULT_RETURN_POLICY } from '../../utils/returnPolicy';
+import { formatVariantLabel } from '../../utils/variantLabel';
 
 const AVAILABILITY_OPTIONS = [
   { id: 'in-stock', label: 'In Stock' },
@@ -493,12 +494,14 @@ export default function AdminProductFormPage() {
       .map((v, i) => {
         const flavour = v.flavour?.trim() || '';
         const size = v.size?.trim() || '';
-        const autoName = [flavour, size].filter(Boolean).join(' - ') || `Option ${i + 1}`;
+        const name = (flavour || size)
+          ? formatVariantLabel({ flavour, size, name: v.name }, `Option ${i + 1}`)
+          : (v.name?.trim() || `Option ${i + 1}`);
         const autoSku = `${cleanSku}-V${i + 1}`;
         return {
           ...v,
           id: v.id || `var-${Date.now()}-${i + 1}`,
-          name: v.name?.trim() || autoName,
+          name,
           flavour,
           size,
           sku: v.sku?.trim() ? v.sku.trim().toUpperCase() : autoSku,
@@ -998,10 +1001,11 @@ export default function AdminProductFormPage() {
                         </label>
                         <input
                           type="text"
-                          value={v.size || v.name}
+                          value={v.size !== undefined && v.size !== '' ? v.size : (v.flavour ? '' : (v.name || ''))}
                           onChange={(e) => {
-                            updateVariant(vIdx, 'size', e.target.value);
-                            updateVariant(vIdx, 'name', e.target.value);
+                            const nextSize = e.target.value;
+                            updateVariant(vIdx, 'size', nextSize);
+                            updateVariant(vIdx, 'name', formatVariantLabel({ flavour: v.flavour, size: nextSize }, nextSize));
                           }}
                           placeholder="e.g. 1 kg or 30 Servings"
                           className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs text-[#F5F4F2]"
@@ -1015,7 +1019,11 @@ export default function AdminProductFormPage() {
                         <input
                           type="text"
                           value={v.flavour || ''}
-                          onChange={(e) => updateVariant(vIdx, 'flavour', e.target.value)}
+                          onChange={(e) => {
+                            const nextFlavour = e.target.value;
+                            updateVariant(vIdx, 'flavour', nextFlavour);
+                            updateVariant(vIdx, 'name', formatVariantLabel({ flavour: nextFlavour, size: v.size || (!v.flavour ? v.name : '') }, nextFlavour));
+                          }}
                           placeholder="e.g. Double Rich Chocolate"
                           className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs text-[#F5F4F2]"
                         />

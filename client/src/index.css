@@ -413,6 +413,15 @@
     background: #E11D2E;
   }
 
+  /* Hide scrollbar visually while preserving touch/wheel/button scrolling */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Route View Smooth Transition (no transform on <main> to prevent CLS during initial paint) */
   .route-fade-enter {
     opacity: 1;

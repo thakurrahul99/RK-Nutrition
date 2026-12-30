@@ -238,6 +238,8 @@ export function CartProvider({ children }) {
                   ...(item.variant || {}),
                   id: freshVariant.id,
                   name: freshVariant.name,
+                  flavour: freshVariant.flavour || '',
+                  size: freshVariant.size || '',
                   sku: freshVariant.sku || item.variant?.sku || '',
                   price: freshVariant.price,
                   salePrice: freshVariant.salePrice,
@@ -286,6 +288,8 @@ export function CartProvider({ children }) {
           ? {
               id: it.variant.id,
               name: it.variant.name,
+              flavour: catalogVar?.flavour ?? it.variant.flavour ?? '',
+              size: catalogVar?.size ?? it.variant.size ?? '',
               sku: it.variant.sku || '',
               price: catalogVar?.price ?? it.variant.price,
               salePrice: catalogVar?.salePrice ?? null,

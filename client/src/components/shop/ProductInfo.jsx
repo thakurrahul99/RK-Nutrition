@@ -17,6 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 import ReturnPolicySummary from '../common/ReturnPolicySummary';
 import { normalizeProductReturnPolicy } from '../../utils/returnPolicy';
 import { resolveProductPricing } from '../../utils/pricing';
+import { formatVariantLabel } from '../../utils/variantLabel';
 
 export default function ProductInfo({ product }) {
   const {
@@ -223,10 +224,7 @@ export default function ProductInfo({ product }) {
             </span>
             {selectedVariant && (
               <span className="text-[#F5F4F2] font-semibold">
-                {selectedVariant.name}
-                {selectedVariant.flavour && !String(selectedVariant.name || '').toLowerCase().includes(selectedVariant.flavour.toLowerCase())
-                  ? ` · ${selectedVariant.flavour}`
-                  : ''}
+                {formatVariantLabel(selectedVariant)}
               </span>
             )}
           </div>
@@ -236,6 +234,7 @@ export default function ProductInfo({ product }) {
               const isSelected = selectedVariantId === variant.id;
               const variantStock = variant.stock !== undefined ? variant.stock : stock;
               const variantOutOfStock = variantStock <= 0;
+              const variantLabel = formatVariantLabel(variant);
 
               return (
                 <button
@@ -255,7 +254,7 @@ export default function ProductInfo({ product }) {
                   }`}
                 >
                   {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                  <span>{variant.name}</span>
+                  <span>{variantLabel}</span>
                 </button>
               );
             })}
@@ -392,7 +391,7 @@ export default function ProductInfo({ product }) {
           {/* WhatsApp Direct Product Inquiry */}
           <div className="pt-2">
             <a
-              href={`https://wa.me/918630663134?text=${encodeURIComponent(`Hi RK Nutrition, I have an inquiry about ${name}${selectedVariant ? ` (${selectedVariant.name || selectedVariant.flavor || ''})` : ''}. Could you please assist me?`)}`}
+              href={`https://wa.me/918630663134?text=${encodeURIComponent(`Hi RK Nutrition, I have an inquiry about ${name}${selectedVariant ? ` (${formatVariantLabel(selectedVariant)})` : ''}. Could you please assist me?`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full py-2.5 px-3 bg-[#141414] hover:bg-[#1A1A1A] border border-[#282828] hover:border-[#25D366] text-xs font-mono text-[#8C8C8C] hover:text-[#25D366] transition-colors flex items-center justify-center gap-2 group cursor-pointer"
