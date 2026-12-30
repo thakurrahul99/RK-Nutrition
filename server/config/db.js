@@ -909,21 +909,23 @@ const seedMongooseIfEmpty = async () => {
       });
     }
 
-    // 3. Seed Products
+    // 3. Seed Products (only once on a brand-new database — never re-insert deleted products)
+    const productSeedMarker = await Counter.findOne({ _id: 'seed-products-v1' }).lean();
     const productCount = await Product.countDocuments();
-    if (productCount === 0) {
+    if (productCount === 0 && !productSeedMarker) {
       await Product.insertMany(seed.products);
+      await Counter.updateOne(
+        { _id: 'seed-products-v1' },
+        { $setOnInsert: { seq: 1 } },
+        { upsert: true }
+      );
       console.log('[RK Nutrition DB] Seeded Products to MongoDB.');
-    } else {
-      // Ensure standard Creatine product is available in published catalog
-      const creatineProd = await Product.findOne({ slug: 'rk-micronized-creatine' });
-      if (!creatineProd) {
-        const standardCreatine = seed.products.find((p) => p.slug === 'rk-micronized-creatine');
-        if (standardCreatine) {
-          await Product.create(standardCreatine);
-          console.log('[RK Nutrition DB] Added missing RK Micronized Creatine product to MongoDB.');
-        }
-      }
+    } else if (!productSeedMarker) {
+      await Counter.updateOne(
+        { _id: 'seed-products-v1' },
+        { $setOnInsert: { seq: 1 } },
+        { upsert: true }
+      );
     }
 
     // 4. Seed Coupons
