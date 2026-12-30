@@ -88,8 +88,9 @@ export default function Navbar({
             <img 
               src="/images/rk-nutrition-logo.webp" 
               alt={name}
-              width="240"
-              height="158"
+              width="134"
+              height="88"
+              decoding="async"
               className="h-8 min-[360px]:h-9 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
             />
           </Link>

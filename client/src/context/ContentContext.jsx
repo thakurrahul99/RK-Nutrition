@@ -49,14 +49,16 @@ const DEFAULT_FAQ_ITEMS = [
 const DEFAULT_CONTENT = {
   homepage: {
     hero: {
-      badge: brandConfig.hero.badge,
-      headingLine1: brandConfig.hero.headingLine1,
-      headingLine2: brandConfig.hero.headingLine2,
-      subtext: brandConfig.hero.subtext,
-      primaryCtaText: brandConfig.hero.primaryCta.text,
+      badge: 'RK NUTRITION • INDIA',
+      headingLine1: 'TRAIN HARD',
+      headingLine2: 'SCOOP CLEAN',
+      headingLine3: 'STAY NATTY.',
+      subtext: 'Whey protein, mass gainers, creatine, and pre-workouts with straightforward ingredient lists and serving sizes.',
+      primaryCtaText: 'SHOP SUPPLEMENTS',
       primaryCtaHref: '/products',
-      secondaryCtaText: brandConfig.hero.secondaryCta.text,
-      secondaryCtaHref: '/categories'
+      secondaryCtaText: 'BROWSE BY GOAL',
+      secondaryCtaHref: '/categories',
+      supportingLabel: 'BUILT FOR YOUR ROUTINE.'
     },
     sectionOrder: ['hero', 'pillars', 'featured', 'categories', 'education', 'intro', 'values', 'banner'],
     sectionVisibility: {
@@ -70,9 +72,9 @@ const DEFAULT_CONTENT = {
       banner: false
     },
     banner: {
-      enabled: true,
-      isActive: true,
-      heading: 'OFFICIAL LAUNCH OFFER',
+      enabled: false,
+      isActive: false,
+      heading: '',
       text: 'OFFICIAL LAUNCH • 10% OFF ORDERS ABOVE ₹1,999 WITH CODE RKLAUNCH10',
       linkText: 'SHOP NOW',
       linkHref: '/products',
@@ -440,8 +442,8 @@ export function ContentProvider({ children }) {
   const normalizedAnnouncement = {
     ...DEFAULT_CONTENT.homepage.banner,
     ...rawBanner,
-    enabled: rawBanner.enabled !== undefined ? Boolean(rawBanner.enabled) : (rawBanner.isActive !== undefined ? Boolean(rawBanner.isActive) : true),
-    isActive: rawBanner.isActive !== undefined ? Boolean(rawBanner.isActive) : (rawBanner.enabled !== undefined ? Boolean(rawBanner.enabled) : true),
+    enabled: rawBanner.enabled !== undefined ? Boolean(rawBanner.enabled) : (rawBanner.isActive !== undefined ? Boolean(rawBanner.isActive) : false),
+    isActive: rawBanner.isActive !== undefined ? Boolean(rawBanner.isActive) : (rawBanner.enabled !== undefined ? Boolean(rawBanner.enabled) : false),
     text: rawBanner.text || rawBanner.heading || DEFAULT_CONTENT.homepage.banner.text,
     linkText: rawBanner.linkText || rawBanner.ctaText || 'SHOP NOW',
     linkHref: rawBanner.linkHref || rawBanner.link || rawBanner.ctaHref || '/products'

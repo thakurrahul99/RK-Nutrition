@@ -413,9 +413,9 @@
     background: #E11D2E;
   }
 
-  /* Route View Smooth Transition (keep opacity: 1 so initial LCP never waits) */
+  /* Route View Smooth Transition (no transform on <main> to prevent CLS during initial paint) */
   .route-fade-enter {
-    animation: heroSlideReveal 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    opacity: 1;
   }
 
   /* Infinite Kinetic Marquee */

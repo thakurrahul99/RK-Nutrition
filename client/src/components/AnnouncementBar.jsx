@@ -22,7 +22,7 @@ export default function AnnouncementBar() {
       ? Boolean(rawAnnouncement.enabled)
       : (rawAnnouncement.isActive !== undefined 
           ? Boolean(rawAnnouncement.isActive) 
-          : true);
+          : false);
 
   const text = 
     rawAnnouncement.text || 

@@ -40,14 +40,14 @@ const SECTION_COMPONENTS = {
 
 const DEFAULT_SECTION_ORDER = [
   'hero',
-  'marquee',
   'pillars',
-  'trust',
   'featured',
   'categories',
-  'intro',
-  'whyRk',
   'education',
+  'intro',
+  'marquee',
+  'trust',
+  'whyRk',
   'reviews',
   'banner',
   'closingCta'
