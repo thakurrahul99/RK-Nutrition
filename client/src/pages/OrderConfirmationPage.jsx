@@ -13,7 +13,6 @@ import {
   Mail, 
   Truck, 
   ArrowRight, 
-  Printer, 
   AlertCircle 
 } from 'lucide-react';
 
@@ -87,10 +86,6 @@ export default function OrderConfirmationPage() {
       currency: 'INR',
       maximumFractionDigits: 0
     }).format(val || 0);
-  };
-
-  const handlePrint = () => {
-    window.print();
   };
 
   if (loading) {
@@ -198,14 +193,6 @@ export default function OrderConfirmationPage() {
             <Package className="w-5 h-5 text-[#E11D2E]" />
             Ordered Items ({items.length})
           </h2>
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="hidden sm:flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#8C8C8C] hover:text-[#F5F4F2] transition-colors"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print Receipt</span>
-          </button>
         </div>
 
         {/* Items Table */}
@@ -376,14 +363,6 @@ export default function OrderConfirmationPage() {
         </Link>
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="sm:hidden flex-1 py-3 bg-[#1A1A1A] text-[#F5F4F2] font-mono uppercase text-xs tracking-wider border border-[#2E2E2E]"
-          >
-            Print
-          </button>
-          
           <Link
             to="/products"
             className="flex-1 sm:flex-initial px-6 py-3.5 bg-[#E11D2E] hover:bg-[#AC1721] text-[#F5F4F2] font-heading uppercase text-xs tracking-widest font-bold transition-colors flex items-center justify-center gap-2 shadow-lg shadow-[#E11D2E]/20"
