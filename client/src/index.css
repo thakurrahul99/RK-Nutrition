@@ -393,33 +393,22 @@
   .stagger-5 { transition-delay: 0.33s; }
   .stagger-6 { transition-delay: 0.40s; }
 
-  /* Horizontal carousel track styling */
-  .horizontal-scroll-track {
-    scrollbar-width: thin;
-    scrollbar-color: #2E2E2E transparent;
-    -webkit-overflow-scrolling: touch;
-  }
-  .horizontal-scroll-track::-webkit-scrollbar {
-    height: 5px;
-  }
-  .horizontal-scroll-track::-webkit-scrollbar-track {
-    background: #141414;
-  }
-  .horizontal-scroll-track::-webkit-scrollbar-thumb {
-    background: #2E2E2E;
-    border-radius: 3px;
-  }
-  .horizontal-scroll-track::-webkit-scrollbar-thumb:hover {
-    background: #E11D2E;
-  }
-
-  /* Hide scrollbar visually while preserving touch/wheel/button scrolling */
-  .scrollbar-hide {
+  /* Horizontal carousel track styling (scrollbar hidden while touch/trackpad scrolling works) */
+  .horizontal-scroll-track,
+  .scrollbar-hide,
+  .scrollbar-none,
+  .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
-  .scrollbar-hide::-webkit-scrollbar {
+  .horizontal-scroll-track::-webkit-scrollbar,
+  .scrollbar-hide::-webkit-scrollbar,
+  .scrollbar-none::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
     display: none;
+    height: 0;
+    width: 0;
   }
 
   /* Route View Smooth Transition (no transform on <main> to prevent CLS during initial paint) */

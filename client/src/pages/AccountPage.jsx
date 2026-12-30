@@ -757,7 +757,7 @@ export default function AccountPage() {
         {activeTab === 'orders' && (
           <div className="space-y-6">
             {/* Status Filter Bar */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
               {['ALL', 'PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((st) => (
                 <button
                   key={st}
