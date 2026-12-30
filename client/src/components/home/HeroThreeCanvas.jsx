@@ -411,7 +411,22 @@ function HeroThreeCanvasComponent({ className = '' }) {
       return;
     }
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.0 : 1.5);
+    let isSoftwareRenderer = false;
+    try {
+      const gl = renderer.getContext();
+      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+      const unmaskedRenderer = debugInfo
+        ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
+        : '';
+      isSoftwareRenderer = /swiftshader|llvmpipe|software|mesa offscreen/i.test(unmaskedRenderer);
+    } catch {
+      // Keep default false when WebGL debug info is unavailable
+    }
+
+    const pixelRatio = Math.min(
+      window.devicePixelRatio || 1,
+      isMobileDevice || isSoftwareRenderer ? 1.0 : 1.25
+    );
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -469,10 +484,10 @@ function HeroThreeCanvasComponent({ className = '' }) {
     const labelTexture = createSupplementLabelTexture();
     const knurlTexture = createLidKnurlTexture();
 
-    // Enable Maximum Anisotropic Filtering on label to keep text pin-sharp on curved surface
+    // Cap anisotropic filtering at 4x for crisp curved label text without excessive GPU/CPU cost
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
     if (labelTexture) {
-      labelTexture.anisotropy = maxAnisotropy;
+      labelTexture.anisotropy = Math.min(4, maxAnisotropy || 1);
     }
 
     // Tub Materials
@@ -507,7 +522,7 @@ function HeroThreeCanvasComponent({ className = '' }) {
 
     // Part A: Main Tub Body Cylinder (Taller body height: 2.25 units)
     const bodyHeight = 2.25;
-    const bodyGeometry = new THREE.CylinderGeometry(1.05, 1.05, bodyHeight, 64);
+    const bodyGeometry = new THREE.CylinderGeometry(1.05, 1.05, bodyHeight, 40);
     const bodyMesh = new THREE.Mesh(bodyGeometry, labelMaterial);
     bodyMesh.position.y = 0;
     // Rotate bodyMesh by Math.PI so the front label (u = 0.5) faces directly toward +Z (the camera)
@@ -516,42 +531,42 @@ function HeroThreeCanvasComponent({ className = '' }) {
 
     // Part B: Beveled Base Fillet Chamfer
     const baseHeight = 0.12;
-    const baseGeometry = new THREE.CylinderGeometry(1.05, 0.98, baseHeight, 64);
+    const baseGeometry = new THREE.CylinderGeometry(1.05, 0.98, baseHeight, 40);
     const baseMesh = new THREE.Mesh(baseGeometry, darkSatinPlastic);
     baseMesh.position.y = -(bodyHeight / 2 + baseHeight / 2);
     tubGroup.add(baseMesh);
 
     // Part C: Curved Shoulder Transition
     const shoulderHeight = 0.26;
-    const shoulderGeometry = new THREE.CylinderGeometry(0.88, 1.05, shoulderHeight, 64);
+    const shoulderGeometry = new THREE.CylinderGeometry(0.88, 1.05, shoulderHeight, 40);
     const shoulderMesh = new THREE.Mesh(shoulderGeometry, darkSatinPlastic);
     shoulderMesh.position.y = bodyHeight / 2 + shoulderHeight / 2;
     tubGroup.add(shoulderMesh);
 
     // Part D: Container Neck Collar
     const neckHeight = 0.10;
-    const neckGeometry = new THREE.CylinderGeometry(0.88, 0.88, neckHeight, 64);
+    const neckGeometry = new THREE.CylinderGeometry(0.88, 0.88, neckHeight, 40);
     const neckMesh = new THREE.Mesh(neckGeometry, darkSatinPlastic);
     neckMesh.position.y = bodyHeight / 2 + shoulderHeight + neckHeight / 2;
     tubGroup.add(neckMesh);
 
     // Part E: Anodized RK Red Accent Ring Gasket
     const ringHeight = 0.06;
-    const ringGeometry = new THREE.CylinderGeometry(0.92, 0.92, ringHeight, 64);
+    const ringGeometry = new THREE.CylinderGeometry(0.92, 0.92, ringHeight, 40);
     const ringMesh = new THREE.Mesh(ringGeometry, anodizedRedRingMaterial);
     ringMesh.position.y = bodyHeight / 2 + shoulderHeight + neckHeight + ringHeight / 2;
     tubGroup.add(ringMesh);
 
     // Part F: Screw-on Lid with Knurled Texture
     const lidHeight = 0.40;
-    const lidGeometry = new THREE.CylinderGeometry(0.96, 0.96, lidHeight, 64);
+    const lidGeometry = new THREE.CylinderGeometry(0.96, 0.96, lidHeight, 40);
     const lidMesh = new THREE.Mesh(lidGeometry, lidMaterial);
     lidMesh.position.y = bodyHeight / 2 + shoulderHeight + neckHeight + ringHeight + lidHeight / 2;
     tubGroup.add(lidMesh);
 
     // Part G: Top Lid Crown Lip
     const lipHeight = 0.08;
-    const lidLipGeometry = new THREE.CylinderGeometry(0.99, 0.99, lipHeight, 64);
+    const lidLipGeometry = new THREE.CylinderGeometry(0.99, 0.99, lipHeight, 40);
     const lidLipMesh = new THREE.Mesh(lidLipGeometry, darkSatinPlastic);
     lidLipMesh.position.y = bodyHeight / 2 + shoulderHeight + neckHeight + ringHeight + lidHeight + lipHeight / 2;
     tubGroup.add(lidLipMesh);
@@ -599,9 +614,10 @@ function HeroThreeCanvasComponent({ className = '' }) {
     container.addEventListener('mouseleave', onMouseLeave, { passive: true });
 
     // 6. Visibility-Aware Animation Loop
-    let animationFrameId;
+    let animationFrameId = null;
     let isVisible = true;
     let isTabActive = !document.hidden;
+    const shouldAnimate = !prefersReducedMotion && !isSoftwareRenderer;
     const clock = new THREE.Clock();
 
     const handleVisibilityChange = () => {
@@ -617,6 +633,9 @@ function HeroThreeCanvasComponent({ className = '' }) {
     );
     observer.observe(container);
 
+    // Always render initial crisp 3D frame immediately
+    renderer.render(scene, camera);
+
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
 
@@ -624,34 +643,33 @@ function HeroThreeCanvasComponent({ className = '' }) {
 
       const elapsedTime = clock.getElapsedTime();
 
-      // Subtle, smooth floating motion
-      if (!prefersReducedMotion) {
-        const floatOffset = Math.sin(elapsedTime * 1.2) * 0.05;
-        tubGroup.position.y = floatOffset;
-        
-        // Shadow expands/contracts subtly in sync with float
-        const shadowScale = 1.0 - floatOffset * 0.3;
-        shadowMesh.scale.set(shadowScale, shadowScale, 1.0);
-        shadowMat.opacity = 0.78 - floatOffset * 0.3;
+      const floatOffset = Math.sin(elapsedTime * 1.2) * 0.05;
+      tubGroup.position.y = floatOffset;
 
-        // Smooth lerp mouse tilt on desktop
-        if (!isMobileDevice) {
-          mouse.x += (mouse.targetX - mouse.x) * 0.05;
-          mouse.y += (mouse.targetY - mouse.y) * 0.05;
+      // Shadow expands/contracts subtly in sync with float
+      const shadowScale = 1.0 - floatOffset * 0.3;
+      shadowMesh.scale.set(shadowScale, shadowScale, 1.0);
+      shadowMat.opacity = 0.78 - floatOffset * 0.3;
 
-          // Keep front label facing user at all times
-          tubGroup.rotation.y = baseRotationY + mouse.x + Math.sin(elapsedTime * 0.5) * 0.02;
-          tubGroup.rotation.x = baseRotationX - mouse.y;
-        } else {
-          // Mobile: gentle slow drift without mouse dependency
-          tubGroup.rotation.y = baseRotationY + Math.sin(elapsedTime * 0.4) * 0.025;
-        }
+      // Smooth lerp mouse tilt on desktop
+      if (!isMobileDevice) {
+        mouse.x += (mouse.targetX - mouse.x) * 0.05;
+        mouse.y += (mouse.targetY - mouse.y) * 0.05;
+
+        // Keep front label facing user at all times
+        tubGroup.rotation.y = baseRotationY + mouse.x + Math.sin(elapsedTime * 0.5) * 0.02;
+        tubGroup.rotation.x = baseRotationX - mouse.y;
+      } else {
+        // Mobile: gentle slow drift without mouse dependency
+        tubGroup.rotation.y = baseRotationY + Math.sin(elapsedTime * 0.4) * 0.025;
       }
 
       renderer.render(scene, camera);
     };
 
-    animate();
+    if (shouldAnimate) {
+      animate();
+    }
     setIsLoaded(true);
 
     // 7. Responsive Resize Handler
@@ -664,13 +682,18 @@ function HeroThreeCanvasComponent({ className = '' }) {
       camera.aspect = newWidth / newHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(newWidth, newHeight);
+      if (!shouldAnimate) {
+        renderer.render(scene, camera);
+      }
     };
 
     window.addEventListener('resize', handleResize, { passive: true });
 
     // 8. Complete Resource Disposal and Memory Cleanup
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+      }
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       observer.disconnect();

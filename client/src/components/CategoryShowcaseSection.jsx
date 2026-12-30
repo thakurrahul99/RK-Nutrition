@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCategories } from '../context/CategoryContext';
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import { optimizeImageUrl, buildCloudinarySrcSet } from '../utils/imageOptimize';
 import { Dumbbell, Flame, Sparkles, Layers, ArrowRight, Zap } from 'lucide-react';
 
 export default function CategoryShowcaseSection() {
@@ -68,9 +69,12 @@ export default function CategoryShowcaseSection() {
               {/* Cover Banner (4:3 aspect ratio) */}
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#141414]">
                 <img
-                  src={category.image || `/images/category-${category.slug}.webp`}
+                  src={optimizeImageUrl(category.image || `/images/category-${category.slug}.webp`, { width: 640 })}
+                  srcSet={buildCloudinarySrcSet(category.image, [360, 480, 640])}
+                  sizes="(max-width: 639px) 280px, (max-width: 1023px) 48vw, 320px"
                   alt={category.name}
                   loading="lazy"
+                  decoding="async"
                   width="400"
                   height="300"
                   onError={(e) => {

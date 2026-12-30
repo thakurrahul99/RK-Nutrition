@@ -82,6 +82,7 @@ export default function ClosingCtaBand() {
                   width="256"
                   height="320"
                   loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain filter drop-shadow-[0_20px_40px_rgba(0,0,0,0.9)] hover:scale-105 transition-transform duration-500"
                 />
               </div>

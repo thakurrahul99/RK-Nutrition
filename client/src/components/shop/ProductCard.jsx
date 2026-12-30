@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Heart } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { resolveProductPricing } from '../../utils/pricing';
+import { optimizeImageUrl, buildCloudinarySrcSet } from '../../utils/imageOptimize';
 
 export default function ProductCard({ product, onSelectProduct }) {
   const navigate = useNavigate();
@@ -97,7 +98,9 @@ export default function ProductCard({ product, onSelectProduct }) {
 
         {mainImage && !imageError ? (
           <img
-            src={mainImage}
+            src={optimizeImageUrl(mainImage, { width: 480 })}
+            srcSet={buildCloudinarySrcSet(mainImage, [320, 480, 640])}
+            sizes="(max-width: 639px) 46vw, (max-width: 1023px) 32vw, 280px"
             alt={name}
             loading="lazy"
             decoding="async"
