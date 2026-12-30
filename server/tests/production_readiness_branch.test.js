@@ -177,6 +177,21 @@ async function runSuite() {
       });
       assert.strictEqual(addCart.status, 400);
 
+      const updCart = await req('/cart/update', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${custToken}` },
+        body: JSON.stringify({ productId: csProd.body.product.id, quantity: 2 })
+      });
+      assert.strictEqual(updCart.status, 400);
+
+      const syncCart = await req('/cart/sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${custToken}`, 'Idempotency-Key': `pr-cs-sync-${Date.now()}` },
+        body: JSON.stringify({ mode: 'replace', items: [{ productId: csProd.body.product.id, quantity: 1 }] })
+      });
+      assert.strictEqual(syncCart.status, 200);
+      assert.strictEqual(syncCart.body.cart.items.length, 0, 'coming-soon product must not enter cart via /cart/sync');
+
       const ord = await req('/orders', {
         method: 'POST',
         headers: { Authorization: `Bearer ${custToken}`, 'Idempotency-Key': `pr-cs-${Date.now()}` },

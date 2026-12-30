@@ -77,7 +77,7 @@ app.use(helmet({
   contentSecurityPolicy: false // Allows inline Three.js/scripts
 }));
 
-// CORS Configuration (supports local dev, rknutrition.com, Vercel, and Cloudflare Pages)
+// CORS Configuration (supports local dev, rknutritions.com, Vercel, and Cloudflare Pages)
 app.use(cors({
   origin: (origin, callback) => {
     if (isAllowedCorsOrigin(origin)) {

@@ -20,6 +20,7 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -87,6 +88,9 @@ async function runSuite() {
   console.log('\n==============================================================');
   console.log('  RK NUTRITION — STAGE 2 PAYMENT & ORDER RELIABILITY SUITE');
   console.log('==============================================================\n');
+
+  const helloInfo = await mongoose.connection.db.admin().command({ hello: 1 }).catch(() => ({}));
+  const isReplSet = Boolean(helloInfo && helloInfo.setName);
 
   const KEY_ID = 'rzp_test_stage2_001';
   const KEY_SECRET = 'rzp_test_secret_stage2_001';
@@ -229,8 +233,8 @@ async function runSuite() {
   }
 
   let sharedPrepaidOrderId = '';
-  let sharedRzpOrderId = 'order_s2_shared_001';
-  let sharedRzpPayId = 'pay_s2_shared_001';
+  let sharedRzpOrderId = `order_s2_shared_${ts}`;
+  let sharedRzpPayId = `pay_s2_shared_${ts}`;
 
   await test('1. Concurrent payment verification and admin tracking update preserve both updates', async () => {
     const oRes = await placeOrder({ paymentMethod: 'UPI', quantity: 1 });
@@ -501,14 +505,14 @@ async function runSuite() {
       { id: expId },
       {
         $set: {
-          'paymentDetails.gatewayOrderId': 'order_rzp_abandoned_007',
+          'paymentDetails.gatewayOrderId': `order_rzp_abandoned_${ts}`,
           createdAt: new Date(Date.now() - 60 * 60 * 1000)
         }
       }
     );
 
     mockTransportHandler = async ({ path: rzpPath }) => {
-      if (rzpPath === '/orders/order_rzp_abandoned_007/payments') {
+      if (rzpPath === `/orders/order_rzp_abandoned_${ts}/payments`) {
         return { items: [] };
       }
       return { items: [] };
@@ -546,8 +550,8 @@ async function runSuite() {
     const ordRes = await placeOrder({ paymentMethod: 'UPI', variantId: 'v-2kg', quantity: 1 });
     assert.strictEqual(ordRes.status, 201);
     const ord = ordRes.body.order;
-    const rzpOrdId = 'order_rzp_captured_008';
-    const rzpPayId = 'pay_rzp_captured_008';
+    const rzpOrdId = `order_rzp_captured_${ts}`;
+    const rzpPayId = `pay_rzp_captured_${ts}`;
 
     await Order.collection.updateOne(
       { id: ord.id },
@@ -658,8 +662,8 @@ async function runSuite() {
     const oRes = await placeOrder({ paymentMethod: 'UPI', variantId: 'v-1kg', quantity: 1 });
     assert.strictEqual(oRes.status, 201);
     const ord = oRes.body.order;
-    const rzpOrdId = 'order_rzp_delayed_011';
-    const rzpPayId = 'pay_rzp_delayed_011';
+    const rzpOrdId = `order_rzp_delayed_${ts}`;
+    const rzpPayId = `pay_rzp_delayed_${ts}`;
 
     await Order.collection.updateOne(
       { id: ord.id },
@@ -785,7 +789,7 @@ async function runSuite() {
     const oRes = await placeOrder({ paymentMethod: 'UPI', variantId: 'v-1kg', quantity: 1 });
     assert.strictEqual(oRes.status, 201);
     const ordId = oRes.body.order.id;
-    const rzpOrdId = 'order_rzp_flaky_014';
+    const rzpOrdId = `order_rzp_flaky_${ts}`;
 
     await Order.collection.updateOne(
       { id: ordId },
@@ -846,6 +850,31 @@ async function runSuite() {
     setRestorationHooksForTests(null);
 
     const midOrder = await Order.findOne({ id: ordId }).lean();
+    if (isReplSet) {
+      // On a replica set, the injected error inside the ACID transaction cleanly rolls back the cancellation
+      assert.strictEqual(midOrder.orderStatus, 'PENDING', 'Replica-set transaction must roll back on injected error');
+      assert.strictEqual(midOrder.inventoryRestored, false);
+      assert.strictEqual(midOrder.couponReleased, false);
+      const midProdRs = await Product.findOne({ id: productId }).lean();
+      assert.strictEqual(midProdRs.variants.find((v) => v.id === 'v-1kg').stock, v1Before - 2);
+
+      // Clean retry commits atomically
+      const retryCancel = await req(`/orders/${ordId}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${custToken}` },
+        body: JSON.stringify({})
+      });
+      assert.strictEqual(retryCancel.status, 200);
+      const finalOrderRs = await Order.findOne({ id: ordId }).lean();
+      assert.strictEqual(finalOrderRs.orderStatus, 'CANCELLED');
+      assert.strictEqual(finalOrderRs.inventoryRestored, true);
+      assert.strictEqual(finalOrderRs.couponReleased, true);
+      const finalProdRs = await Product.findOne({ id: productId }).lean();
+      assert.strictEqual(finalProdRs.variants.find((v) => v.id === 'v-1kg').stock, v1Before);
+      assert.strictEqual((await Coupon.findOne({ code: couponCode }).lean()).usedCount, usedBefore);
+      return;
+    }
+
     assert.strictEqual(midOrder.orderStatus, 'CANCELLED');
     assert.strictEqual(midOrder.inventoryRestored, false, 'inventoryRestored must stay false until stock actually restores');
     assert.strictEqual(midOrder.inventoryRestorationStatus, 'PENDING');
@@ -963,6 +992,26 @@ async function runSuite() {
     assert.strictEqual(cancelRes.status, 500);
     setRestorationHooksForTests(null);
 
+    if (isReplSet) {
+      // On a replica set, the mid multi-item error aborts & rolls back BOTH items atomically
+      const rolledBack = await Order.findOne({ id: ordId }).lean();
+      assert.strictEqual(rolledBack.orderStatus, 'PENDING', 'Replica-set transaction must roll back order status');
+      const p1Rb = (await Product.findOne({ id: productId }).lean()).variants.find((v) => v.id === 'v-1kg').stock;
+      const p2Rb = (await Product.findOne({ id: product2Id }).lean()).variants.find((v) => v.id === 's-1').stock;
+      assert.strictEqual(p1Rb, p1Before - 2, 'Item 1 increment must roll back on replica set');
+      assert.strictEqual(p2Rb, p2Before - 3, 'Item 2 must remain deducted before clean retry');
+
+      const retryRes = await req(`/orders/${ordId}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({})
+      });
+      assert.strictEqual(retryRes.status, 200);
+      assert.strictEqual((await Product.findOne({ id: productId }).lean()).variants.find((v) => v.id === 'v-1kg').stock, p1Before);
+      assert.strictEqual((await Product.findOne({ id: product2Id }).lean()).variants.find((v) => v.id === 's-1').stock, p2Before);
+      return;
+    }
+
     // Also simulate lease left stuck in RESTORING (as in raw SIGKILL) with expired lease window
     await Order.updateOne(
       { id: ordId },
@@ -1042,8 +1091,8 @@ async function runSuite() {
     const authOrdRes = await placeOrder({ paymentMethod: 'UPI', variantId: 'v-1kg', quantity: 1 });
     assert.strictEqual(authOrdRes.status, 201);
     const authOrd = authOrdRes.body.order;
-    const authRzpOrdId = 'order_rzp_auth_019';
-    const authRzpPayId = 'pay_rzp_auth_019';
+    const authRzpOrdId = `order_rzp_auth_${ts}`;
+    const authRzpPayId = `pay_rzp_auth_${ts}`;
 
     await Order.collection.updateOne(
       { id: authOrd.id },
@@ -1085,8 +1134,8 @@ async function runSuite() {
     // Part B: Archived CANCELLED unpaid order receives late payment.captured webhook -> unarchives + needsManualRefund + archival blocked
     const lateArchRes = await placeOrder({ paymentMethod: 'UPI', variantId: 'v-1kg', quantity: 1 });
     const laOrd = lateArchRes.body.order;
-    const laRzpOrd = 'order_rzp_late_arch_019';
-    const laRzpPay = 'pay_rzp_late_arch_019';
+    const laRzpOrd = `order_rzp_late_arch_${ts}`;
+    const laRzpPay = `pay_rzp_late_arch_${ts}`;
 
     await Order.updateOne({ id: laOrd.id }, { $set: { 'paymentDetails.gatewayOrderId': laRzpOrd } });
     await req(`/orders/${laOrd.id}/cancel`, {
@@ -1219,6 +1268,21 @@ async function runSuite() {
     setRestorationHooksForTests(null);
 
     const crashedOrd = await Order.findOne({ id: ordId }).lean();
+    if (isReplSet) {
+      // On a replica set, the crash after Product.$inc rolls back both Product and Order atomically
+      assert.strictEqual(crashedOrd.orderStatus, 'PENDING');
+      assert.strictEqual(crashedOrd.inventoryRestored, false);
+      assert.strictEqual((await Product.findOne({ id: productId }).lean()).variants.find((v) => v.id === 'v-1kg').stock, v1Before - 2);
+      const retry = await req(`/orders/${ordId}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${custToken}` },
+        body: JSON.stringify({})
+      });
+      assert.strictEqual(retry.status, 200);
+      assert.strictEqual((await Product.findOne({ id: productId }).lean()).variants.find((v) => v.id === 'v-1kg').stock, v1Before);
+      return;
+    }
+
     assert.strictEqual(crashedOrd.orderStatus, 'CANCELLED');
     assert.strictEqual(crashedOrd.inventoryRestored, false);
     assert.strictEqual((await Product.findOne({ id: productId }).lean()).variants.find((v) => v.id === 'v-1kg').stock, v1Before);

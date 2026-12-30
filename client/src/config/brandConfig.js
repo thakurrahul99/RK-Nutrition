@@ -32,7 +32,7 @@ export const brandConfig = {
     },
     email: "Kuldeeprajput5262@gmail.com",
     mailto: "mailto:Kuldeeprajput5262@gmail.com",
-    website: "https://www.rknutrition.com",
+    website: "https://www.rknutritions.com",
     workingHours: "Monday – Saturday: 9:00 AM – 7:00 PM IST",
     responseTime: "2-4 business hours",
   },

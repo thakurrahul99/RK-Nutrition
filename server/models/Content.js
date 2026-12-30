@@ -81,7 +81,7 @@ const contentSchema = new mongoose.Schema({
     seo: {
       siteTitle: { type: String, default: 'RK Nutrition — Premium Sports Nutrition & Supplements' },
       metaDescription: { type: String, default: 'High-yield Whey Protein Isolate, Mass Gainers, and Pre-Workout formulations with transparent labels.' },
-      canonicalUrl: { type: String, default: 'https://rknutrition.com' },
+      canonicalUrl: { type: String, default: 'https://www.rknutritions.com' },
       ogTitle: { type: String, default: 'RK Nutrition — Premium Sports Nutrition' },
       ogDescription: { type: String, default: 'Clean sports nutrition designed for athletes.' },
       ogImage: { type: String, default: 'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?auto=format&fit=crop&w=1200&q=80' }

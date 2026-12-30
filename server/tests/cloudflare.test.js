@@ -24,8 +24,8 @@ async function runTests() {
     assert.strictEqual(isAllowedCloudflareOrigin('https://main.rk-nutrition.pages.dev'), true);
     assert.strictEqual(isAllowedCloudflareOrigin('https://feature-cf-123.rk-nutrition.pages.dev'), true);
     assert.strictEqual(isAllowedCorsOrigin('https://rk-nutrition.pages.dev'), true);
-    assert.strictEqual(isAllowedCorsOrigin('https://rknutrition.com'), true);
-    assert.strictEqual(isAllowedCorsOrigin('https://www.rknutrition.com'), true);
+    assert.strictEqual(isAllowedCorsOrigin('https://rknutritions.com'), true);
+    assert.strictEqual(isAllowedCorsOrigin('https://www.rknutritions.com'), true);
   });
 
   await check('Untrusted or spoofed third-party *.pages.dev origins are rejected', () => {
@@ -43,7 +43,7 @@ async function runTests() {
     );
     assert.strictEqual(
       resolveClientBaseOrigin({ headers: { origin: 'https://attacker.pages.dev' } }),
-      'https://rknutrition.com'
+      'https://www.rknutritions.com'
     );
   });
 

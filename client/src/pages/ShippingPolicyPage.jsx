@@ -91,7 +91,7 @@ export default function ShippingPolicyPage() {
           <div className="space-y-3">
             <h2 className="font-heading text-xl uppercase font-bold text-[#F5F4F2] flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#E11D2E]" />
-              2. Packaging & Tamper-Evident Security
+              2. Packaging & Seal Inspection
             </h2>
             <p className="text-sm text-[#8C8C8C] leading-relaxed">
               Check the parcel and product label when it arrives. Report visible damage or an incorrect or missing item promptly, using the order details and available proof.

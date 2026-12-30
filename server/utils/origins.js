@@ -7,6 +7,8 @@ const DEFAULT_ORIGINS = [
   'http://127.0.0.1:5175',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
+  'https://www.rknutritions.com',
+  'https://rknutritions.com',
   'https://www.rknutrition.com',
   'https://rknutrition.com',
   'https://rk-nutrition.vercel.app',
@@ -123,5 +125,5 @@ export function resolveClientBaseOrigin(req) {
   }
 
   const configuredOrigins = getConfiguredOrigins();
-  return configuredOrigins[0] || 'https://rknutrition.com';
+  return configuredOrigins[0] || 'https://www.rknutritions.com';
 }

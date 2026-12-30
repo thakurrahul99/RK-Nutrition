@@ -1481,7 +1481,7 @@ export default function AdminProductFormPage() {
             {/* Snippet Preview */}
             <div className="p-3 bg-[#0E0E0E] border border-[#262626] text-[11px] font-mono space-y-1">
               <span className="text-[#4CAF50] block truncate">
-                https://rknutrition.com/product/{formData.slug || 'slug'}
+                https://www.rknutritions.com/product/{formData.slug || 'slug'}
               </span>
               <span className="text-[#3B82F6] font-semibold block truncate">
                 {formData.seoTitle || formData.name || 'Product Title'}

@@ -4,7 +4,6 @@ import {
   ShieldCheck, 
   Lock, 
   ArrowLeft, 
-  Truck, 
   CreditCard, 
   Banknote, 
   Smartphone, 
@@ -1271,17 +1270,6 @@ export default function CheckoutPage() {
                   </>
                 )}
               </button>
-            </div>
-
-            {/* Dispatch Guarantee Box */}
-            <div className="p-3.5 blend-tile text-[11px] font-mono text-[#777777] space-y-1">
-              <div className="flex items-center gap-1.5 text-[#CCCCCC]">
-                <Truck className="w-3.5 h-3.5 text-[#E11D2E]" />
-                <span className="font-semibold uppercase tracking-wider">Fast Dispatch Commitment</span>
-              </div>
-              <p>
-                Orders placed before 2:00 PM are dispatched on the same business day with authentic serial tracking.
-              </p>
             </div>
 
             {/* Direct Checkout Support */}

@@ -14,7 +14,7 @@ export default function DocumentMeta() {
     const defaultTitle = 'RK Nutrition — Sports Supplements in India';
     const baseTitle = seo.siteTitle || defaultTitle;
     const metaDesc = seo.metaDescription || 'Shop whey protein, whey protein isolate, mass gainer, creatine, and pre-workout supplements in India at RK Nutrition.';
-    const canonical = seo.canonicalUrl || 'https://rknutrition.com';
+    const canonical = seo.canonicalUrl || 'https://www.rknutritions.com';
     const ogTitle = seo.ogTitle || baseTitle;
     const ogDesc = seo.ogDescription || metaDesc;
     const ogImg = seo.ogImage || '/images/og-rk-nutrition.png';

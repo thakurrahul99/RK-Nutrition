@@ -584,7 +584,7 @@ router.post('/sync', authenticateToken, async (req, res) => {
             const catalogProd = catalogProducts.find(
               (p) => p.id === guestItem.productId || p.slug === guestItem.productId
             );
-            if (!catalogProd || catalogProd.status !== 'published' || catalogProd.visibility === false) {
+            if (!catalogProd || catalogProd.status !== 'published' || catalogProd.visibility === false || catalogProd.availability === 'coming-soon') {
               continue;
             }
 

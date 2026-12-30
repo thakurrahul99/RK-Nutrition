@@ -4,7 +4,7 @@ export default function InfiniteMarqueeStrip() {
     "CHECK PRODUCT DETAILS",
     "NO PROPRIETARY BLENDS",
     "FREE SHIPPING OVER ₹999",
-    "TAMPER-EVIDENT SEALS",
+    "SEALED TUBS",
     "STRAIGHTFORWARD DOSING",
     "ACCOUNT ORDER TRACKING"
   ];
