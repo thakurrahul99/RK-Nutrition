@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useCategories } from '../context/CategoryContext';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { optimizeImageUrl, buildCloudinarySrcSet } from '../utils/imageOptimize';
-import { Dumbbell, Flame, Sparkles, Layers, ArrowRight, Zap } from 'lucide-react';
+import { Dumbbell, Flame, Sparkles, Layers, ArrowRight, Zap, Utensils } from 'lucide-react';
 
 export default function CategoryShowcaseSection() {
   const { categories } = useCategories();
@@ -14,6 +14,7 @@ export default function CategoryShowcaseSection() {
     if (s.includes('mass') || s.includes('gainer')) return <Sparkles className="w-5 h-5 text-[#E11D2E]" />;
     if (s.includes('pre') || s.includes('workout') || s.includes('energy')) return <Flame className="w-5 h-5 text-[#E11D2E]" />;
     if (s.includes('creatine')) return <Zap className="w-5 h-5 text-[#E11D2E]" />;
+    if (s.includes('peanut') || s.includes('butter')) return <Utensils className="w-5 h-5 text-[#E11D2E]" />;
     return <Layers className="w-5 h-5 text-[#E11D2E]" />;
   };
 

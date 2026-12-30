@@ -110,6 +110,18 @@ export const getDefaultCategories = () => [
     displayOrder: 4,
     createdAt: '2026-11-20T10:00:00.000Z',
     updatedAt: '2026-11-20T10:00:00.000Z'
+  },
+  {
+    id: 'cat-peanut-butter',
+    name: 'Peanut Butter',
+    slug: 'peanut-butter',
+    description: 'High-protein roasted peanut butter for everyday energy, healthy fats, and easy meal prep.',
+    tagline: 'Protein & Healthy Fats',
+    image: '/images/category-peanut-butter.webp',
+    isActive: true,
+    displayOrder: 5,
+    createdAt: '2026-12-30T12:00:00.000Z',
+    updatedAt: '2026-12-30T12:00:00.000Z'
   }
 ];
 

@@ -11,7 +11,6 @@ const CategoryShowcaseSection = lazy(() => import('../components/CategoryShowcas
 const BrandIntroSection = lazy(() => import('../components/BrandIntroSection'));
 const WhyRKComparisonSection = lazy(() => import('../components/home/WhyRKComparisonSection'));
 const SupplementEducationSection = lazy(() => import('../components/home/SupplementEducationSection'));
-const SocialProofBand = lazy(() => import('../components/home/SocialProofBand'));
 const ClosingCtaBand = lazy(() => import('../components/home/ClosingCtaBand'));
 const VisualFeatureSection = lazy(() => import('../components/VisualFeatureSection'));
 const BrandValuesSection = lazy(() => import('../components/BrandValuesSection'));
@@ -30,7 +29,6 @@ const SECTION_COMPONENTS = {
   whyRk: WhyRKComparisonSection,
   education: SupplementEducationSection,
   supplementEducation: SupplementEducationSection,
-  reviews: SocialProofBand,
   closingCta: ClosingCtaBand,
   feature: VisualFeatureSection,
   values: BrandValuesSection,
@@ -48,7 +46,6 @@ const DEFAULT_SECTION_ORDER = [
   'marquee',
   'trust',
   'whyRk',
-  'reviews',
   'banner',
   'closingCta'
 ];
@@ -84,10 +81,10 @@ export default function HomePage() {
     intro: true,
     whyRk: true,
     education: true,
-    reviews: true,
     closingCta: true,
     banner: false,
     ...(content?.homepage?.sectionVisibility || content?.visibility || {}),
+    reviews: false,
     feature: false,
     values: false,
     brandValues: false

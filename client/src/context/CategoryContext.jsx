@@ -53,10 +53,21 @@ const FALLBACK_CATEGORIES = [
     isActive: true,
     displayOrder: 4,
     productCount: 1
+  },
+  {
+    id: 'cat-peanut-butter',
+    name: 'Peanut Butter',
+    slug: 'peanut-butter',
+    tagline: 'Protein & Healthy Fats',
+    description: 'High-protein roasted peanut butter for everyday energy, healthy fats, and easy meal prep.',
+    image: '/images/category-peanut-butter.webp',
+    isActive: true,
+    displayOrder: 5,
+    productCount: 0
   }
 ];
 
-const PRESET_SLUGS = new Set(['protein', 'mass-gainer', 'pre-workout', 'creatine']);
+const PRESET_SLUGS = new Set(['protein', 'mass-gainer', 'pre-workout', 'creatine', 'peanut-butter']);
 
 // Helper to normalize category image fallback without overriding admin visibility toggles
 const sanitizeCategories = (list) => {
