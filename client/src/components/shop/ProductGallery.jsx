@@ -62,7 +62,7 @@ export default function ProductGallery({ images = [], name = 'Product' }) {
                 RK NUTRITION FORMULATION
               </span>
               <span className="text-[11px] font-mono tracking-wider text-[#8C8C8C] uppercase block">
-                LAB-TESTED ATHLETIC SPECIFICATION
+                PRODUCT SPECIFICATION
               </span>
             </div>
           </div>

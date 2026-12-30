@@ -49,6 +49,12 @@ const resolveCatalogSelection = async (productId, rawVariantId) => {
     throw err;
   }
 
+  if (productDoc.availability === 'coming-soon') {
+    const err = new Error(`"${productDoc.name}" is coming soon and cannot be added to cart yet.`);
+    err.statusCode = 400;
+    throw err;
+  }
+
   const variants = Array.isArray(productDoc.variants) ? productDoc.variants : [];
   if (variants.length > 0) {
     if (!cleanVid) {
@@ -162,6 +168,11 @@ const calculateCartDetails = async (cartItems, appliedCouponCode = null, userId 
     const product = freshProducts.find((p) => p.id === item.productId || p.slug === item.productId);
     if (!product || product.status !== 'published' || product.visibility === false) {
       warnings.push(`Item "${item.productId}" is no longer available.`);
+      continue;
+    }
+
+    if (product.availability === 'coming-soon') {
+      warnings.push(`"${product.name}" is coming soon and cannot be purchased yet.`);
       continue;
     }
 

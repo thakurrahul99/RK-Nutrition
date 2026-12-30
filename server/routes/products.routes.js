@@ -436,6 +436,7 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
           usageInstructions: sanitizeInput(data.usageInstructions?.trim() || ''),
           storageInstructions: sanitizeInput(data.storageInstructions?.trim() || ''),
           status: ['published', 'draft', 'archived'].includes(data.status) ? data.status : 'published',
+          badge: typeof data.badge === 'string' ? sanitizeInput(data.badge.trim().slice(0, 40)) : '',
           featured: Boolean(data.featured),
           visibility: data.visibility !== false,
           availability: authoritativeAvailability,
@@ -665,6 +666,9 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
     if (data.usageInstructions !== undefined) updates.usageInstructions = sanitizeInput(String(data.usageInstructions).trim());
     if (data.storageInstructions !== undefined) updates.storageInstructions = sanitizeInput(String(data.storageInstructions).trim());
     if (data.status && ['published', 'draft', 'archived'].includes(data.status)) updates.status = data.status;
+    if (data.badge !== undefined) {
+      updates.badge = typeof data.badge === 'string' ? sanitizeInput(data.badge.trim().slice(0, 40)) : '';
+    }
     if (data.featured !== undefined) updates.featured = Boolean(data.featured);
     if (data.visibility !== undefined) updates.visibility = Boolean(data.visibility);
     if (data.seoTitle !== undefined) updates.seoTitle = sanitizeInput(String(data.seoTitle).trim());
@@ -865,6 +869,7 @@ router.post('/:id/reviews', apiMutationLimiter, authenticateToken, async (req, r
     }
 
     const isVerified = await checkVerifiedPurchase(req.user.id, product);
+    const reviewStatus = isVerified ? 'approved' : 'pending';
     const reviewId = `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     const newReview = {
@@ -877,7 +882,7 @@ router.post('/:id/reviews', apiMutationLimiter, authenticateToken, async (req, r
       title: cleanTitle,
       comment: cleanComment,
       isVerifiedPurchase: isVerified,
-      status: 'approved',
+      status: reviewStatus,
       createdAt: new Date().toISOString()
     };
 
@@ -888,11 +893,13 @@ router.post('/:id/reviews', apiMutationLimiter, authenticateToken, async (req, r
     db.reviews = [publicReview, ...(db.reviews || [])];
     saveDb(db);
 
-    addLog('INFO', 'REVIEWS', `New review (${publicReview.id}) added for product ${product.id} (${rateNum} stars, verified=${isVerified})`);
+    addLog('INFO', 'REVIEWS', `New review (${publicReview.id}) added for product ${product.id} (${rateNum} stars, verified=${isVerified}, status=${reviewStatus})`);
 
     res.status(201).json({
       success: true,
-      message: 'Thank you! Your product review has been published.',
+      message: isVerified
+        ? 'Thank you! Your verified review has been published.'
+        : 'Thank you! Your review has been submitted and is pending admin approval.',
       review: publicReview
     });
   } catch (err) {

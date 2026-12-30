@@ -760,7 +760,7 @@ export default function SuperAdminConfigPage() {
                 Atomic Database Snapshot & Disaster Recovery
               </h2>
               <p className="text-xs text-[#94A3B8] mt-0.5 font-body">
-                The database is persisted in <code className="text-[#38BDF8]">server/data/rk_database.json</code> with atomic file writes.
+                Primary application data is persisted in MongoDB with server-side validation and atomic operations.
               </p>
             </div>
 

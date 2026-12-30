@@ -194,16 +194,26 @@ export default function CheckoutPage() {
           loading: false,
           codAllowed: res.codAllowed !== false,
           codBlockedReason: res.codBlockedReason || null,
+          codOnlyRequired: Boolean(res.codOnlyRequired),
+          hasMixedPaymentConflict: Boolean(res.hasMixedPaymentConflict),
+          codExtraFee: Math.max(0, Number(res.codExtraFee) || 0),
+          codMaxLimit: Math.max(0, Number(res.codMaxLimit) || 0),
+          codMinLimit: Math.max(0, Number(res.codMinLimit) || 0),
           allowedMethods: res.allowedMethods || ['COD'],
           itemPolicies: res.itemPolicies || {},
           isGatewayReady: Boolean(res.isGatewayReady),
           gatewayWarning: res.gatewayWarning || null
         });
 
-        // If COD not allowed, select an alternative or first allowed method
+        // Keep selected payment method valid against allowed methods
         if (!res.codAllowed && selectedPaymentMethod === 'COD') {
-          const firstAllowed = res.allowedMethods?.find((m) => m !== 'COD') || 'UPI';
-          setSelectedPaymentMethod(firstAllowed);
+          if (res.isGatewayReady && res.allowedMethods?.length > 0) {
+            setSelectedPaymentMethod(res.allowedMethods.find((m) => m !== 'COD') || 'UPI');
+          }
+        } else if (res.codOnlyRequired && selectedPaymentMethod !== 'COD' && res.codAllowed) {
+          setSelectedPaymentMethod('COD');
+        } else if (!res.isGatewayReady && selectedPaymentMethod !== 'COD' && res.codAllowed) {
+          setSelectedPaymentMethod('COD');
         }
       }
     }
@@ -917,46 +927,71 @@ export default function CheckoutPage() {
 
               <div className="space-y-3">
                 {/* 1. Cash on Delivery (COD) */}
-                <label
-                  className={`flex items-start gap-3 p-4 border transition-all cursor-pointer ${
-                    !paymentValidation.codAllowed
-                      ? 'bg-[#101010] border-[#1C1C1C] opacity-50 cursor-not-allowed'
-                      : selectedPaymentMethod === 'COD'
-                      ? 'bg-[#1C1515] border-[#E11D2E]'
-                      : 'bg-[#181818] border-[#2A2A2A] hover:border-[#3D3D3D]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="COD"
-                    disabled={!paymentValidation.codAllowed}
-                    checked={selectedPaymentMethod === 'COD'}
-                    onChange={() => setSelectedPaymentMethod('COD')}
-                    className="mt-1 accent-[#E11D2E]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-heading font-bold text-sm uppercase tracking-wider text-[#F5F4F2] flex items-center gap-2">
-                        <Banknote className="w-4 h-4 text-[#E11D2E]" />
-                        Cash on Delivery (COD)
-                      </span>
-                      <span className="text-[11px] font-mono text-[#8C8C8C] uppercase">
-                        Pay upon receipt
-                      </span>
+                {paymentValidation.allowedMethods?.includes('COD') || paymentValidation.codAllowed ? (
+                  <label
+                    className={`flex items-start gap-3 p-4 border transition-all cursor-pointer ${
+                      !paymentValidation.codAllowed
+                        ? 'bg-[#101010] border-[#1C1C1C] opacity-50 cursor-not-allowed'
+                        : selectedPaymentMethod === 'COD'
+                        ? 'bg-[#1C1515] border-[#E11D2E]'
+                        : 'bg-[#181818] border-[#2A2A2A] hover:border-[#3D3D3D]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="COD"
+                      disabled={!paymentValidation.codAllowed}
+                      checked={selectedPaymentMethod === 'COD'}
+                      onChange={() => setSelectedPaymentMethod('COD')}
+                      className="mt-1 accent-[#E11D2E]"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-heading font-bold text-sm uppercase tracking-wider text-[#F5F4F2] flex items-center gap-2">
+                          <Banknote className="w-4 h-4 text-[#E11D2E]" />
+                          Cash on Delivery (COD)
+                        </span>
+                        <span className="text-[11px] font-mono text-[#8C8C8C] uppercase">
+                          {Number(paymentValidation.codExtraFee) > 0
+                            ? `+₹${Number(paymentValidation.codExtraFee)} Fee`
+                            : 'Pay upon receipt'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#8C8C8C] mt-1 font-body">
+                        Pay with cash or UPI directly to the courier agent when your package arrives at your doorstep.
+                      </p>
+                      {Number(paymentValidation.codMinLimit) > 0 && (
+                        <span className="block mt-1 text-[10px] font-mono text-[#8C8C8C]">
+                          Minimum order value for COD: {formatCurrency(Number(paymentValidation.codMinLimit))}
+                        </span>
+                      )}
+                      {Number(paymentValidation.codMaxLimit) > 0 && (
+                        <span className="block mt-0.5 text-[10px] font-mono text-[#8C8C8C]">
+                          Maximum order value for COD: {formatCurrency(Number(paymentValidation.codMaxLimit))}
+                        </span>
+                      )}
+                      {paymentValidation.codOnlyRequired && (
+                        <span className="inline-block mt-2 text-[10px] font-mono uppercase tracking-wider text-emerald-400 bg-emerald-950/40 px-2 py-0.5 border border-emerald-800/40">
+                          COD Only Item in Cart
+                        </span>
+                      )}
                     </div>
-                    <p className="text-xs text-[#8C8C8C] mt-1 font-body">
-                      Pay with cash or UPI directly to the courier agent when your package arrives at your doorstep.
+                  </label>
+                ) : (
+                  <div className="p-4 bg-red-950/30 border border-red-800/60 text-xs font-mono text-red-200 space-y-1">
+                    <strong className="block uppercase tracking-wider text-red-300">
+                      {!paymentValidation.isGatewayReady ? 'Online Payment Unavailable' : 'COD Not Available'}
+                    </strong>
+                    <p>
+                      {paymentValidation.codBlockedReason || 'Cash on Delivery is unavailable for this cart.'}
+                      {!paymentValidation.isGatewayReady && ' Online payments (UPI/Card) are currently disabled until Razorpay is configured. Please remove prepaid-only items or contact support.'}
                     </p>
-                    {!paymentValidation.codAllowed && (
-                      <span className="inline-block mt-2 text-[10px] font-mono uppercase tracking-wider text-amber-400 bg-amber-950/50 px-2 py-0.5 border border-amber-800/40">
-                        Not eligible for this cart combination
-                      </span>
-                    )}
                   </div>
-                </label>
+                )}
 
-                {/* 2. UPI / QR (Online) */}
+                {/* 2. UPI / QR (Online — only shown when Razorpay is configured & not blocked by COD-only rule) */}
+                {paymentValidation.isGatewayReady && paymentValidation.allowedMethods?.includes('UPI') && (
                 <label
                   className={`flex items-start gap-3 p-4 border transition-all cursor-pointer ${
                     selectedPaymentMethod === 'UPI'
@@ -985,15 +1020,12 @@ export default function CheckoutPage() {
                     <p className="text-xs text-[#8C8C8C] mt-1 font-body">
                       Instant verification via Google Pay, PhonePe, Paytm, or BHIM UPI app.
                     </p>
-                    {!paymentValidation.isGatewayReady && selectedPaymentMethod === 'UPI' && (
-                      <div className="mt-2.5 p-2.5 bg-[#1C1C1C] border border-amber-800/50 text-[11px] font-mono text-amber-300">
-                        Notice: Online payment gateway is currently in Test / Configuration mode. Choose COD for instant order placement or contact store support.
-                      </div>
-                    )}
                   </div>
                 </label>
+                )}
 
-                {/* 3. Cards / NetBanking */}
+                {/* 3. Cards / NetBanking (Online — only shown when Razorpay is configured & not blocked by COD-only rule) */}
+                {paymentValidation.isGatewayReady && paymentValidation.allowedMethods?.includes('CARD') && (
                 <label
                   className={`flex items-start gap-3 p-4 border transition-all cursor-pointer ${
                     selectedPaymentMethod === 'CARD'
@@ -1022,13 +1054,9 @@ export default function CheckoutPage() {
                     <p className="text-xs text-[#8C8C8C] mt-1 font-body">
                       Secure payment with all major Indian debit/credit cards and net banking portals.
                     </p>
-                    {!paymentValidation.isGatewayReady && selectedPaymentMethod === 'CARD' && (
-                      <div className="mt-2.5 p-2.5 bg-[#1C1C1C] border border-amber-800/50 text-[11px] font-mono text-amber-300">
-                        Notice: Online payment gateway is currently in Test / Configuration mode. Choose COD for instant order placement or contact store support.
-                      </div>
-                    )}
                   </div>
                 </label>
+                )}
               </div>
 
             </div>
@@ -1037,7 +1065,7 @@ export default function CheckoutPage() {
             <div className="lg:hidden pt-2">
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (paymentValidation.allowedMethods?.length === 0)}
                 className="w-full py-4 bg-[#E11D2E] hover:bg-[#C81A27] disabled:opacity-50 text-[#F5F4F2] font-heading uppercase text-sm tracking-widest font-black transition-all flex items-center justify-center gap-2 shadow-xl shadow-[#E11D2E]/25 btn-shimmer relative overflow-hidden group/btn active:scale-[0.99] cursor-pointer"
               >
                 {submitting ? (
@@ -1045,7 +1073,7 @@ export default function CheckoutPage() {
                 ) : (
                   <>
                     <Lock className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
-                    <span>Place Order • {formatCurrency(total)}</span>
+                    <span>Place Order • {formatCurrency(total + (selectedPaymentMethod === 'COD' ? Math.max(0, Number(paymentValidation.codExtraFee) || 0) : 0))}</span>
                   </>
                 )}
               </button>
@@ -1204,13 +1232,20 @@ export default function CheckoutPage() {
                 )}
               </div>
 
+              {selectedPaymentMethod === 'COD' && Number(paymentValidation.codExtraFee) > 0 && (
+                <div className="flex justify-between text-[#8C8C8C]">
+                  <span>COD Handling Fee</span>
+                  <span className="text-[#F5F4F2]">{formatCurrency(Number(paymentValidation.codExtraFee))}</span>
+                </div>
+              )}
+
               <div className="flex justify-between items-baseline pt-3 border-t border-[#262626]">
                 <span className="font-heading uppercase font-bold text-base text-[#F5F4F2] tracking-wider">
                   Total Payable
                 </span>
                 <div className="text-right">
                   <span className="font-heading font-black text-2xl text-[#F5F4F2] tracking-tight">
-                    {formatCurrency(total)}
+                    {formatCurrency(total + (selectedPaymentMethod === 'COD' ? Math.max(0, Number(paymentValidation.codExtraFee) || 0) : 0))}
                   </span>
                   <span className="block text-[10px] font-mono text-[#666666] uppercase">
                     Inclusive of all taxes
@@ -1224,7 +1259,7 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 form="checkout-form"
-                disabled={submitting}
+                disabled={submitting || (paymentValidation.allowedMethods?.length === 0)}
                 className="w-full py-4 bg-[#E11D2E] hover:bg-[#C81A27] disabled:opacity-50 text-[#F5F4F2] font-heading uppercase text-sm tracking-widest font-black transition-all flex items-center justify-center gap-2 shadow-xl shadow-[#E11D2E]/25 btn-shimmer relative overflow-hidden group/btn active:scale-[0.99] cursor-pointer"
               >
                 {submitting ? (
@@ -1232,7 +1267,7 @@ export default function CheckoutPage() {
                 ) : (
                   <>
                     <Lock className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
-                    <span>Place Order • {formatCurrency(total)}</span>
+                    <span>Place Order • {formatCurrency(total + (selectedPaymentMethod === 'COD' ? Math.max(0, Number(paymentValidation.codExtraFee) || 0) : 0))}</span>
                   </>
                 )}
               </button>

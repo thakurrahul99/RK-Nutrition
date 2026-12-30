@@ -424,19 +424,113 @@ const ALLOWED_RESTORE_STORE_SETTINGS_FIELDS = [
   'announcement'
 ];
 
-// POST /api/content/restore (SUPER_ADMIN ONLY: Restore Content Snapshot Safely Without Overwriting Auth/Payments/Orders)
+// POST /api/content/restore (SUPER_ADMIN ONLY: Restore Content & Catalog Snapshot Safely Without Overwriting Auth/Payments/Orders)
 router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) => {
   try {
     const { database } = req.body;
     if (!database || typeof database !== 'object' || !Array.isArray(database.products)) {
       return res.status(400).json({ success: false, error: 'Invalid database backup structure. Products array is required.' });
     }
+    if (database.categories !== undefined && !Array.isArray(database.categories)) {
+      return res.status(400).json({ success: false, error: 'Invalid database backup structure. Categories must be an array.' });
+    }
+    if (database.coupons !== undefined && !Array.isArray(database.coupons)) {
+      return res.status(400).json({ success: false, error: 'Invalid database backup structure. Coupons must be an array.' });
+    }
+
+    const { Product, Category, Coupon } = await import('../config/db.js');
+    const summary = {
+      products: { inserted: 0, updated: 0, skipped: 0 },
+      categories: { inserted: 0, updated: 0, skipped: 0 },
+      coupons: { inserted: 0, updated: 0, skipped: 0 },
+      contentRestored: false,
+      storeSettingsRestored: false
+    };
 
     const currentDb = getDb();
+
+    // 1. Restore Categories (upsert by slug/id, never duplicate)
+    if (Array.isArray(database.categories) && mongoose.connection.readyState === 1) {
+      for (const rawCat of database.categories) {
+        if (!rawCat || typeof rawCat !== 'object' || !rawCat.name || !rawCat.slug) {
+          summary.categories.skipped += 1;
+          continue;
+        }
+        const slug = String(rawCat.slug).trim().toLowerCase();
+        const catId = String(rawCat.id || `cat-${slug}`).trim();
+        const { _id: _omitId, __v: _omitV, ...safeCat } = rawCat;
+        const existing = await Category.findOne({ $or: [{ slug }, { id: catId }] }).select('_id').lean();
+        await Category.findOneAndUpdate(
+          existing ? { _id: existing._id } : { slug },
+          { $set: { ...safeCat, id: catId, slug } },
+          { upsert: true }
+        );
+        if (existing) summary.categories.updated += 1;
+        else summary.categories.inserted += 1;
+      }
+      currentDb.categories = await Category.find().sort({ displayOrder: 1 }).lean();
+    }
+
+    // 2. Restore Products (upsert by id/slug/sku, never duplicate, never overwrite orders/users)
+    if (mongoose.connection.readyState === 1) {
+      for (const rawProd of database.products) {
+        if (!rawProd || typeof rawProd !== 'object' || !rawProd.name || !rawProd.slug || !rawProd.sku) {
+          summary.products.skipped += 1;
+          continue;
+        }
+        const slug = String(rawProd.slug).trim().toLowerCase();
+        const prodId = String(rawProd.id || slug).trim();
+        const sku = String(rawProd.sku).trim().toUpperCase();
+        const numericPrice = Number(rawProd.price);
+        if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+          summary.products.skipped += 1;
+          continue;
+        }
+        const { _id: _omitId, __v: _omitV, ...safeProd } = rawProd;
+        const existing = await Product.findOne({
+          $or: [{ id: prodId }, { slug }, { sku }]
+        }).select('_id').lean();
+        await Product.findOneAndUpdate(
+          existing ? { _id: existing._id } : { slug },
+          { $set: { ...safeProd, id: prodId, slug, sku, price: numericPrice } },
+          { upsert: true }
+        );
+        if (existing) summary.products.updated += 1;
+        else summary.products.inserted += 1;
+      }
+      currentDb.products = await Product.find().lean();
+    }
+
+    // 3. Restore Coupons (upsert by code, never duplicate)
+    if (Array.isArray(database.coupons) && mongoose.connection.readyState === 1) {
+      for (const rawCoupon of database.coupons) {
+        if (!rawCoupon || typeof rawCoupon !== 'object' || !rawCoupon.code) {
+          summary.coupons.skipped += 1;
+          continue;
+        }
+        const code = String(rawCoupon.code).trim().toUpperCase();
+        const { _id: _omitId, __v: _omitV, ...safeCoupon } = rawCoupon;
+        const existing = await Coupon.findOne({ code }).select('_id').lean();
+        await Coupon.findOneAndUpdate(
+          { code },
+          { $set: { ...safeCoupon, code } },
+          { upsert: true }
+        );
+        if (existing) summary.coupons.updated += 1;
+        else summary.coupons.inserted += 1;
+      }
+      currentDb.coupons = await Coupon.find().lean();
+    }
+
+    // 4. Restore Content (sanitized)
     const nextContent = database.content && typeof database.content === 'object'
       ? sanitizeContentResponse(database.content, { isSuperAdmin: true })
       : currentDb.content;
+    if (database.content && typeof database.content === 'object') {
+      summary.contentRestored = true;
+    }
 
+    // 5. Restore allowlisted StoreSettings (never gatewayConfig)
     const safeRestoredSettings = {};
     if (database.storeSettings && typeof database.storeSettings === 'object' && !Array.isArray(database.storeSettings)) {
       for (const field of ALLOWED_RESTORE_STORE_SETTINGS_FIELDS) {
@@ -449,6 +543,9 @@ router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) =
     const nextStoreSettings = Object.keys(safeRestoredSettings).length > 0
       ? { ...(currentDb.storeSettings || {}), ...safeRestoredSettings }
       : currentDb.storeSettings;
+    if (Object.keys(safeRestoredSettings).length > 0) {
+      summary.storeSettingsRestored = true;
+    }
 
     const restoredDb = {
       ...currentDb,
@@ -469,11 +566,12 @@ router.post('/restore', authenticateToken, requireSuperAdmin, async (req, res) =
       await StoreSettings.findOneAndUpdate({}, { $set: safeRestoredSettings }, { upsert: true });
     }
     saveDb(restoredDb);
-    addLog('WARN', 'BACKUP', `Database content snapshot restored by Super Admin (${req.user.name})`);
+    addLog('WARN', 'BACKUP', `Database snapshot restored by Super Admin (${req.user.name})`);
 
     res.json({
       success: true,
-      message: 'Database backup snapshot successfully restored.'
+      message: 'Database backup snapshot successfully restored.',
+      restored: summary
     });
   } catch (err) {
     logEvent('ERROR', 'CONTENT', 'Database restore error', { error: err.message });

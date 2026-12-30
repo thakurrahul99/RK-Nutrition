@@ -145,6 +145,12 @@ export async function resolveAndAggregateOrderItems(rawItems) {
       throw err;
     }
 
+    if (product.availability === 'coming-soon') {
+      const err = new Error(`Product "${product.name}" is coming soon and cannot be ordered yet.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
     const rawQty = Number(item.quantity);
     if (!Number.isInteger(rawQty) || rawQty < 1 || rawQty > 100) {
       const err = new Error(`Invalid quantity requested for "${product.name}". Quantity must be a whole number between 1 and 100.`);
@@ -152,19 +158,20 @@ export async function resolveAndAggregateOrderItems(rawItems) {
       throw err;
     }
 
+    const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
     let variant = null;
     if (item.variantId) {
-      variant = (product.variants || []).find((v) => v.id === item.variantId);
+      variant = product.variants.find((v) => v.id === item.variantId);
     } else if (item.variant && item.variant.id) {
-      variant = (product.variants || []).find((v) => v.id === item.variant.id);
+      variant = product.variants.find((v) => v.id === item.variant.id);
     } else if (item.variantName && item.variantName !== 'Standard') {
-      variant = (product.variants || []).find(
+      variant = product.variants.find(
         (v) => v.name?.toLowerCase() === String(item.variantName).toLowerCase()
       );
     }
 
-    if ((item.variantId || item.variant?.id || (item.variantName && item.variantName !== 'Standard')) && Array.isArray(product.variants) && product.variants.length > 0 && !variant) {
-      const err = new Error(`Selected variant for "${product.name}" is no longer available.`);
+    if (hasVariants && !variant) {
+      const err = new Error(`Please select a valid variant for "${product.name}".`);
       err.statusCode = 400;
       throw err;
     }
@@ -187,6 +194,7 @@ export async function resolveAndAggregateOrderItems(rawItems) {
   let subtotal = 0;
   const verifiedItems = [];
   const prepaidRequiring = [];
+  const codOnlyRequiring = [];
   const stockUpdates = [];
 
   for (const entry of aggregated.values()) {
@@ -208,6 +216,9 @@ export async function resolveAndAggregateOrderItems(rawItems) {
 
     if (product.paymentRule === 'PREPAID_ONLY' || product.paymentRule === 'COD_DISABLED') {
       prepaidRequiring.push(product.name);
+    }
+    if (product.paymentRule === 'COD_ONLY') {
+      codOnlyRequiring.push(product.name);
     }
 
     verifiedItems.push({
@@ -232,6 +243,7 @@ export async function resolveAndAggregateOrderItems(rawItems) {
     subtotal,
     verifiedItems,
     prepaidRequiring,
+    codOnlyRequiring,
     stockUpdates
   };
 }

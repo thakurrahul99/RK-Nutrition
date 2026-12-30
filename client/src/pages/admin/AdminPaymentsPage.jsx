@@ -247,6 +247,19 @@ export default function AdminPaymentsPage() {
 
               <div>
                 <label className="block text-[10px] font-mono uppercase text-[#666666] mb-1">
+                  Minimum COD Order Limit (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={methods.cod.minLimit ?? 0}
+                  onChange={(e) => handleMethodFieldChange('cod', 'minLimit', Number(e.target.value))}
+                  className="w-full bg-[#181818] border border-[#2C2C2C] px-3 py-1 text-xs text-[#F5F4F2] font-mono focus:border-[#E11D2E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#666666] mb-1">
                   Maximum COD Order Limit (₹)
                 </label>
                 <input

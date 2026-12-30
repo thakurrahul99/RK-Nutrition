@@ -135,10 +135,10 @@ export default function SuperAdminDashboardPage() {
             <Database className="w-4 h-4 text-[#38BDF8]" />
           </div>
           <div className="mt-2 text-base sm:text-xl font-bold text-[#F1F5F9] truncate">
-            Atomic JSON DB
+            MongoDB Database
           </div>
           <div className="mt-1 text-[10px] text-[#94A3B8] truncate">
-            server/data/rk_database.json
+            Authoritative cloud database
           </div>
         </div>
 

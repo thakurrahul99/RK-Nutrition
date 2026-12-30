@@ -58,7 +58,7 @@ export default function HeroSection() {
 
               {/* Product Tub (Mobile Only: sized & framed to stay clear of text & screen edges) */}
               <div 
-                className="hero-tub-mobile absolute right-0 top-1 w-[clamp(86px,25vw,112px)] aspect-[4/5] z-[1] sm:hidden pointer-events-none touch-pan-y flex items-center justify-center overflow-visible"
+                className="hero-tub-mobile absolute right-0 top-1 w-[clamp(76px,22vw,108px)] aspect-[4/5] z-[1] sm:hidden pointer-events-none touch-pan-y flex items-center justify-center overflow-visible"
                 aria-hidden="true"
               >
                 <div className="w-full h-full animate-tub-mobile flex items-center justify-center">
@@ -67,7 +67,7 @@ export default function HeroSection() {
               </div>
 
               {/* STEP 2: Main Headline with Staggered Line Reveals */}
-              <h1 className="font-heading font-black text-4xl min-[360px]:text-5xl sm:text-6xl md:text-7xl lg:text-7xl xl:text-8xl tracking-tight uppercase leading-[0.92] text-[#F5F4F2] flex flex-col gap-0.5 sm:block mb-11 sm:mb-8 select-none max-w-full relative z-[2] scale-y-[1.15] origin-top-left sm:scale-y-100">
+              <h1 className="font-heading font-black text-[2rem] min-[360px]:text-[2.35rem] sm:text-6xl md:text-7xl lg:text-7xl xl:text-8xl tracking-tight uppercase leading-[0.92] text-[#F5F4F2] flex flex-col gap-0.5 sm:block pr-[88px] min-[360px]:pr-[104px] sm:pr-0 mb-8 sm:mb-8 select-none max-w-full relative z-[2] sm:scale-y-100">
                 <span className="hero-anim-line-1 block whitespace-nowrap text-[#F5F4F2] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
                   {headingLine1}
                 </span>
@@ -89,10 +89,10 @@ export default function HeroSection() {
 
             {/* Buttons: Full width & 48px on mobile, auto width & side-by-side on desktop */}
             <div className="hero-anim-cta w-full sm:w-auto relative z-[2] mb-6 sm:mb-8">
-              <div className="flex flex-col min-[360px]:flex-row items-stretch min-[360px]:items-center gap-[10px] sm:gap-4 w-full sm:w-auto">
+              <div className="flex flex-col min-[420px]:flex-row items-stretch min-[420px]:items-center gap-[10px] sm:gap-4 w-full sm:w-auto">
                 <Link
                   to={primaryCtaHref.startsWith('#') ? '/products' : primaryCtaHref}
-                  className="btn-shimmer w-full min-[360px]:flex-1 sm:w-auto sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-9 h-[48px] sm:h-auto sm:py-3.5 bg-[#E11D2E] hover:bg-[#C81827] active:scale-[0.98] text-[#F2F2F2] font-heading text-[12px] sm:text-lg font-bold tracking-[1px] sm:tracking-widest uppercase transition-all duration-200 shadow-xl shadow-[#E11D2E]/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2F2F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0B] group cursor-pointer text-center whitespace-nowrap"
+                  className="btn-shimmer w-full min-[420px]:flex-1 sm:w-auto sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-9 h-[48px] sm:h-auto sm:py-3.5 bg-[#E11D2E] hover:bg-[#C81827] active:scale-[0.98] text-[#F2F2F2] font-heading text-sm sm:text-lg font-bold tracking-[1px] sm:tracking-widest uppercase transition-all duration-200 shadow-xl shadow-[#E11D2E]/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2F2F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0B] group cursor-pointer text-center whitespace-nowrap"
                 >
                   <span>{primaryCtaText}</span>
                   <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 group-hover:translate-x-1.5 shrink-0" />
@@ -100,7 +100,7 @@ export default function HeroSection() {
 
                 <Link
                   to={secondaryCtaHref.startsWith('#') ? '/categories' : secondaryCtaHref}
-                  className="w-full min-[360px]:flex-1 sm:w-auto sm:flex-none inline-flex items-center justify-center px-3 sm:px-9 h-[48px] sm:h-auto sm:py-3.5 bg-[#121212]/90 hover:bg-[#1A1A1A] active:scale-[0.98] text-[#F2F2F2] border border-[#282828] hover:border-[#E11D2E]/80 font-heading text-[12px] sm:text-lg font-bold tracking-[1px] sm:tracking-widest uppercase transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0B] cursor-pointer text-center whitespace-nowrap backdrop-blur-sm"
+                  className="w-full min-[420px]:flex-1 sm:w-auto sm:flex-none inline-flex items-center justify-center px-4 sm:px-9 h-[48px] sm:h-auto sm:py-3.5 bg-[#121212]/90 hover:bg-[#1A1A1A] active:scale-[0.98] text-[#F2F2F2] border border-[#282828] hover:border-[#E11D2E]/80 font-heading text-sm sm:text-lg font-bold tracking-[1px] sm:tracking-widest uppercase transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0B] cursor-pointer text-center whitespace-nowrap backdrop-blur-sm"
                 >
                   <span>{secondaryCtaText}</span>
                 </Link>

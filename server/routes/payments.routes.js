@@ -105,6 +105,9 @@ router.put('/methods', authenticateToken, requireClientAdmin, async (req, res) =
             : {}),
           ...(methods[key].maxLimit !== undefined && Number.isFinite(Number(methods[key].maxLimit))
             ? { maxLimit: Math.max(500, Number(methods[key].maxLimit)) }
+            : {}),
+          ...(methods[key].minLimit !== undefined && Number.isFinite(Number(methods[key].minLimit))
+            ? { minLimit: Math.max(0, Number(methods[key].minLimit)) }
             : {})
         };
       }
@@ -326,6 +329,7 @@ router.post('/validate-cart', async (req, res) => {
     }
 
     const prepaidRequiringItems = [];
+    const codOnlyItems = [];
     const itemPolicies = {};
     for (const item of items) {
       const prod = productsPool.find((p) => p.id === item.productId || p.slug === item.productId);
@@ -334,6 +338,9 @@ router.post('/validate-cart', async (req, res) => {
         if (rule === 'PREPAID_ONLY' || rule === 'COD_DISABLED') {
           prepaidRequiringItems.push(prod.name);
         }
+        if (rule === 'COD_ONLY') {
+          codOnlyItems.push(prod.name);
+        }
         const normalizedPolicy = normalizeReturnPolicy(prod.returnPolicy);
         itemPolicies[prod.id] = normalizedPolicy;
         if (prod.slug) itemPolicies[prod.slug] = normalizedPolicy;
@@ -341,26 +348,40 @@ router.post('/validate-cart', async (req, res) => {
       }
     }
 
+    const codExtraFee = Math.max(0, Number(paymentMethods?.cod?.extraFee) || 0);
+    const codMaxLimit = Math.max(0, Number(paymentMethods?.cod?.maxLimit) || 0);
+    const codMinLimit = Math.max(0, Number(paymentMethods?.cod?.minLimit) || 0);
+    const hasMixedConflict = prepaidRequiringItems.length > 0 && codOnlyItems.length > 0;
+
     let codAllowed = isCodGloballyEnabled;
     let codBlockedReason = null;
 
     if (!isCodGloballyEnabled) {
       codAllowed = false;
       codBlockedReason = 'Cash on Delivery is currently disabled in store settings.';
+    } else if (hasMixedConflict) {
+      codAllowed = false;
+      codBlockedReason = `Your cart mixes prepaid-only (${[...new Set(prepaidRequiringItems)].join(', ')}) and COD-only (${[...new Set(codOnlyItems)].join(', ')}) items. Please order them separately.`;
     } else if (prepaidRequiringItems.length > 0) {
       codAllowed = false;
-      codBlockedReason = `The following item(s) require prepaid payment: ${[...new Set(prepaidRequiringItems)].join(', ')}. Cash on Delivery is disabled for this mixed cart.`;
+      codBlockedReason = `The following item(s) require prepaid payment: ${[...new Set(prepaidRequiringItems)].join(', ')}. Cash on Delivery is unavailable for this order.`;
     }
 
+    const onlineAllowed = !hasMixedConflict && codOnlyItems.length === 0 && isGatewayReady;
     const allowedMethods = [];
     if (codAllowed) allowedMethods.push('COD');
-    if (isGatewayReady && isUpiGloballyEnabled) allowedMethods.push('UPI');
-    if (isGatewayReady && isCardGloballyEnabled) allowedMethods.push('CARD');
+    if (onlineAllowed && isUpiGloballyEnabled) allowedMethods.push('UPI');
+    if (onlineAllowed && isCardGloballyEnabled) allowedMethods.push('CARD');
 
     res.json({
       success: true,
       codAllowed,
       codBlockedReason,
+      codOnlyRequired: codOnlyItems.length > 0,
+      hasMixedPaymentConflict: hasMixedConflict,
+      codExtraFee,
+      codMaxLimit,
+      codMinLimit,
       allowedMethods,
       itemPolicies,
       isGatewayReady,

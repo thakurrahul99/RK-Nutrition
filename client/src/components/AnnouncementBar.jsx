@@ -76,14 +76,14 @@ export default function AnnouncementBar() {
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5 min-w-0">
         
         {/* Centered Message Content */}
-        <div className="flex-1 flex items-center justify-center gap-2 text-center min-w-0 overflow-hidden">
+        <div className="flex-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center min-w-0">
           {/* Pulsing indicator */}
           <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E11D2E] opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-[#E11D2E]" />
           </span>
 
-          <span className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#F5F4F2]/95 font-medium truncate">
+          <span className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-[#F5F4F2]/95 font-medium break-words">
             {text}
           </span>
 

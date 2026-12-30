@@ -35,7 +35,10 @@ const storeSettingsSchema = new mongoose.Schema({
       enabled: { type: Boolean, default: true },
       displayName: { type: String, default: 'Cash on Delivery (COD)' },
       description: { type: String, default: 'Pay with cash upon delivery.' },
-      instructions: { type: String, default: 'Please keep exact cash ready.' }
+      instructions: { type: String, default: 'Please keep exact cash ready.' },
+      extraFee: { type: Number, default: 0, min: 0 },
+      maxLimit: { type: Number, default: 10000, min: 0 },
+      minLimit: { type: Number, default: 0, min: 0 }
     },
     upi: {
       enabled: { type: Boolean, default: true },

@@ -277,9 +277,9 @@ export const getInitialSeed = () => {
           { id: 'var-1', name: '250 g (83 Servings)', flavour: 'Unflavoured', size: '250 g', sku: 'RK-CRE-UNF-250G', price: 1499, salePrice: 1299, stock: 60 }
         ],
         servingInfo: 'Serving Size: 3g | Servings: 83',
-        ingredients: '100% Pure Micronized Creatine Monohydrate (Creapure Quality Standard).',
+        ingredients: '100% Pure Micronized Creatine Monohydrate.',
         nutritionFacts: 'Serving Size: 3g | Pure Creatine Monohydrate: 3,000mg | Zero Calories | Zero Sugars',
-        allergenInfo: 'Manufactured in a certified allergen-free facility. 100% Vegan.',
+        allergenInfo: 'Check the product label for allergen information. 100% Vegan.',
         usageInstructions: 'Mix 1 scoop (3g) with 200ml cold water, juice, or your post-workout protein shake. Consume daily for optimal intramuscular saturation.',
         storageInstructions: 'Store in a cool, dry place away from moisture. Keep container tightly sealed.',
         status: 'published',
@@ -624,12 +624,22 @@ export const getDb = () => {
 
   const initial = getInitialSeed();
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+    fs.writeFileSync(DB_FILE, JSON.stringify(buildSafeDiskSnapshot(initial), null, 2), 'utf-8');
   } catch (err) {
     console.warn('[DB] Could not write cache file to disk, using in-memory store:', err.message);
   }
   dbCache = initial;
   return dbCache;
+};
+
+const buildSafeDiskSnapshot = (data) => {
+  if (!data || typeof data !== 'object') return {};
+  const { users: _omitUsers, orders: _omitOrders, gatewayConfig: _omitGw, ...safeRest } = data;
+  if (safeRest.storeSettings && typeof safeRest.storeSettings === 'object') {
+    const { gatewayConfig: _omitNestedGw, _id: _omitId, ...safeSettings } = safeRest.storeSettings;
+    safeRest.storeSettings = safeSettings;
+  }
+  return safeRest;
 };
 
 export const saveDb = (newData) => {
@@ -639,8 +649,9 @@ export const saveDb = (newData) => {
     delete dbCache.storeSettings.gatewayConfig;
     delete dbCache.storeSettings._id;
   }
+  // Security: never persist user passwordHashes, customer orders, or gateway secrets to local JSON disk cache
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(newData, null, 2), 'utf-8');
+    fs.writeFileSync(DB_FILE, JSON.stringify(buildSafeDiskSnapshot(newData), null, 2), 'utf-8');
   } catch (err) {
     console.warn('[DB] Could not write cache file to disk:', err.message);
   }

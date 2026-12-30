@@ -299,7 +299,7 @@ export default function AdminProfilePage() {
               <span>Architectural Disclosure</span>
             </div>
             <p className="text-xs text-[#A0A0A0] leading-relaxed">
-              This console operates client-side with localStorage synchronization. No false server-side encryption or synthetic cryptographic signatures are claimed.
+              Authentication and profile updates are processed securely by the backend server and persisted in MongoDB.
             </p>
             <p className="text-xs text-[#8C8C8C] leading-relaxed">
               For production enterprise hardening, this interface is architected to cleanly attach to an authenticated backend (OAuth 2.0 / JWT / HTTPS sessions with bcrypt password hashing).

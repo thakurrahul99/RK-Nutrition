@@ -10,4 +10,4 @@ Disallow: /checkout
 Disallow: /order-confirmation/
 Allow: /
 
-Sitemap: https://rknutrition.com/sitemap.xml
+Sitemap: https://www.rknutritions.com/sitemap.xml

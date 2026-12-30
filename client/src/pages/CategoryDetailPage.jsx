@@ -157,13 +157,41 @@ export default function CategoryDetailPage() {
           </div>
         </div>
 
-        <ProductGrid
+        {categoryProducts.length === 0 ? (
+          <div className="p-8 sm:p-12 bg-[#141414] border border-white/[0.08] rounded-2xl text-center space-y-4">
+            <div className="w-12 h-12 mx-auto rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
+              {getCategoryIcon(categoryMeta.slug)}
+            </div>
+            <h2 className="font-heading text-2xl sm:text-3xl text-[#F5F4F2] uppercase font-bold">
+              {categoryMeta.name} — Coming Soon
+            </h2>
+            <p className="text-sm text-[#8C8C8C] max-w-md mx-auto font-body leading-relaxed">
+              No published products are currently listed in {categoryMeta.name}. Check back soon or explore our other available categories.
+            </p>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                to="/products"
+                className="px-5 py-2.5 bg-[#E11D2E] hover:bg-[#C81A27] text-white font-heading text-xs font-bold uppercase tracking-wider transition-colors"
+              >
+                Browse All Products
+              </Link>
+              <Link
+                to="/categories"
+                className="px-5 py-2.5 bg-[#1C1C1C] hover:bg-[#252525] border border-[#2E2E2E] text-[#F5F4F2] font-heading text-xs font-bold uppercase tracking-wider transition-colors"
+              >
+                Other Categories
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <ProductGrid
           products={categoryProducts}
           onSelectProduct={(p) => navigate(`/product/${p.slug || p.id}`)}
           emptyStateType="category"
           onResetFilters={() => navigate('/products')}
           onBackToHome={() => navigate('/')}
         />
+        )}
       </div>
 
     </div>

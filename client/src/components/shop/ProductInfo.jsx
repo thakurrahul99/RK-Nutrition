@@ -25,6 +25,7 @@ export default function ProductInfo({ product }) {
     name,
     category,
     brand,
+    badge,
     shortDescription,
     fullDescription,
     description,
@@ -121,11 +122,18 @@ export default function ProductInfo({ product }) {
   return (
     <div className="space-y-6">
       
-      {/* Category Tag & Stock Status Badges */}
+      {/* Category Tag, Optional Badge & Stock Status Badges */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="rounded-lg text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold bg-white/[0.03] px-3 py-1 border border-white/[0.08]">
-          {category}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold bg-white/[0.03] px-3 py-1 border border-white/[0.08]">
+            {category}
+          </span>
+          {badge && badge.trim() && (
+            <span className="rounded-lg text-[10px] font-mono uppercase tracking-wider text-[#F5F4F2] bg-[#E11D2E]/15 border border-[#E11D2E]/40 px-2.5 py-1 font-bold">
+              {badge.trim()}
+            </span>
+          )}
+        </div>
 
         <div className="flex items-center gap-2">
           {paymentRule === 'PREPAID_ONLY' && (

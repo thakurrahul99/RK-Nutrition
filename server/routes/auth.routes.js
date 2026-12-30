@@ -53,8 +53,8 @@ router.post('/register', authRateLimiter, async (req, res) => {
       return res.status(400).json({ success: false, error: 'A valid email address is required.' });
     }
 
-    if (!password || typeof password !== 'string' || password.length < 6) {
-      return res.status(400).json({ success: false, error: 'Password must be at least 6 characters.' });
+    if (!password || typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ success: false, error: 'Password must be at least 8 characters long.' });
     }
 
     const cleanEmail = email.trim().toLowerCase();

@@ -2,14 +2,14 @@
   "specVersion": "0.91",
   "host": {
     "displayName": "RK Nutrition",
-    "identifier": "rk-nutrition.vercel.app"
+    "identifier": "www.rknutritions.com"
   },
   "entries": [
     {
-      "identifier": "urn:air:rk-nutrition.vercel.app:docs:llms-txt",
+      "identifier": "urn:air:www.rknutritions.com:docs:llms-txt",
       "displayName": "RK Nutrition llms.txt",
       "type": "text/markdown",
-      "url": "https://rk-nutrition.vercel.app/llms.txt",
+      "url": "https://www.rknutritions.com/llms.txt",
       "description": "Markdown directory of RK Nutrition public store pages, supplement categories, nutrition guide, and policies.",
       "representativeQueries": [
         "Find RK Nutrition public pages and sitemap overview",
@@ -18,10 +18,10 @@
       ]
     },
     {
-      "identifier": "urn:air:rk-nutrition.vercel.app:catalog:sitemap",
+      "identifier": "urn:air:www.rknutritions.com:catalog:sitemap",
       "displayName": "RK Nutrition XML Sitemap",
       "type": "application/xml",
-      "url": "https://rk-nutrition.vercel.app/sitemap.xml",
+      "url": "https://www.rknutritions.com/sitemap.xml",
       "description": "XML sitemap listing public RK Nutrition store, category, product, and policy URLs.",
       "representativeQueries": [
         "List all indexable URLs on RK Nutrition",
@@ -29,10 +29,10 @@
       ]
     },
     {
-      "identifier": "urn:air:rk-nutrition.vercel.app:catalog:products",
+      "identifier": "urn:air:www.rknutritions.com:catalog:products",
       "displayName": "RK Nutrition Supplement Catalogue",
       "type": "text/html",
-      "url": "https://rk-nutrition.vercel.app/products",
+      "url": "https://www.rknutritions.com/products",
       "description": "Public storefront catalogue for RK Nutrition whey protein, mass gainers, creatine, and pre-workouts.",
       "representativeQueries": [
         "Browse RK Nutrition sports supplements",
@@ -40,10 +40,10 @@
       ]
     },
     {
-      "identifier": "urn:air:rk-nutrition.vercel.app:docs:nutrition-guide",
+      "identifier": "urn:air:www.rknutritions.com:docs:nutrition-guide",
       "displayName": "RK Nutrition Discovery Center",
       "type": "text/html",
-      "url": "https://rk-nutrition.vercel.app/learn",
+      "url": "https://www.rknutritions.com/learn",
       "description": "Independent educational guide covering nutrition basics, protein types, creatine, pre-workout ingredients, label reading, and safety.",
       "representativeQueries": [
         "Learn how to read a supplement label",

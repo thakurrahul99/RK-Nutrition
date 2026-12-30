@@ -56,6 +56,7 @@ const productSchema = new mongoose.Schema({
     default: 'published',
     index: true 
   },
+  badge: { type: String, default: '', trim: true, maxlength: 40 },
   featured: { type: Boolean, default: false, index: true },
   visibility: { type: Boolean, default: true, index: true },
   availability: { 

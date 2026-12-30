@@ -276,6 +276,23 @@ async function runSuite() {
       });
       assert.strictEqual(dupRes.status, 409);
 
+      const pubListPending = await req(`/products/${testProdId}/reviews`);
+      assert.strictEqual(pubListPending.status, 200);
+      assert.strictEqual(pubListPending.body.reviews.length, 1, 'Only verified buyer review should be public before admin approves non-buyer review');
+
+      // Approve bob's pending non-buyer review via admin endpoint so PII check inspects both
+      const bobAdminList = await req('/products/reviews/admin', {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      });
+      const bobPending = (bobAdminList.body.reviews || []).find((r) => r.status === 'pending' && r.productId === testProdId);
+      assert.ok(bobPending, 'Expected non-buyer review to be pending in admin list');
+      const approveBob = await req(`/products/reviews/${bobPending.id}/status`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ status: 'approved' })
+      });
+      assert.strictEqual(approveBob.status, 200);
+
       const pubList = await req(`/products/${testProdId}/reviews`);
       assert.strictEqual(pubList.status, 200);
       assert.strictEqual(pubList.body.reviews.length, 2);

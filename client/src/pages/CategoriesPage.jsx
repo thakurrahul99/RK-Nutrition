@@ -151,7 +151,7 @@ export default function CategoriesPage() {
                         What To Expect:
                       </span>
                       <p className="text-xs text-[#8C8C8C] leading-relaxed font-body">
-                        Clear ingredient amounts • No proprietary blends • Sealed tamper-evident tubs • Everyday mixability
+                        Clear ingredient amounts • No proprietary blends • Sealed tubs • Everyday mixability
                       </p>
                     </div>
                   </div>

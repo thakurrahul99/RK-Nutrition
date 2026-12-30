@@ -281,9 +281,20 @@ async function runTests() {
       });
       assert(res.status === 201, 'Review submission should return 201');
       assert(res.body.review.rating === 5, 'Rating should be 5');
+      assert(res.body.review.status === 'pending', 'Non-buyer review should start as pending');
+
+      const pendingList = await request(`/products/${testProductId}/reviews`);
+      assert(pendingList.status === 200 && pendingList.body.reviews.length === 0, 'Pending review should not be public before approval');
+
+      const approveRes = await request(`/products/reviews/${res.body.review.id}/status`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${clientAdminToken}` },
+        body: JSON.stringify({ status: 'approved' })
+      });
+      assert(approveRes.status === 200, 'Admin approval should return 200');
 
       const reviewsList = await request(`/products/${testProductId}/reviews`);
-      assert(reviewsList.status === 200 && reviewsList.body.reviews.length >= 1, 'Reviews list should include submitted review');
+      assert(reviewsList.status === 200 && reviewsList.body.reviews.length >= 1, 'Reviews list should include approved review');
       passedCount++;
       logPass('Product review submission and average rating aggregation');
     } catch (e) {

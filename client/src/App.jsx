@@ -223,6 +223,7 @@ export default function App() {
                         <Route path="/contact" element={<ContactPage />} />
                         <Route path="/faq" element={<FAQPage />} />
                         <Route path="/shipping-policy" element={<ShippingPolicyPage />} />
+                        <Route path="/return-policy" element={<Navigate to="/shipping-policy" replace />} />
                         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                         <Route path="/terms-of-service" element={<TermsPage />} />
 

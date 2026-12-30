@@ -386,13 +386,28 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
           subtotal,
           verifiedItems,
           prepaidRequiring,
+          codOnlyRequiring,
           stockUpdates
         } = await resolveAndAggregateOrderItems(items);
+
+        if (prepaidRequiring.length > 0 && codOnlyRequiring.length > 0) {
+          return res.status(400).json({
+            success: false,
+            error: `Your cart mixes prepaid-only (${[...new Set(prepaidRequiring)].join(', ')}) and COD-only (${[...new Set(codOnlyRequiring)].join(', ')}) products. Please place separate orders.`
+          });
+        }
 
         if (normalizedMethod === 'COD' && prepaidRequiring.length > 0) {
           return res.status(400).json({
             success: false,
             error: `Cash on Delivery is unavailable for this order because the following product(s) require prepaid payment: ${[...new Set(prepaidRequiring)].join(', ')}.`
+          });
+        }
+
+        if (normalizedMethod !== 'COD' && codOnlyRequiring.length > 0) {
+          return res.status(400).json({
+            success: false,
+            error: `Online payment is unavailable for this order because the following product(s) allow Cash on Delivery only: ${[...new Set(codOnlyRequiring)].join(', ')}.`
           });
         }
 
@@ -417,11 +432,32 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
           targetCoupon = coupon;
         }
 
-        // 5. Shipping & Total from fresh storeSettings
+        // 5. Shipping, COD Limits/Fee & Total from fresh storeSettings
         const freeShippingThreshold = Number(storeSettingsDoc?.freeShippingThreshold ?? db.storeSettings?.freeShippingThreshold ?? 999);
         const standardShippingFee = Number(storeSettingsDoc?.shippingFee ?? db.storeSettings?.shippingFee ?? 99);
         const shippingFee = subtotal >= freeShippingThreshold ? 0 : standardShippingFee;
-        const total = Math.max(0, subtotal - discount + shippingFee);
+        const codConfig = paymentMethodsCfg.cod || {};
+        const codMinLimit = Math.max(0, Number(codConfig.minLimit) || 0);
+        const codMaxLimit = Math.max(0, Number(codConfig.maxLimit) || 0);
+        const codExtraFee = normalizedMethod === 'COD' ? Math.max(0, Number(codConfig.extraFee) || 0) : 0;
+
+        if (normalizedMethod === 'COD') {
+          const orderValueBeforeCodFee = Math.max(0, subtotal - discount + shippingFee);
+          if (codMinLimit > 0 && orderValueBeforeCodFee < codMinLimit) {
+            return res.status(400).json({
+              success: false,
+              error: `Cash on Delivery requires a minimum order value of ₹${codMinLimit}.`
+            });
+          }
+          if (codMaxLimit > 0 && orderValueBeforeCodFee > codMaxLimit) {
+            return res.status(400).json({
+              success: false,
+              error: `Cash on Delivery is only available for orders up to ₹${codMaxLimit}.`
+            });
+          }
+        }
+
+        const total = Math.max(0, subtotal - discount + shippingFee + codExtraFee);
 
         // 6. Execute atomic transaction / conditional deduction + order creation
         const newOrder = await executeAtomicOrderPlacement({
@@ -449,6 +485,7 @@ router.post('/', apiMutationLimiter, authenticateToken, async (req, res) => {
               discount,
               couponCode: appliedCoupon,
               shippingFee,
+              codFee: codExtraFee,
               tax: 0,
               total,
               paymentMethod: normalizedMethod,

@@ -84,12 +84,11 @@ const DEFAULT_CONTENT = {
   },
   pages: {
     about: {
-      heroBadge: 'THE RK NUTRITION STORY',
-      heroTitle: 'ABOUT RK NUTRITION.',
-      heroSubtitle: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
-      missionHeading: 'Simple Nutrition Without the Guesswork',
-      missionP1: 'Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',
-      missionP2: 'Our focus is keeping the catalogue focused on four everyday categories—whey protein, mass gainers, creatine, and pre-workouts—with readable nutrition panels and direct support from our Delhi office.'
+      headline: 'ABOUT RK NUTRITION.',
+      subheadline: 'RK Nutrition is an Indian supplement brand built around clear ingredient labels, practical product categories, and direct customer support.',
+      story: 'We believe most people do not need complicated stacks or exaggerated claims. Regular meals, consistent training, and sleep do the heavy lifting—supplements are simply an optional convenience.',
+      mission: 'Our focus is keeping the catalogue focused on everyday categories—whey protein, mass gainers, creatine, pre-workouts, and peanut butter—with readable nutrition panels and direct support from our Delhi office.',
+      vision: 'Making choosing a supplement simple, understandable, and free of fine-print guesswork.'
     },
     contact: {
       email: 'Kuldeeprajput5262@gmail.com',
@@ -164,10 +163,10 @@ const DEFAULT_CONTENT = {
     seo: {
       siteTitle: 'RK Nutrition — Sports Supplements in India',
       metaDescription: 'Shop whey protein, whey protein isolate, mass gainer, creatine, and pre-workout supplements in India at RK Nutrition, plus our independent nutrition guide.',
-      canonicalUrl: 'https://rknutrition.com',
+      canonicalUrl: 'https://www.rknutritions.com',
       ogTitle: 'RK Nutrition — Sports Nutrition & Supplement Guide',
       ogDescription: 'Whey protein, mass gainers, creatine, and pre-workouts in India with clear ingredient labels and an independent supplement guide.',
-      ogImage: 'https://rknutrition.com/rk-nutrition-og.jpg'
+      ogImage: 'https://www.rknutritions.com/images/og-rk-nutrition.png'
     },
     analytics: {
       googleAnalyticsId: '',

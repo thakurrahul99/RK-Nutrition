@@ -11,6 +11,7 @@ export default function ProductCard({ product, onSelectProduct }) {
     id,
     name,
     brand,
+    badge,
     category,
     shortDescription,
     description,
@@ -120,12 +121,19 @@ export default function ProductCard({ product, onSelectProduct }) {
           </div>
         )}
 
-        {/* Save Discount Badge: Top Left */}
-        {hasSale && (
-          <div className="absolute top-3 left-3 z-10">
-            <span className="inline-block rounded-md text-[10px] font-mono uppercase tracking-wider text-white bg-[#E11D2E] px-2.5 py-0.5 font-bold shadow-md shadow-[#E11D2E]/25">
-              Save {discountPercent}%
-            </span>
+        {/* Save Discount / Custom Badge: Top Left */}
+        {(hasSale || (badge && badge.trim())) && (
+          <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1">
+            {hasSale && (
+              <span className="inline-block rounded-md text-[10px] font-mono uppercase tracking-wider text-white bg-[#E11D2E] px-2.5 py-0.5 font-bold shadow-md shadow-[#E11D2E]/25">
+                Save {discountPercent}%
+              </span>
+            )}
+            {badge && badge.trim() && (
+              <span className="inline-block rounded-md text-[10px] font-mono uppercase tracking-wider text-[#F5F4F2] bg-black/75 border border-white/15 backdrop-blur-sm px-2.5 py-0.5 font-bold shadow-md">
+                {badge.trim()}
+              </span>
+            )}
           </div>
         )}
 

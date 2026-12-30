@@ -80,8 +80,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters long.');
+    if (formData.password.length < 8) {
+      setErrorMessage('Password must be at least 8 characters long.');
       return;
     }
 
