@@ -468,6 +468,7 @@ export default function AdminProductFormPage() {
       sku: `${baseSku}-V${nextIdx}`,
       price: formData.price ? Number(formData.price) : 0,
       salePrice: formData.salePrice ? Number(formData.salePrice) : null,
+      mrp: '',
       netQuantity: '',
       stock: isThirdParty ? '' : 20
     };
@@ -622,7 +623,21 @@ export default function AdminProductFormPage() {
       }
     }
 
-    if (formData.mrp !== '' && formData.mrp !== null && formData.mrp !== undefined) {
+    const hasAnyVariants = Array.isArray(formData.variants) && formData.variants.length > 0;
+    if (hasAnyVariants) {
+      formData.variants.forEach((v, idx) => {
+        if (!v || v.mrp === '' || v.mrp === null || v.mrp === undefined) return;
+        const vMrp = Number(v.mrp);
+        const vPrice = v.price !== '' && v.price !== undefined && v.price !== null ? Number(v.price) : numericPrice;
+        if (Number.isNaN(vMrp) || vMrp <= 0) {
+          errors.push(`Variant #${idx + 1} MRP must be a valid positive number.`);
+        } else if (vPrice > vMrp) {
+          errors.push(`Variant #${idx + 1} selling price (₹${vPrice}) cannot exceed its MRP (₹${vMrp}).`);
+        } else if (v.salePrice !== '' && v.salePrice !== null && v.salePrice !== undefined && Number(v.salePrice) > vMrp) {
+          errors.push(`Variant #${idx + 1} sale price (₹${v.salePrice}) cannot exceed its MRP (₹${vMrp}).`);
+        }
+      });
+    } else if (formData.mrp !== '' && formData.mrp !== null && formData.mrp !== undefined) {
       const numericMrp = Number(formData.mrp);
       if (Number.isNaN(numericMrp) || numericMrp <= 0) {
         errors.push('MRP must be a valid positive number.');
@@ -664,6 +679,7 @@ export default function AdminProductFormPage() {
           sku: v.sku?.trim() ? v.sku.trim().toUpperCase() : autoSku,
           price: v.price !== '' && !isNaN(Number(v.price)) ? Number(v.price) : numericPrice,
           salePrice: v.salePrice !== '' && v.salePrice !== null && !isNaN(Number(v.salePrice)) ? Number(v.salePrice) : null,
+          mrp: v.mrp !== '' && v.mrp !== null && v.mrp !== undefined && !isNaN(Number(v.mrp)) ? Number(v.mrp) : null,
           netQuantity: (v.netQuantity || '').trim(),
           stock: v.stock !== '' && v.stock !== null && v.stock !== undefined && !isNaN(Number(v.stock)) ? Math.max(0, Math.floor(Number(v.stock))) : (isThirdParty ? 0 : 20)
         };
@@ -795,7 +811,7 @@ export default function AdminProductFormPage() {
             className="inline-flex items-center gap-2 px-5 py-2 bg-[#E11D2E] hover:bg-[#AC1721] text-xs font-heading font-bold uppercase tracking-wider text-[#F5F4F2] transition-colors shadow-lg shadow-[#E11D2E]/20 disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
-            <span>{isSubmitting ? 'Saving...' : isEditMode ? 'Update Product' : 'Publish Product'}</span>
+            <span>{isSubmitting ? 'Saving...' : isEditMode ? 'Update Product' : formData.status === 'draft' ? 'Save Draft' : 'Publish Product'}</span>
           </button>
         </div>
       </div>
@@ -1319,7 +1335,7 @@ export default function AdminProductFormPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1">
                       <div>
                         <label className="block text-[11px] font-mono uppercase text-[#8C8C8C] mb-1">
                           Variant Price (₹)
@@ -1342,6 +1358,20 @@ export default function AdminProductFormPage() {
                           value={v.salePrice ?? ''}
                           onChange={(e) => updateVariant(vIdx, 'salePrice', e.target.value === '' ? null : Number(e.target.value))}
                           placeholder="Optional"
+                          className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-mono uppercase text-[#8C8C8C] mb-1">
+                          Variant MRP (₹) {isThirdParty && <span className="text-[#E11D2E]">*</span>}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={v.mrp ?? ''}
+                          onChange={(e) => updateVariant(vIdx, 'mrp', e.target.value === '' ? '' : Number(e.target.value))}
+                          placeholder="MRP"
                           className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
                         />
                       </div>
@@ -1995,7 +2025,7 @@ export default function AdminProductFormPage() {
               className="w-full py-3 bg-[#E11D2E] hover:bg-[#AC1721] text-[#F5F4F2] font-heading uppercase text-xs font-bold tracking-widest transition-colors flex items-center justify-center gap-2 shadow-lg shadow-[#E11D2E]/20 disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
-              <span>{isSubmitting ? 'Saving...' : isEditMode ? 'Update Product' : 'Publish Product'}</span>
+              <span>{isSubmitting ? 'Saving...' : isEditMode ? 'Update Product' : formData.status === 'draft' ? 'Save Draft' : 'Publish Product'}</span>
             </button>
 
             <Link

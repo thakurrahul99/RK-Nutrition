@@ -190,11 +190,14 @@ export default function ProductInfo({ product }) {
                 </span>
               </>
             )}
-            {Number(product.mrp) > effectivePrice && (
-              <span className="text-xs font-mono text-[#8C8C8C] uppercase">
-                MRP: <span className="line-through">{formatCurrency(Number(product.mrp))}</span> (Incl. of all taxes)
-              </span>
-            )}
+            {(() => {
+              const displayMrp = selectedVariant ? selectedVariant.mrp : product.mrp;
+              return Number(displayMrp) > effectivePrice ? (
+                <span className="text-xs font-mono text-[#8C8C8C] uppercase">
+                  MRP: <span className="line-through">{formatCurrency(Number(displayMrp))}</span> (Incl. of all taxes)
+                </span>
+              ) : null;
+            })()}
           </>
         ) : (
           <span className="text-sm font-mono text-[#8C8C8C] uppercase tracking-wider">

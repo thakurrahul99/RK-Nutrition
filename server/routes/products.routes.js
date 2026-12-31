@@ -27,6 +27,7 @@ import Brand, { normalizeBrandKey } from '../models/Brand.js';
 import {
   isRkBrand,
   isProductExpired,
+  validateBestBeforeDate,
   sanitizeThirdPartyDetails,
   sanitizePrivateProcurement,
   getMissingThirdPartyPublishFields,
@@ -388,6 +389,11 @@ const sanitizeVariantsList = (rawVariants, productSku, productPrice, defaultStoc
         ? Math.max(0, Number(v.salePrice))
         : null;
       const salePrice = parsedSale !== null && parsedSale < price ? parsedSale : null;
+      let mrp = null;
+      if (v.mrp !== undefined && v.mrp !== null && v.mrp !== '') {
+        const parsedMrp = Number(v.mrp);
+        mrp = Number.isFinite(parsedMrp) && parsedMrp > 0 ? parsedMrp : parsedMrp;
+      }
       const fallbackStock = isThirdParty ? 0 : Math.max(0, Math.floor(Number(defaultStock) || 0));
       const stock = (v.stock !== undefined && v.stock !== null && v.stock !== '' && Number.isFinite(Number(v.stock)))
         ? Math.max(0, Math.floor(Number(v.stock)))
@@ -402,6 +408,7 @@ const sanitizeVariantsList = (rawVariants, productSku, productPrice, defaultStoc
         sku,
         price,
         salePrice,
+        mrp,
         stock
       };
     });
@@ -488,6 +495,12 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
       ? sanitizeInput(data.netQuantity.trim().slice(0, 80))
       : '';
     const thirdPartyDetails = sanitizeThirdPartyDetails(data.thirdPartyDetails);
+    if (data.thirdPartyDetails?.bestBeforeOrExpiry !== undefined) {
+      const rawExpiryErr = validateBestBeforeDate(data.thirdPartyDetails.bestBeforeOrExpiry);
+      if (rawExpiryErr) {
+        return res.status(400).json({ success: false, error: rawExpiryErr });
+      }
+    }
     const privateProcurement = sanitizePrivateProcurement(data.privateProcurement);
 
     // Explicit stock requirement for third-party products (no silent 40/50/20 defaults)
@@ -780,6 +793,12 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
         : '';
     }
     if (data.thirdPartyDetails !== undefined) {
+      if (data.thirdPartyDetails && typeof data.thirdPartyDetails === 'object' && data.thirdPartyDetails.bestBeforeOrExpiry !== undefined) {
+        const rawExpiryErr = validateBestBeforeDate(data.thirdPartyDetails.bestBeforeOrExpiry);
+        if (rawExpiryErr) {
+          return res.status(400).json({ success: false, error: rawExpiryErr });
+        }
+      }
       updates.thirdPartyDetails = sanitizeThirdPartyDetails({
         ...(existing.thirdPartyDetails || {}),
         ...(data.thirdPartyDetails && typeof data.thirdPartyDetails === 'object' ? data.thirdPartyDetails : {})

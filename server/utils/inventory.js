@@ -8,7 +8,7 @@ import { logEvent } from './logger.js';
 import { buildOrderPolicySnapshot } from './returnPolicy.js';
 import { isCouponDateValid } from './coupons.js';
 import { formatVariantLabel } from './variantLabel.js';
-import { isProductExpired } from './thirdParty.js';
+import { isProductExpired, isBrandInactiveForProduct } from './thirdParty.js';
 
 const DEFAULT_RESTORATION_LEASE_MS = 60 * 1000;
 const DEFAULT_PRUNE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -154,6 +154,12 @@ export async function resolveAndAggregateOrderItems(rawItems) {
 
     if (product.productSource === 'third_party' && isProductExpired(product.thirdPartyDetails?.bestBeforeOrExpiry)) {
       const err = new Error(`Product "${product.name}" has expired and cannot be ordered.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (await isBrandInactiveForProduct(product)) {
+      const err = new Error(`Product "${product.name}" is unavailable because its brand is inactive.`);
       err.statusCode = 400;
       throw err;
     }

@@ -1,4 +1,4 @@
-import { normalizeBrandKey } from '../models/Brand.js';
+import Brand, { normalizeBrandKey } from '../models/Brand.js';
 import { sanitizeInput } from './security.js';
 
 export const RK_BRAND_KEY = normalizeBrandKey('RK Nutrition');
@@ -8,18 +8,57 @@ export function isRkBrand(raw = '') {
   return Boolean(key) && key === RK_BRAND_KEY;
 }
 
+export function isValidIsoDateString(raw) {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+export function validateBestBeforeDate(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') {
+    return 'bestBeforeOrExpiry must be a valid YYYY-MM-DD date.';
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!isValidIsoDateString(trimmed)) {
+    return `Invalid bestBeforeOrExpiry "${trimmed}". Must be a real date in YYYY-MM-DD format.`;
+  }
+  return null;
+}
+
+export async function isBrandInactiveForProduct(product, BrandModel = Brand) {
+  if (!product || product.productSource !== 'third_party') return false;
+  const conditions = [];
+  if (product.brandId) conditions.push({ id: product.brandId });
+  const key = normalizeBrandKey(product.brand);
+  if (key) conditions.push({ normalizedKey: key });
+  if (conditions.length === 0) return false;
+  const inactive = await BrandModel.findOne({
+    $or: conditions,
+    isActive: false
+  }).select('id name').lean();
+  return Boolean(inactive);
+}
+
 export function isProductExpired(bestBeforeOrExpiry) {
   if (!bestBeforeOrExpiry || typeof bestBeforeOrExpiry !== 'string') return false;
   const trimmed = bestBeforeOrExpiry.trim();
-  if (!trimmed) return false;
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) return false;
+  if (!trimmed || !isValidIsoDateString(trimmed)) return false;
   // End-of-day comparison for YYYY-MM-DD strings so a product expiring today is still sellable through today
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const endOfExpiryDay = new Date(`${trimmed}T23:59:59.999+05:30`);
-    return Date.now() > endOfExpiryDay.getTime();
-  }
-  return Date.now() > parsed.getTime();
+  const endOfExpiryDay = new Date(`${trimmed}T23:59:59.999+05:30`);
+  return Date.now() > endOfExpiryDay.getTime();
 }
 
 export function sanitizeThirdPartyDetails(raw) {
@@ -63,7 +102,6 @@ export function getMissingThirdPartyPublishFields(product) {
   if (!d.manufacturerAddress?.trim()) missing.push('manufacturerAddress');
   if (!d.packerOrImporter?.trim()) missing.push('packerOrImporter');
   if (!d.countryOfOrigin?.trim()) missing.push('countryOfOrigin');
-  if (!(Number(product.mrp) > 0)) missing.push('mrp');
   if (!d.bestBeforeOrExpiry?.trim()) missing.push('bestBeforeOrExpiry');
   if (!d.batchNumber?.trim()) missing.push('batchNumber');
   if (!d.manufacturerFssai?.trim()) missing.push('manufacturerFssai');
@@ -73,31 +111,45 @@ export function getMissingThirdPartyPublishFields(product) {
   if (variants.length > 0) {
     const variantMissingNetQty = variants.some((v) => !String(v.netQuantity || v.size || '').trim());
     if (variantMissingNetQty) missing.push('netQuantity (per variant)');
-  } else if (!String(product.netQuantity || '').trim()) {
-    missing.push('netQuantity');
+    const variantMissingMrp = variants.some((v) => !(Number(v.mrp) > 0));
+    if (variantMissingMrp) missing.push('mrp (per variant)');
+  } else {
+    if (!String(product.netQuantity || '').trim()) missing.push('netQuantity');
+    if (!(Number(product.mrp) > 0)) missing.push('mrp');
   }
 
   return missing;
 }
 
 export function validatePriceAgainstMrp({ price, salePrice, mrp, variants = [] }) {
-  const numericMrp = mrp !== undefined && mrp !== null && mrp !== '' ? Number(mrp) : null;
-  if (numericMrp === null || !Number.isFinite(numericMrp) || numericMrp <= 0) return null;
+  if (Array.isArray(variants) && variants.length > 0) {
+    for (let i = 0; i < variants.length; i++) {
+      const v = variants[i];
+      const vMrp = v.mrp !== undefined && v.mrp !== null && v.mrp !== '' ? Number(v.mrp) : null;
+      if (vMrp === null) continue;
+      if (!Number.isFinite(vMrp) || vMrp <= 0) {
+        return `Variant #${i + 1} MRP must be a positive number.`;
+      }
+      if (Number(v.price) > vMrp) {
+        return `Variant #${i + 1} selling price (₹${v.price}) cannot exceed its MRP (₹${vMrp}).`;
+      }
+      if (v.salePrice !== null && v.salePrice !== undefined && Number(v.salePrice) > vMrp) {
+        return `Variant #${i + 1} sale price (₹${v.salePrice}) cannot exceed its MRP (₹${vMrp}).`;
+      }
+    }
+    return null;
+  }
 
+  const numericMrp = mrp !== undefined && mrp !== null && mrp !== '' ? Number(mrp) : null;
+  if (numericMrp === null) return null;
+  if (!Number.isFinite(numericMrp) || numericMrp <= 0) {
+    return 'MRP must be a positive number.';
+  }
   if (Number(price) > numericMrp) {
     return `Selling price (₹${price}) cannot exceed MRP (₹${numericMrp}).`;
   }
   if (salePrice !== null && salePrice !== undefined && Number(salePrice) > numericMrp) {
     return `Sale price (₹${salePrice}) cannot exceed MRP (₹${numericMrp}).`;
-  }
-  for (let i = 0; i < variants.length; i++) {
-    const v = variants[i];
-    if (Number(v.price) > numericMrp) {
-      return `Variant #${i + 1} selling price (₹${v.price}) cannot exceed MRP (₹${numericMrp}).`;
-    }
-    if (v.salePrice !== null && v.salePrice !== undefined && Number(v.salePrice) > numericMrp) {
-      return `Variant #${i + 1} sale price (₹${v.salePrice}) cannot exceed MRP (₹${numericMrp}).`;
-    }
   }
   return null;
 }

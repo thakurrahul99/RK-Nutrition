@@ -81,6 +81,17 @@ async function runSuite() {
   const adminToken = adminLogin.body.token;
   const adminHeaders = { Authorization: `Bearer ${adminToken}` };
 
+  const superLogin = await req('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: process.env.SUPER_ADMIN_EMAIL || 'admin@rknutrition.com',
+      password: process.env.SUPER_ADMIN_PASSWORD || 'SuperAdmin@2026!',
+      requestedPortal: 'SUPER_ADMIN'
+    })
+  });
+  assert.strictEqual(superLogin.status, 200);
+  const superHeaders = { Authorization: `Bearer ${superLogin.body.token}` };
+
   const custRes = await req('/auth/register', {
     method: 'POST',
     body: JSON.stringify({
@@ -380,6 +391,179 @@ async function runSuite() {
         body: JSON.stringify({ productId: publishedTp.id, quantity: 1 })
       });
       assert.strictEqual(cartRes.status, 400);
+      // Restore valid future expiry for subsequent tests
+      await Product.updateOne(
+        { id: publishedTp.id },
+        { $set: { 'thirdPartyDetails.bestBeforeOrExpiry': '2030-12-31' } }
+      );
+    });
+
+    await test('15. Deactivated brand product is rejected by cart add, update, sync, and order creation', async () => {
+      // Deactivate brand
+      const deact = await req(`/brands/${brandOn.id}`, {
+        method: 'PUT',
+        headers: adminHeaders,
+        body: JSON.stringify({ isActive: false })
+      });
+      assert.strictEqual(deact.status, 200);
+
+      const addRes = await req('/cart/add', {
+        method: 'POST',
+        headers: custHeaders,
+        body: JSON.stringify({ productId: publishedTp.id, quantity: 1 })
+      });
+      assert.strictEqual(addRes.status, 400);
+
+      const updRes = await req('/cart/update', {
+        method: 'PUT',
+        headers: custHeaders,
+        body: JSON.stringify({ productId: publishedTp.id, quantity: 2 })
+      });
+      assert.strictEqual(updRes.status, 400);
+
+      const syncRes = await req('/cart/sync', {
+        method: 'POST',
+        headers: { ...custHeaders, 'Idempotency-Key': `tp-sync-deact-${Date.now()}` },
+        body: JSON.stringify({
+          mode: 'merge',
+          items: [{ productId: publishedTp.id, quantity: 1 }]
+        })
+      });
+      assert.strictEqual(syncRes.status, 400);
+
+      const orderRes = await req('/orders', {
+        method: 'POST',
+        headers: { ...custHeaders, 'Idempotency-Key': `tp-order-deact-${Date.now()}` },
+        body: JSON.stringify({
+          paymentMethod: 'COD',
+          items: [{ productId: publishedTp.id, quantity: 1 }],
+          shippingAddress: {
+            fullName: 'TP Tester',
+            phone: '9876543211',
+            addressLine1: '123 Test St',
+            city: 'Delhi',
+            state: 'Delhi',
+            pincode: '110092'
+          }
+        })
+      });
+      assert.strictEqual(orderRes.status, 400);
+
+      // Reactivate brand
+      await req(`/brands/${brandOn.id}`, {
+        method: 'PUT',
+        headers: adminHeaders,
+        body: JSON.stringify({ isActive: true })
+      });
+    });
+
+    await test('16. Per-variant MRP validation & missing variant MRP blocks publishing', async () => {
+      const badVarMrp = await req('/products', {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          productSource: 'third_party',
+          name: 'TP Variant MRP Check',
+          brand: 'Optimum Nutrition Global',
+          brandId: brandOn.id,
+          price: 2000,
+          variants: [
+            { flavour: 'Choco', size: '1 kg', netQuantity: '1 kg', price: 2500, mrp: 2200, stock: 5 }
+          ]
+        })
+      });
+      assert.strictEqual(badVarMrp.status, 400);
+
+      const missingVarMrpPub = await req('/products', {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          productSource: 'third_party',
+          name: 'TP Missing Var MRP',
+          brand: 'Optimum Nutrition Global',
+          brandId: brandOn.id,
+          status: 'published',
+          price: 2000,
+          variants: [
+            { flavour: 'Choco', size: '1 kg', netQuantity: '1 kg', price: 2000, stock: 5 }
+          ],
+          thirdPartyDetails: {
+            manufacturerName: 'ON Mfg',
+            manufacturerAddress: '123 Street',
+            packerOrImporter: 'ON India',
+            countryOfOrigin: 'India',
+            bestBeforeOrExpiry: '2030-12-31',
+            batchNumber: 'B-VAR-1',
+            manufacturerFssai: '10012345000123',
+            consumerCareContact: 'care@example.com'
+          }
+        })
+      });
+      assert.strictEqual(missingVarMrpPub.status, 400);
+      assert.ok(missingVarMrpPub.body.missingFields?.includes('mrp (per variant)'));
+    });
+
+    await test('17. Backup includes brands & privateProcurement; older restore preserves existing values', async () => {
+      const backupRes = await req('/content/backup', {
+        headers: superHeaders
+      });
+      assert.strictEqual(backupRes.status, 200);
+      assert.ok(Array.isArray(backupRes.body.database.brands));
+      assert.ok(backupRes.body.database.brands.some((b) => b.id === brandOn.id));
+      const backedProd = backupRes.body.database.products.find((p) => p.id === publishedTp.id);
+      assert.ok(backedProd);
+      assert.strictEqual(backedProd.privateProcurement.purchaseInvoiceRef, 'INV-SECRET-99');
+
+      // Simulate older backup without brands and without privateProcurement
+      const olderProducts = backupRes.body.database.products.map((p) => {
+        const { privateProcurement: _omit, ...oldP } = p;
+        return oldP;
+      });
+      const restoreRes = await req('/content/restore', {
+        method: 'POST',
+        headers: superHeaders,
+        body: JSON.stringify({
+          database: {
+            products: olderProducts
+          }
+        })
+      });
+      assert.strictEqual(restoreRes.status, 200);
+
+      // Existing brand and privateProcurement must remain intact
+      const brandAfter = await req('/brands', { headers: adminHeaders });
+      assert.ok(brandAfter.body.brands.some((b) => b.id === brandOn.id));
+      const prodAfter = await Product.findOne({ id: publishedTp.id }).select('+privateProcurement').lean();
+      assert.strictEqual(prodAfter.privateProcurement.purchaseInvoiceRef, 'INV-SECRET-99');
+    });
+
+    await test('18. bestBeforeOrExpiry accepts only real YYYY-MM-DD dates on POST and PUT', async () => {
+      const invalidDates = ['2026-02-30', '2026-13-01', '31-12-2027', 'Dec 2027', 'soon'];
+      for (const badDate of invalidDates) {
+        const postRes = await req('/products', {
+          method: 'POST',
+          headers: adminHeaders,
+          body: JSON.stringify({
+            productSource: 'third_party',
+            name: `TP Bad Date ${badDate.replace(/[^a-z0-9]/gi, '')}`,
+            brand: 'Optimum Nutrition Global',
+            brandId: brandOn.id,
+            price: 1500,
+            stock: 5,
+            thirdPartyDetails: { bestBeforeOrExpiry: badDate }
+          })
+        });
+        assert.strictEqual(postRes.status, 400, `POST should reject "${badDate}"`);
+
+        const putRes = await req(`/products/${publishedTp.id}`, {
+          method: 'PUT',
+          headers: adminHeaders,
+          body: JSON.stringify({
+            thirdPartyDetails: { bestBeforeOrExpiry: badDate }
+          })
+        });
+        assert.strictEqual(putRes.status, 400, `PUT should reject "${badDate}"`);
+      }
     });
   } finally {
     if (server) {

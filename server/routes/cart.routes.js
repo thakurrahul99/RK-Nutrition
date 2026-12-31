@@ -10,7 +10,7 @@ import {
   validateCouponEligibility
 } from '../utils/coupons.js';
 import { formatVariantLabel } from '../utils/variantLabel.js';
-import { isProductExpired } from '../utils/thirdParty.js';
+import { isProductExpired, isBrandInactiveForProduct } from '../utils/thirdParty.js';
 
 const router = Router();
 
@@ -58,6 +58,12 @@ const resolveCatalogSelection = async (productId, rawVariantId) => {
 
   if (productDoc.productSource === 'third_party' && isProductExpired(productDoc.thirdPartyDetails?.bestBeforeOrExpiry)) {
     const err = new Error(`"${productDoc.name}" has expired and cannot be added to cart.`);
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (await isBrandInactiveForProduct(productDoc)) {
+    const err = new Error(`"${productDoc.name}" is unavailable because its brand is inactive.`);
     err.statusCode = 400;
     throw err;
   }
@@ -593,6 +599,11 @@ router.post('/sync', authenticateToken, async (req, res) => {
             );
             if (!catalogProd || catalogProd.status !== 'published' || catalogProd.visibility === false || catalogProd.availability === 'coming-soon') {
               continue;
+            }
+            if (await isBrandInactiveForProduct(catalogProd)) {
+              const err = new Error(`"${catalogProd.name}" is unavailable because its brand is inactive.`);
+              err.statusCode = 400;
+              throw err;
             }
 
             const hasVariants = Array.isArray(catalogProd.variants) && catalogProd.variants.length > 0;

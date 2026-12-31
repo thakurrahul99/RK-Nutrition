@@ -421,6 +421,8 @@ export default function AdminProductListPage() {
                                 alt={product.name}
                                 className="w-full h-full object-cover"
                               />
+                            ) : product.productSource === 'third_party' ? (
+                              <Package className="w-4 h-4 text-[#555555]" aria-label="No product image" />
                             ) : (
                               <span className="font-heading font-black text-xs text-[#555555]">
                                 RK
@@ -439,7 +441,7 @@ export default function AdminProductListPage() {
                               {product.name}
                             </Link>
                             <span className="text-[11px] font-mono text-[#777777] truncate block">
-                              {(product.brand || 'RK Nutrition')} · slug: {product.slug || product.id}
+                              {(product.productSource === 'third_party' ? (product.brand || '') : (product.brand || 'RK Nutrition'))} · slug: {product.slug || product.id}
                             </span>
                           </div>
                         </div>

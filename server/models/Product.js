@@ -8,6 +8,7 @@ const variantSchema = new mongoose.Schema({
   sku: { type: String, uppercase: true, trim: true, default: '' },
   price: { type: Number, default: 0, min: 0 },
   salePrice: { type: Number, default: null, min: 0 },
+  mrp: { type: Number, default: null, min: 0 },
   stock: { type: Number, default: 0, min: 0 },
   netQuantity: { type: String, trim: true, default: '' }
 });
