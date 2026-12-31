@@ -168,7 +168,6 @@ export default function ProductDetailPage({ product, onBackToShop }) {
       brand ? { label: 'Brand', value: brand } : null,
       { label: 'Sold By', value: 'RK Nutrition' },
       product.netQuantity ? { label: 'Net Quantity', value: product.netQuantity } : null,
-      Number(product.mrp) > 0 ? { label: 'MRP', value: `₹${Number(product.mrp).toLocaleString('en-IN')}` } : null,
       tpd.manufacturerName ? { label: 'Manufacturer', value: tpd.manufacturerName } : null,
       tpd.manufacturerAddress ? { label: 'Manufacturer Address', value: tpd.manufacturerAddress } : null,
       tpd.packerOrImporter ? { label: 'Packer / Importer', value: tpd.packerOrImporter } : null,
