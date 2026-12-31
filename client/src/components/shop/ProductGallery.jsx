@@ -1,10 +1,18 @@
 import { useState } from 'react';
 
-export default function ProductGallery({ images = [], name = 'Product' }) {
+export default function ProductGallery({ images = [], name = 'Product', productSource = 'own', brand = '' }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 50, y: 50 });
   const [imageFailed, setImageFailed] = useState(false);
+  const isThirdParty = productSource === 'third_party';
+  const placeholderMonogram = isThirdParty
+    ? ((brand || name).split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'PR')
+    : 'RK';
+  const placeholderTitle = isThirdParty ? (brand || name) : 'RK NUTRITION FORMULATION';
+  const badgeLabel = isThirdParty
+    ? `${brand ? `${brand.toUpperCase()} • ` : ''}PRODUCT LABEL`
+    : 'RK NUTRITION • INGREDIENT LABEL';
 
   const displayImages = images && images.length > 0 ? images : [];
   const baseActive = displayImages.length > 0 ? displayImages[selectedIndex] || displayImages[0] : null;
@@ -55,11 +63,11 @@ export default function ProductGallery({ images = [], name = 'Product' }) {
         ) : (
           <div className="relative flex flex-col items-center justify-center text-center p-8 space-y-4 z-10">
             <div className="w-24 h-24 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center relative overflow-hidden shadow-2xl">
-              <span className="font-heading font-black text-4xl text-[#F5F4F2]">RK</span>
+              <span className="font-heading font-black text-4xl text-[#F5F4F2]">{placeholderMonogram}</span>
             </div>
             <div className="space-y-1">
               <span className="font-heading text-sm tracking-widest text-[#F5F4F2] uppercase font-bold block">
-                RK NUTRITION FORMULATION
+                {placeholderTitle}
               </span>
               <span className="text-[11px] font-mono tracking-wider text-[#8C8C8C] uppercase block">
                 PRODUCT SPECIFICATION
@@ -74,10 +82,10 @@ export default function ProductGallery({ images = [], name = 'Product' }) {
           <span>Interactive Zoom</span>
         </div>
 
-        {/* Lab Tested Status Badge */}
+        {/* Brand / Label Status Badge */}
         <div className="absolute bottom-4 right-4 rounded-lg text-[10px] font-mono uppercase tracking-widest text-[#A1A1AA] bg-black/55 backdrop-blur-md px-2.5 py-1 border border-white/[0.08] flex items-center gap-1.5 pointer-events-none">
           <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
-          <span>RK NUTRITION • INGREDIENT LABEL</span>
+          <span>{badgeLabel}</span>
         </div>
       </div>
 

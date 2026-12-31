@@ -23,6 +23,16 @@ import {
   withNormalizedReturnPolicy
 } from '../utils/returnPolicy.js';
 import { formatVariantLabel } from '../utils/variantLabel.js';
+import Brand, { normalizeBrandKey } from '../models/Brand.js';
+import {
+  isRkBrand,
+  isProductExpired,
+  sanitizeThirdPartyDetails,
+  sanitizePrivateProcurement,
+  getMissingThirdPartyPublishFields,
+  validatePriceAgainstMrp,
+  stripPrivateProductFields
+} from '../utils/thirdParty.js';
 
 const router = Router();
 
@@ -62,24 +72,66 @@ const parseStrictBrand = (raw) => {
   return normalizeBrand(raw);
 };
 
-const withProductDefaults = (product) => {
+const withProductDefaults = (product, isAdmin = false) => {
   const normalized = withNormalizedReturnPolicy(product);
-  return normalized ? { ...normalized, brand: normalizeBrand(normalized.brand) } : normalized;
+  if (!normalized) return normalized;
+  const productSource = normalized.productSource === 'third_party' ? 'third_party' : 'own';
+  const brand = productSource === 'third_party'
+    ? String(normalized.brand || '').trim()
+    : normalizeBrand(normalized.brand);
+  const base = {
+    ...normalized,
+    productSource,
+    brand,
+    isExpired: productSource === 'third_party'
+      ? isProductExpired(normalized.thirdPartyDetails?.bestBeforeOrExpiry)
+      : false
+  };
+  return isAdmin ? base : stripPrivateProductFields(base);
+};
+
+const getInactiveBrandMatchers = async () => {
+  const inactiveBrands = await Brand.find({ isActive: false }, { id: 1, normalizedKey: 1 }).lean();
+  const ids = new Set(inactiveBrands.map((b) => b.id).filter(Boolean));
+  const keys = new Set(inactiveBrands.map((b) => b.normalizedKey).filter(Boolean));
+  return { ids, keys };
+};
+
+const isProductBrandInactive = (product, inactiveMatchers) => {
+  if (!product || product.productSource !== 'third_party') return false;
+  if (product.brandId && inactiveMatchers.ids.has(product.brandId)) return true;
+  const key = normalizeBrandKey(product.brand);
+  return Boolean(key && inactiveMatchers.keys.has(key));
 };
 
 // GET /api/products (Public & Admin Storefront — reads authoritative MongoDB)
 router.get('/', optionalAuthenticateToken, async (req, res) => {
   try {
-    const { scope, category, brand, featured, search, sort, page = 1, limit = 50 } = req.query;
+    const { scope, category, brand, source, featured, search, sort, page = 1, limit = 50 } = req.query;
     const isAdmin = req.user?.role === 'CLIENT_ADMIN' || req.user?.role === 'SUPER_ADMIN';
+    const includePrivate = isAdmin && scope !== 'public';
 
-    let items = await Product.find().lean();
+    const query = Product.find();
+    if (includePrivate) {
+      query.select('+privateProcurement');
+    }
+    let items = await query.lean();
     const db = getDb();
-    db.products = items;
+    db.products = items.map(stripPrivateProductFields);
     saveDb(db);
 
-    if (!isAdmin || scope === 'public') {
-      items = items.filter((p) => p.status === 'published' && p.visibility !== false);
+    if (!includePrivate) {
+      const inactiveMatchers = await getInactiveBrandMatchers();
+      items = items.filter(
+        (p) =>
+          p.status === 'published' &&
+          p.visibility !== false &&
+          !isProductBrandInactive(p, inactiveMatchers)
+      );
+    }
+
+    if (source === 'own' || source === 'third_party') {
+      items = items.filter((p) => (p.productSource === 'third_party' ? 'third_party' : 'own') === source);
     }
 
     if (category && category !== 'all') {
@@ -88,7 +140,12 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
 
     if (brand && brand !== 'all') {
       const targetBrand = String(brand).trim().toLowerCase();
-      items = items.filter((p) => normalizeBrand(p.brand).toLowerCase() === targetBrand);
+      items = items.filter((p) => {
+        const displayBrand = p.productSource === 'third_party'
+          ? String(p.brand || '').trim()
+          : normalizeBrand(p.brand);
+        return displayBrand.toLowerCase() === targetBrand;
+      });
     }
 
     if (featured === 'true') {
@@ -98,14 +155,18 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
 
     if (search) {
       const q = String(search).trim().toLowerCase();
-      items = items.filter(
-        (p) =>
+      items = items.filter((p) => {
+        const displayBrand = p.productSource === 'third_party'
+          ? String(p.brand || '').trim()
+          : normalizeBrand(p.brand);
+        return (
           p.name?.toLowerCase().includes(q) ||
-          normalizeBrand(p.brand).toLowerCase().includes(q) ||
+          displayBrand.toLowerCase().includes(q) ||
           p.sku?.toLowerCase().includes(q) ||
           p.category?.toLowerCase().includes(q) ||
           p.shortDescription?.toLowerCase().includes(q)
-      );
+        );
+      });
     }
 
     if (sort === 'price-low') {
@@ -121,7 +182,7 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
     const totalCount = items.length;
     const paginatedItems = items
       .slice((pageNum - 1) * limitNum, pageNum * limitNum)
-      .map(withProductDefaults);
+      .map((p) => withProductDefaults(p, includePrivate));
 
     res.json({
       success: true,
@@ -139,10 +200,11 @@ router.get('/', optionalAuthenticateToken, async (req, res) => {
 // GET /api/products/next-sku (Preview next automatic SKU based on category)
 router.get('/next-sku', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
-    const { category = 'protein' } = req.query;
+    const { category = 'protein', source = 'own' } = req.query;
     const db = getDb();
     const nextSeq = await peekNextProductSequence(db);
-    const sku = formatSku(category, nextSeq);
+    const productSource = source === 'third_party' ? 'third_party' : 'own';
+    const sku = formatSku(category, nextSeq, productSource);
     const prefix = getCategorySkuPrefix(category);
 
     res.json({
@@ -257,11 +319,26 @@ router.get('/reviews/admin', authenticateToken, requireClientAdmin, async (req, 
 router.get('/:id', optionalAuthenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const product = await Product.findOne({ $or: [{ id }, { slug: id }] }).lean();
-
     const isAdmin = req.user?.role === 'CLIENT_ADMIN' || req.user?.role === 'SUPER_ADMIN';
-    if (!product || (!isAdmin && (product.status !== 'published' || product.visibility === false))) {
+    const includePrivate = isAdmin && req.query.scope !== 'public';
+
+    const query = Product.findOne({ $or: [{ id }, { slug: id }] });
+    if (includePrivate) {
+      query.select('+privateProcurement');
+    }
+    const product = await query.lean();
+
+    if (!product) {
       return res.status(404).json({ success: false, error: 'Product not found.' });
+    }
+    if (!includePrivate) {
+      if (product.status !== 'published' || product.visibility === false) {
+        return res.status(404).json({ success: false, error: 'Product not found.' });
+      }
+      const inactiveMatchers = await getInactiveBrandMatchers();
+      if (isProductBrandInactive(product, inactiveMatchers)) {
+        return res.status(404).json({ success: false, error: 'Product not found.' });
+      }
     }
 
     const reviews = await Review.find({
@@ -278,7 +355,7 @@ router.get('/:id', optionalAuthenticateToken, async (req, res) => {
     res.json({
       success: true,
       product: {
-        ...withProductDefaults(product),
+        ...withProductDefaults(product, includePrivate),
         reviewsCount: reviews.length,
         rating: avgRating
       }
@@ -290,13 +367,14 @@ router.get('/:id', optionalAuthenticateToken, async (req, res) => {
 });
 
 // Helper to sanitize and normalize formulation variants
-const sanitizeVariantsList = (rawVariants, productSku, productPrice, defaultStock = 20) => {
+const sanitizeVariantsList = (rawVariants, productSku, productPrice, defaultStock = 20, isThirdParty = false) => {
   if (!Array.isArray(rawVariants)) return [];
   return rawVariants
-    .filter((v) => v && (v.name || v.flavour || v.size || v.sku || v.price !== undefined))
+    .filter((v) => v && (v.name || v.flavour || v.size || v.netQuantity || v.sku || v.price !== undefined))
     .map((v, idx) => {
       const flavour = sanitizeInput(v.flavour?.trim() || '');
       const size = sanitizeInput(v.size?.trim() || '');
+      const netQuantity = sanitizeInput(v.netQuantity?.trim() || '');
       const rawName = sanitizeInput(v.name?.trim() || '');
       const name = (flavour || size)
         ? formatVariantLabel({ flavour, size, name: rawName }, `Option ${idx + 1}`)
@@ -310,15 +388,17 @@ const sanitizeVariantsList = (rawVariants, productSku, productPrice, defaultStoc
         ? Math.max(0, Number(v.salePrice))
         : null;
       const salePrice = parsedSale !== null && parsedSale < price ? parsedSale : null;
+      const fallbackStock = isThirdParty ? 0 : Math.max(0, Math.floor(Number(defaultStock) || 0));
       const stock = (v.stock !== undefined && v.stock !== null && v.stock !== '' && Number.isFinite(Number(v.stock)))
         ? Math.max(0, Math.floor(Number(v.stock)))
-        : Math.max(0, Math.floor(Number(defaultStock) || 0));
+        : fallbackStock;
 
       return {
         id: v.id || `var-${Date.now()}-${idx + 1}`,
         name,
         flavour,
         size,
+        netQuantity,
         sku,
         price,
         salePrice,
@@ -361,11 +441,83 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Valid product slug is required.' });
     }
 
+    const productSource = data.productSource === 'third_party' ? 'third_party' : 'own';
+    const isThirdParty = productSource === 'third_party';
+
     let normalizedBrand;
-    try {
-      normalizedBrand = parseStrictBrand(data.brand);
-    } catch (brandErr) {
-      return res.status(brandErr.statusCode || 400).json({ success: false, error: brandErr.message });
+    let resolvedBrandId = '';
+    if (isThirdParty) {
+      if (typeof data.brand !== 'string' || !data.brand.trim()) {
+        return res.status(400).json({ success: false, error: 'Brand is required for third-party products.' });
+      }
+      const trimmedBrand = sanitizeInput(data.brand.trim().slice(0, 80));
+      if (!trimmedBrand || isRkBrand(trimmedBrand)) {
+        return res.status(400).json({ success: false, error: 'Third-party products cannot use "RK Nutrition" as the brand.' });
+      }
+      const brandKey = normalizeBrandKey(trimmedBrand);
+      const brandDoc = await Brand.findOne({
+        $or: [
+          ...(data.brandId ? [{ id: String(data.brandId).trim() }] : []),
+          { normalizedKey: brandKey }
+        ]
+      }).lean();
+      if (brandDoc && brandDoc.isActive === false) {
+        return res.status(400).json({
+          success: false,
+          error: `Brand "${brandDoc.name}" is inactive and cannot be assigned to a new third-party product.`
+        });
+      }
+      normalizedBrand = brandDoc ? brandDoc.name : trimmedBrand;
+      resolvedBrandId = brandDoc ? brandDoc.id : '';
+    } else {
+      try {
+        normalizedBrand = parseStrictBrand(data.brand);
+      } catch (brandErr) {
+        return res.status(brandErr.statusCode || 400).json({ success: false, error: brandErr.message });
+      }
+    }
+
+    const mrp = (data.mrp !== undefined && data.mrp !== null && data.mrp !== '')
+      ? Number(data.mrp)
+      : null;
+    if (mrp !== null && (!Number.isFinite(mrp) || mrp <= 0)) {
+      return res.status(400).json({ success: false, error: 'MRP must be a positive number.' });
+    }
+
+    const netQuantity = typeof data.netQuantity === 'string'
+      ? sanitizeInput(data.netQuantity.trim().slice(0, 80))
+      : '';
+    const thirdPartyDetails = sanitizeThirdPartyDetails(data.thirdPartyDetails);
+    const privateProcurement = sanitizePrivateProcurement(data.privateProcurement);
+
+    // Explicit stock requirement for third-party products (no silent 40/50/20 defaults)
+    const hasIncomingVariants = Array.isArray(data.variants) && data.variants.length > 0;
+    let baseStock;
+    if (isThirdParty) {
+      if (hasIncomingVariants) {
+        const missingStockIdx = data.variants.findIndex(
+          (v) => !v || v.stock === undefined || v.stock === null || v.stock === '' || !Number.isFinite(Number(v.stock)) || Number(v.stock) < 0
+        );
+        if (missingStockIdx !== -1) {
+          return res.status(400).json({
+            success: false,
+            error: `Explicit non-negative stock is required for third-party variant #${missingStockIdx + 1}.`
+          });
+        }
+        baseStock = 0;
+      } else {
+        if (data.stock === undefined || data.stock === null || data.stock === '' || !Number.isFinite(Number(data.stock)) || Number(data.stock) < 0) {
+          return res.status(400).json({
+            success: false,
+            error: 'Explicit non-negative stock is required for third-party products.'
+          });
+        }
+        baseStock = Math.max(0, Math.floor(Number(data.stock)));
+      }
+    } else {
+      baseStock = data.stock !== undefined && Number.isFinite(Number(data.stock))
+        ? Math.max(0, Math.floor(Number(data.stock)))
+        : 50;
     }
 
     let normalizedReturnPolicy;
@@ -373,6 +525,42 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
       normalizedReturnPolicy = validateAndBuildReturnPolicy(data.returnPolicy);
     } catch (policyErr) {
       return res.status(policyErr.statusCode || 400).json({ success: false, error: policyErr.message });
+    }
+
+    const requestedStatus = ['published', 'draft', 'archived'].includes(data.status)
+      ? data.status
+      : (isThirdParty ? 'draft' : 'published');
+
+    const previewVariants = sanitizeVariantsList(data.variants, 'TMP', price, baseStock, isThirdParty);
+    const mrpError = validatePriceAgainstMrp({ price, salePrice, mrp, variants: previewVariants });
+    if (mrpError) {
+      return res.status(400).json({ success: false, error: mrpError });
+    }
+
+    if (isThirdParty && requestedStatus === 'published') {
+      const missingFields = getMissingThirdPartyPublishFields({
+        productSource,
+        brand: normalizedBrand,
+        mrp,
+        netQuantity,
+        variants: previewVariants,
+        thirdPartyDetails
+      });
+      if (missingFields.length > 0) {
+        return res.status(400).json({
+          success: false,
+          code: 'MISSING_THIRD_PARTY_FIELDS',
+          missingFields,
+          error: `Cannot publish third-party product. Missing required details: ${missingFields.join(', ')}.`
+        });
+      }
+      if (isProductExpired(thirdPartyDetails.bestBeforeOrExpiry)) {
+        return res.status(400).json({
+          success: false,
+          code: 'EXPIRED_PRODUCT',
+          error: 'Cannot publish an expired third-party product.'
+        });
+      }
     }
 
     return await executeIdempotent({
@@ -393,25 +581,30 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
         }
 
         const category = String(data.category || 'protein').toLowerCase().trim();
-        let allocated = await allocateNextProductSku(category, db);
+        let allocated = await allocateNextProductSku(category, db, productSource);
         let sku = allocated.sku;
 
-        const baseStock = data.stock !== undefined && Number.isFinite(Number(data.stock))
-          ? Math.max(0, Math.floor(Number(data.stock)))
-          : 50;
-
-        const normalizedVariants = sanitizeVariantsList(data.variants, sku, price, baseStock);
+        const normalizedVariants = sanitizeVariantsList(data.variants, sku, price, baseStock, isThirdParty);
         const authoritativeStock = normalizedVariants.length > 0
           ? normalizedVariants.reduce((sum, v) => sum + v.stock, 0)
           : baseStock;
         const authoritativeAvailability = resolveAvailabilityAfterStockChange(data.availability || 'in-stock', authoritativeStock);
 
         const now = new Date().toISOString();
+        const defaultSeoTitle = isThirdParty
+          ? `${data.name.trim()} — ${normalizedBrand}`
+          : `${data.name.trim()} — RK Nutrition`;
         const newProduct = {
           id: slug,
           name: sanitizeInput(data.name.trim()),
           slug,
           brand: normalizedBrand,
+          brandId: resolvedBrandId,
+          productSource,
+          mrp,
+          netQuantity,
+          thirdPartyDetails,
+          privateProcurement,
           category,
           sku,
           price,
@@ -435,12 +628,12 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
           allergenInfo: sanitizeInput(data.allergenInfo?.trim() || ''),
           usageInstructions: sanitizeInput(data.usageInstructions?.trim() || ''),
           storageInstructions: sanitizeInput(data.storageInstructions?.trim() || ''),
-          status: ['published', 'draft', 'archived'].includes(data.status) ? data.status : 'published',
+          status: requestedStatus,
           badge: typeof data.badge === 'string' ? sanitizeInput(data.badge.trim().slice(0, 40)) : '',
           featured: Boolean(data.featured),
           visibility: data.visibility !== false,
           availability: authoritativeAvailability,
-          seoTitle: sanitizeInput(data.seoTitle?.trim() || `${data.name.trim()} — RK Nutrition`),
+          seoTitle: sanitizeInput(data.seoTitle?.trim() || defaultSeoTitle),
           seoDescription: sanitizeInput(data.seoDescription?.trim() || data.shortDescription?.trim() || ''),
           returnPolicy: normalizedReturnPolicy,
           createdAt: now,
@@ -455,9 +648,9 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
             createdDoc = (await Product.create(newProduct)).toObject();
           } catch (err) {
             if (err.code === 11000 && (err.keyPattern?.sku || JSON.stringify(err).includes('sku'))) {
-              allocated = await allocateNextProductSku(category, db);
+              allocated = await allocateNextProductSku(category, db, productSource);
               newProduct.sku = allocated.sku;
-              newProduct.variants = sanitizeVariantsList(data.variants, newProduct.sku, price, baseStock);
+              newProduct.variants = sanitizeVariantsList(data.variants, newProduct.sku, price, baseStock, isThirdParty);
             } else {
               throw err;
             }
@@ -470,7 +663,7 @@ router.post('/', authenticateToken, requireClientAdmin, async (req, res) => {
 
         return res.status(201).json({
           success: true,
-          product: createdDoc
+          product: withProductDefaults(createdDoc, true)
         });
       }
     });
@@ -500,7 +693,7 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
     const { id } = req.params;
     const data = req.body || {};
 
-    const existing = await Product.findOne({ $or: [{ id }, { slug: id }] }).lean();
+    const existing = await Product.findOne({ $or: [{ id }, { slug: id }] }).select('+privateProcurement').lean();
     if (!existing) {
       return res.status(404).json({ success: false, error: 'Product not found.' });
     }
@@ -528,12 +721,75 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
       updates.name = sanitizeInput(data.name.trim());
     }
     if (data.category !== undefined) updates.category = String(data.category).toLowerCase().trim();
-    if (data.brand !== undefined) {
-      try {
-        updates.brand = parseStrictBrand(data.brand);
-      } catch (brandErr) {
-        return res.status(brandErr.statusCode || 400).json({ success: false, error: brandErr.message });
+    const effectiveSource = (data.productSource === 'third_party' || data.productSource === 'own')
+      ? data.productSource
+      : (existing.productSource === 'third_party' ? 'third_party' : 'own');
+    const isThirdParty = effectiveSource === 'third_party';
+    if (data.productSource !== undefined && (data.productSource === 'third_party' || data.productSource === 'own')) {
+      updates.productSource = data.productSource;
+    }
+
+    if (data.brand !== undefined || (isThirdParty && existing.productSource !== 'third_party')) {
+      if (isThirdParty) {
+        const candidateBrand = data.brand !== undefined ? data.brand : existing.brand;
+        if (typeof candidateBrand !== 'string' || !candidateBrand.trim()) {
+          return res.status(400).json({ success: false, error: 'Brand is required for third-party products.' });
+        }
+        const trimmedBrand = sanitizeInput(candidateBrand.trim().slice(0, 80));
+        if (!trimmedBrand || isRkBrand(trimmedBrand)) {
+          return res.status(400).json({ success: false, error: 'Third-party products cannot use "RK Nutrition" as the brand.' });
+        }
+        const brandKey = normalizeBrandKey(trimmedBrand);
+        const brandDoc = await Brand.findOne({
+          $or: [
+            ...(data.brandId ? [{ id: String(data.brandId).trim() }] : []),
+            { normalizedKey: brandKey }
+          ]
+        }).lean();
+        if (brandDoc && brandDoc.isActive === false && brandDoc.id !== existing.brandId && normalizeBrandKey(existing.brand) !== brandDoc.normalizedKey) {
+          return res.status(400).json({
+            success: false,
+            error: `Brand "${brandDoc.name}" is inactive and cannot be assigned to this product.`
+          });
+        }
+        updates.brand = brandDoc ? brandDoc.name : trimmedBrand;
+        updates.brandId = brandDoc ? brandDoc.id : '';
+      } else {
+        try {
+          updates.brand = parseStrictBrand(data.brand);
+        } catch (brandErr) {
+          return res.status(brandErr.statusCode || 400).json({ success: false, error: brandErr.message });
+        }
       }
+    }
+
+    if (data.mrp !== undefined) {
+      if (data.mrp === '' || data.mrp === null) {
+        updates.mrp = null;
+      } else {
+        const parsedMrp = Number(data.mrp);
+        if (!Number.isFinite(parsedMrp) || parsedMrp <= 0) {
+          return res.status(400).json({ success: false, error: 'MRP must be a positive number.' });
+        }
+        updates.mrp = parsedMrp;
+      }
+    }
+    if (data.netQuantity !== undefined) {
+      updates.netQuantity = typeof data.netQuantity === 'string'
+        ? sanitizeInput(data.netQuantity.trim().slice(0, 80))
+        : '';
+    }
+    if (data.thirdPartyDetails !== undefined) {
+      updates.thirdPartyDetails = sanitizeThirdPartyDetails({
+        ...(existing.thirdPartyDetails || {}),
+        ...(data.thirdPartyDetails && typeof data.thirdPartyDetails === 'object' ? data.thirdPartyDetails : {})
+      });
+    }
+    if (data.privateProcurement !== undefined) {
+      updates.privateProcurement = sanitizePrivateProcurement({
+        ...(existing.privateProcurement || {}),
+        ...(data.privateProcurement && typeof data.privateProcurement === 'object' ? data.privateProcurement : {})
+      });
     }
 
     const effectivePrice = data.price !== undefined ? Number(data.price) : Number(existing.price);
@@ -562,7 +818,8 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
         data.variants,
         existing.sku,
         effectivePrice,
-        data.stock !== undefined ? Number(data.stock) : existing.stock
+        data.stock !== undefined ? Number(data.stock) : existing.stock,
+        isThirdParty
       );
       if (normalizedVariants.length === 1 && data.price !== undefined) {
         const incomingFirstPrice = data.variants[0]?.price !== undefined ? Number(data.variants[0].price) : null;
@@ -681,20 +938,64 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
       }
     }
 
+    const finalSalePrice = updates.salePrice !== undefined ? updates.salePrice : existing.salePrice;
+    const finalMrp = updates.mrp !== undefined ? updates.mrp : existing.mrp;
+    const finalVariants = updates.variants !== undefined ? updates.variants : (existing.variants || []);
+    const finalStatus = updates.status || existing.status;
+    const finalBrand = updates.brand !== undefined ? updates.brand : existing.brand;
+    const finalNetQty = updates.netQuantity !== undefined ? updates.netQuantity : existing.netQuantity;
+    const finalDetails = updates.thirdPartyDetails !== undefined ? updates.thirdPartyDetails : existing.thirdPartyDetails;
+
+    const mrpError = validatePriceAgainstMrp({
+      price: effectivePrice,
+      salePrice: finalSalePrice,
+      mrp: finalMrp,
+      variants: finalVariants
+    });
+    if (mrpError) {
+      return res.status(400).json({ success: false, error: mrpError });
+    }
+
+    if (isThirdParty && finalStatus === 'published') {
+      const missingFields = getMissingThirdPartyPublishFields({
+        productSource: effectiveSource,
+        brand: finalBrand,
+        mrp: finalMrp,
+        netQuantity: finalNetQty,
+        variants: finalVariants,
+        thirdPartyDetails: finalDetails
+      });
+      if (missingFields.length > 0) {
+        return res.status(400).json({
+          success: false,
+          code: 'MISSING_THIRD_PARTY_FIELDS',
+          missingFields,
+          error: `Cannot publish third-party product. Missing required details: ${missingFields.join(', ')}.`
+        });
+      }
+      if (isProductExpired(finalDetails?.bestBeforeOrExpiry)) {
+        return res.status(400).json({
+          success: false,
+          code: 'EXPIRED_PRODUCT',
+          error: 'Cannot publish an expired third-party product.'
+        });
+      }
+    }
+
     updates.updatedAt = new Date().toISOString();
 
     const updatedProduct = await Product.findOneAndUpdate(
       { id: existing.id },
       { $set: updates },
       { returnDocument: 'after' }
-    ).lean();
+    ).select('+privateProcurement').lean();
 
     await syncProductsCache();
     addLog('INFO', 'PRODUCTS', `Updated product: ${updatedProduct.name} (${updatedProduct.sku}) by ${req.user.name}`);
 
     res.json({
       success: true,
-      product: withProductDefaults(updatedProduct)
+      product: withProductDefaults(updatedProduct, true)
     });
   } catch (err) {
     logEvent('ERROR', 'PRODUCTS', 'Product update error', { error: err.message });
@@ -709,7 +1010,7 @@ router.put('/:id', authenticateToken, requireClientAdmin, async (req, res) => {
 router.post('/:id/duplicate', authenticateToken, requireClientAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const source = await Product.findOne({ $or: [{ id }, { slug: id }] }).lean();
+    const source = await Product.findOne({ $or: [{ id }, { slug: id }] }).select('+privateProcurement').lean();
 
     if (!source) {
       return res.status(404).json({ success: false, error: 'Product not found to duplicate.' });
@@ -717,16 +1018,34 @@ router.post('/:id/duplicate', authenticateToken, requireClientAdmin, async (req,
 
     const now = new Date().toISOString();
     const suffix = `${Date.now().toString().slice(-4)}${Math.random().toString(36).slice(2, 4)}`;
+    const isThirdParty = source.productSource === 'third_party';
     const duplicateId = `${source.slug || source.id}-copy-${suffix}`;
-    const duplicateSku = `${source.sku || 'RK'}-COPY-${suffix.toUpperCase()}`;
+    const skuPrefix = isThirdParty ? 'TP' : (source.sku || 'RK');
+    const duplicateSku = `${skuPrefix}-COPY-${suffix.toUpperCase()}`;
 
     const { _id, __v, ...cleanSource } = source;
+    const cloned = JSON.parse(JSON.stringify(cleanSource));
+
+    if (isThirdParty) {
+      cloned.stock = 0;
+      cloned.availability = 'out-of-stock';
+      if (Array.isArray(cloned.variants)) {
+        cloned.variants = cloned.variants.map((v) => ({ ...v, stock: 0 }));
+      }
+      cloned.thirdPartyDetails = {
+        ...sanitizeThirdPartyDetails(cloned.thirdPartyDetails),
+        batchNumber: '',
+        bestBeforeOrExpiry: ''
+      };
+    }
+
     const duplicatedProduct = {
-      ...JSON.parse(JSON.stringify(cleanSource)),
+      ...cloned,
       id: duplicateId,
       slug: duplicateId,
       name: `${source.name} (Copy)`,
-      brand: normalizeBrand(cleanSource.brand),
+      productSource: isThirdParty ? 'third_party' : 'own',
+      brand: isThirdParty ? String(cleanSource.brand || '').trim() : normalizeBrand(cleanSource.brand),
       sku: duplicateSku,
       status: 'draft',
       returnPolicy: normalizeReturnPolicy(cleanSource.returnPolicy),
@@ -734,7 +1053,7 @@ router.post('/:id/duplicate', authenticateToken, requireClientAdmin, async (req,
       updatedAt: now
     };
 
-    const created = withProductDefaults((await Product.create(duplicatedProduct)).toObject());
+    const created = withProductDefaults((await Product.create(duplicatedProduct)).toObject(), true);
     await syncProductsCache();
 
     addLog('INFO', 'PRODUCTS', `Duplicated product: ${source.name} -> ${created.name} by ${req.user.name}`);

@@ -8,8 +8,32 @@ const variantSchema = new mongoose.Schema({
   sku: { type: String, uppercase: true, trim: true, default: '' },
   price: { type: Number, default: 0, min: 0 },
   salePrice: { type: Number, default: null, min: 0 },
-  stock: { type: Number, default: 20, min: 0 }
+  stock: { type: Number, default: 0, min: 0 },
+  netQuantity: { type: String, trim: true, default: '' }
 });
+
+const thirdPartyDetailsSchema = new mongoose.Schema(
+  {
+    manufacturerName: { type: String, default: '', trim: true },
+    manufacturerAddress: { type: String, default: '', trim: true },
+    packerOrImporter: { type: String, default: '', trim: true },
+    countryOfOrigin: { type: String, default: '', trim: true },
+    bestBeforeOrExpiry: { type: String, default: '', trim: true },
+    batchNumber: { type: String, default: '', trim: true },
+    manufacturerFssai: { type: String, default: '', trim: true },
+    consumerCareContact: { type: String, default: '', trim: true }
+  },
+  { _id: false }
+);
+
+const privateProcurementSchema = new mongoose.Schema(
+  {
+    supplier: { type: String, default: '', trim: true },
+    purchaseInvoiceRef: { type: String, default: '', trim: true },
+    purchaseCost: { type: Number, default: null, min: 0 }
+  },
+  { _id: false }
+);
 
 const returnPolicySchema = new mongoose.Schema(
   {
@@ -27,10 +51,28 @@ const productSchema = new mongoose.Schema({
   slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
   sku: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
   brand: { type: String, default: 'RK Nutrition', trim: true },
+  brandId: { type: String, default: '', trim: true, index: true },
+  productSource: {
+    type: String,
+    enum: ['own', 'third_party'],
+    default: 'own',
+    index: true
+  },
   category: { type: String, required: true, lowercase: true, trim: true, index: true },
   categoryId: { type: String, trim: true },
   price: { type: Number, required: true, min: 0 },
   salePrice: { type: Number, default: null, min: 0 },
+  mrp: { type: Number, default: null, min: 0 },
+  netQuantity: { type: String, default: '', trim: true },
+  thirdPartyDetails: {
+    type: thirdPartyDetailsSchema,
+    default: () => ({})
+  },
+  privateProcurement: {
+    type: privateProcurementSchema,
+    default: () => ({}),
+    select: false
+  },
   stock: { type: Number, default: 0, min: 0 },
   lowStockThreshold: { type: Number, default: 10, min: 0 },
   shippingWeightKg: { type: Number, default: 1.0, min: 0 },

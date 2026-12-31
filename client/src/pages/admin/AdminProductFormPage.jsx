@@ -35,6 +35,23 @@ const getCategorySkuPrefix = (category = '') => {
   return (clean.slice(0, 3) || 'GEN').padEnd(3, 'X');
 };
 
+const EMPTY_THIRD_PARTY_DETAILS = {
+  manufacturerName: '',
+  manufacturerAddress: '',
+  packerOrImporter: '',
+  countryOfOrigin: '',
+  bestBeforeOrExpiry: '',
+  batchNumber: '',
+  manufacturerFssai: '',
+  consumerCareContact: ''
+};
+
+const EMPTY_PRIVATE_PROCUREMENT = {
+  supplier: '',
+  purchaseInvoiceRef: '',
+  purchaseCost: ''
+};
+
 export default function AdminProductFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -48,18 +65,39 @@ export default function AdminProductFormPage() {
 
   const [nextSequence, setNextSequence] = useState(null);
   const [isLoadingSku, setIsLoadingSku] = useState(false);
+  const [availableBrands, setAvailableBrands] = useState([]);
+  const [brandSearch, setBrandSearch] = useState('');
+  const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
+  const [showAddBrandInline, setShowAddBrandInline] = useState(false);
+  const [newBrandName, setNewBrandName] = useState('');
+  const [isCreatingBrand, setIsCreatingBrand] = useState(false);
 
   // Form State initialized lazily
   const [formData, setFormData] = useState(() => {
     if (existingProduct) {
+      const existingSource = existingProduct.productSource === 'third_party' ? 'third_party' : 'own';
       return {
+        productSource: existingSource,
         name: existingProduct.name || '',
-        brand: existingProduct.brand || 'RK Nutrition',
+        brand: existingSource === 'third_party' ? (existingProduct.brand || '') : (existingProduct.brand || 'RK Nutrition'),
+        brandId: existingProduct.brandId || '',
         slug: existingProduct.slug || existingProduct.id || '',
         category: existingProduct.category || 'protein',
         sku: existingProduct.sku || '',
         price: existingProduct.price ?? '',
         salePrice: existingProduct.salePrice ?? '',
+        mrp: existingProduct.mrp ?? '',
+        netQuantity: existingProduct.netQuantity || '',
+        thirdPartyDetails: {
+          ...EMPTY_THIRD_PARTY_DETAILS,
+          ...(existingProduct.thirdPartyDetails || {})
+        },
+        privateProcurement: {
+          ...EMPTY_PRIVATE_PROCUREMENT,
+          supplier: existingProduct.privateProcurement?.supplier || '',
+          purchaseInvoiceRef: existingProduct.privateProcurement?.purchaseInvoiceRef || '',
+          purchaseCost: existingProduct.privateProcurement?.purchaseCost ?? ''
+        },
         shortDescription: existingProduct.shortDescription || existingProduct.description || '',
         fullDescription: existingProduct.fullDescription || existingProduct.additionalInfo?.productInfo || existingProduct.description || '',
         images: Array.isArray(existingProduct.images) ? [...existingProduct.images] : [],
@@ -70,7 +108,7 @@ export default function AdminProductFormPage() {
         allergenInfo: existingProduct.allergenInfo || '',
         usageInstructions: existingProduct.usageInstructions || existingProduct.additionalInfo?.usage || '',
         storageInstructions: existingProduct.storageInstructions || existingProduct.additionalInfo?.storage || '',
-        stock: existingProduct.stock ?? 40,
+        stock: existingProduct.stock ?? (existingSource === 'third_party' ? '' : 40),
         lowStockThreshold: existingProduct.lowStockThreshold ?? 10,
         shippingWeightKg: existingProduct.shippingWeightKg ?? 1.0,
         paymentRule: existingProduct.paymentRule || 'ALL',
@@ -79,19 +117,25 @@ export default function AdminProductFormPage() {
         featured: Boolean(existingProduct.featured),
         visibility: existingProduct.visibility !== false,
         availability: existingProduct.availability || 'coming-soon',
-        seoTitle: existingProduct.seoTitle || `${existingProduct.name} — RK Nutrition`,
+        seoTitle: existingProduct.seoTitle || (existingSource === 'third_party' ? existingProduct.name || '' : `${existingProduct.name} — RK Nutrition`),
         seoDescription: existingProduct.seoDescription || existingProduct.description || '',
         returnPolicy: normalizeProductReturnPolicy(existingProduct.returnPolicy)
       };
     }
     return {
+      productSource: 'own',
       name: '',
       brand: 'RK Nutrition',
+      brandId: '',
       slug: '',
       category: 'protein',
       sku: 'RK-PRO-0001',
       price: '',
       salePrice: '',
+      mrp: '',
+      netQuantity: '',
+      thirdPartyDetails: { ...EMPTY_THIRD_PARTY_DETAILS },
+      privateProcurement: { ...EMPTY_PRIVATE_PROCUREMENT },
       shortDescription: '',
       fullDescription: '',
       images: [],
@@ -116,6 +160,87 @@ export default function AdminProductFormPage() {
       returnPolicy: { ...DEFAULT_RETURN_POLICY }
     };
   });
+
+  const isThirdParty = formData.productSource === 'third_party';
+
+  useEffect(() => {
+    let mounted = true;
+    apiRequest('/brands').then((res) => {
+      if (mounted && res.success && Array.isArray(res.brands)) {
+        setAvailableBrands(res.brands);
+      }
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
+
+  const filteredBrandOptions = useMemo(() => {
+    const q = brandSearch.trim().toLowerCase();
+    return availableBrands.filter((b) => {
+      if (isThirdParty && b.isActive === false && b.id !== formData.brandId) return false;
+      if (isThirdParty && String(b.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'rknutrition') return false;
+      if (!q) return true;
+      return b.name?.toLowerCase().includes(q);
+    });
+  }, [availableBrands, brandSearch, isThirdParty, formData.brandId]);
+
+  const handleSourceChange = (nextSource) => {
+    if (nextSource === formData.productSource) return;
+    setFormData((prev) => {
+      const prefix = getCategorySkuPrefix(prev.category);
+      const seqStr = String(nextSequence || 1).padStart(4, '0');
+      const nextSku = isEditMode
+        ? prev.sku
+        : `${nextSource === 'third_party' ? 'TP' : 'RK'}-${prefix}-${seqStr}`;
+      if (nextSource === 'third_party') {
+        const prevIsRk = String(prev.brand || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'rknutrition';
+        return {
+          ...prev,
+          productSource: 'third_party',
+          brand: prevIsRk ? '' : prev.brand,
+          brandId: prevIsRk ? '' : prev.brandId,
+          stock: isEditMode ? prev.stock : '',
+          status: isEditMode ? prev.status : 'draft',
+          availability: isEditMode ? prev.availability : 'in-stock',
+          sku: nextSku
+        };
+      }
+      return {
+        ...prev,
+        productSource: 'own',
+        brand: prev.brand || 'RK Nutrition',
+        stock: prev.stock === '' ? 40 : prev.stock,
+        sku: nextSku
+      };
+    });
+  };
+
+  const handleCreateInlineBrand = async () => {
+    const clean = newBrandName.trim();
+    if (!clean) {
+      showToast('Enter a brand name first.', 'error');
+      return;
+    }
+    setIsCreatingBrand(true);
+    try {
+      const res = await apiRequest('/brands', {
+        method: 'POST',
+        body: JSON.stringify({ name: clean, isActive: true })
+      });
+      if (!res.success || !res.brand) {
+        showToast(res.error || 'Could not create brand.', 'error');
+        return;
+      }
+      setAvailableBrands((prev) => [...prev, res.brand].sort((a, b) => a.name.localeCompare(b.name)));
+      setFormData((prev) => ({ ...prev, brand: res.brand.name, brandId: res.brand.id }));
+      setBrandSearch(res.brand.name);
+      setNewBrandName('');
+      setShowAddBrandInline(false);
+      setIsBrandDropdownOpen(false);
+      showToast(`Brand "${res.brand.name}" created and selected.`, 'success');
+    } finally {
+      setIsCreatingBrand(false);
+    }
+  };
 
   // Dynamic Category Options from backend
   const categoryOptions = useMemo(() => {
@@ -243,7 +368,8 @@ export default function AdminProductFormPage() {
     }
     const prefix = getCategorySkuPrefix(newCat);
     const seqStr = String(nextSequence || 1).padStart(4, '0');
-    const updatedSku = `RK-${prefix}-${seqStr}`;
+    const skuRoot = formData.productSource === 'third_party' ? 'TP' : 'RK';
+    const updatedSku = `${skuRoot}-${prefix}-${seqStr}`;
 
     setFormData((prev) => ({
       ...prev,
@@ -342,7 +468,8 @@ export default function AdminProductFormPage() {
       sku: `${baseSku}-V${nextIdx}`,
       price: formData.price ? Number(formData.price) : 0,
       salePrice: formData.salePrice ? Number(formData.salePrice) : null,
-      stock: 20
+      netQuantity: '',
+      stock: isThirdParty ? '' : 20
     };
     setFormData((prev) => ({
       ...prev,
@@ -474,7 +601,37 @@ export default function AdminProductFormPage() {
       }
     });
 
-    // 6. Return policy length safeguard
+    // 6. Third-party validation
+    if (isThirdParty) {
+      const cleanBrand = (formData.brand || '').trim();
+      const brandKey = cleanBrand.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!cleanBrand) {
+        errors.push('Brand is required for third-party products.');
+      } else if (brandKey === 'rknutrition') {
+        errors.push('Third-party products cannot use "RK Nutrition" as the brand.');
+      }
+      const hasVars = Array.isArray(formData.variants) && formData.variants.length > 0;
+      if (hasVars) {
+        formData.variants.forEach((v, idx) => {
+          if (v && (v.stock === '' || v.stock === null || v.stock === undefined || Number.isNaN(Number(v.stock)) || Number(v.stock) < 0)) {
+            errors.push(`Explicit non-negative stock is required for variant #${idx + 1}.`);
+          }
+        });
+      } else if (formData.stock === '' || formData.stock === null || formData.stock === undefined || Number.isNaN(Number(formData.stock)) || Number(formData.stock) < 0) {
+        errors.push('Explicit non-negative stock is required for third-party products.');
+      }
+    }
+
+    if (formData.mrp !== '' && formData.mrp !== null && formData.mrp !== undefined) {
+      const numericMrp = Number(formData.mrp);
+      if (Number.isNaN(numericMrp) || numericMrp <= 0) {
+        errors.push('MRP must be a valid positive number.');
+      } else if (numericPrice > numericMrp) {
+        errors.push(`Selling price (₹${numericPrice}) cannot exceed MRP (₹${numericMrp}).`);
+      }
+    }
+
+    // 7. Return policy length safeguard
     const cleanPolicyDetails = String(formData.returnPolicy?.additionalDetails || '').trim();
     if (cleanPolicyDetails.length > 1000) {
       errors.push('Additional Policy Details must not exceed 1000 characters.');
@@ -507,15 +664,32 @@ export default function AdminProductFormPage() {
           sku: v.sku?.trim() ? v.sku.trim().toUpperCase() : autoSku,
           price: v.price !== '' && !isNaN(Number(v.price)) ? Number(v.price) : numericPrice,
           salePrice: v.salePrice !== '' && v.salePrice !== null && !isNaN(Number(v.salePrice)) ? Number(v.salePrice) : null,
-          stock: v.stock !== '' && !isNaN(Number(v.stock)) ? Number(v.stock) : 20
+          netQuantity: (v.netQuantity || '').trim(),
+          stock: v.stock !== '' && v.stock !== null && v.stock !== undefined && !isNaN(Number(v.stock)) ? Math.max(0, Math.floor(Number(v.stock))) : (isThirdParty ? 0 : 20)
         };
       });
 
     // Prepare payload
     const payload = {
       ...formData,
+      productSource: isThirdParty ? 'third_party' : 'own',
       name: cleanName,
-      brand: (formData.brand || '').trim() || 'RK Nutrition',
+      brand: isThirdParty ? (formData.brand || '').trim() : ((formData.brand || '').trim() || 'RK Nutrition'),
+      brandId: formData.brandId || '',
+      mrp: formData.mrp !== '' && formData.mrp !== null && formData.mrp !== undefined ? Number(formData.mrp) : null,
+      netQuantity: (formData.netQuantity || '').trim(),
+      stock: formData.stock === '' || formData.stock === null || formData.stock === undefined ? 0 : Math.max(0, Math.floor(Number(formData.stock))),
+      thirdPartyDetails: {
+        ...EMPTY_THIRD_PARTY_DETAILS,
+        ...(formData.thirdPartyDetails || {})
+      },
+      privateProcurement: {
+        supplier: (formData.privateProcurement?.supplier || '').trim(),
+        purchaseInvoiceRef: (formData.privateProcurement?.purchaseInvoiceRef || '').trim(),
+        purchaseCost: formData.privateProcurement?.purchaseCost === '' || formData.privateProcurement?.purchaseCost === null || formData.privateProcurement?.purchaseCost === undefined
+          ? null
+          : Number(formData.privateProcurement.purchaseCost)
+      },
       slug: cleanSlug,
       sku: cleanSku,
       price: numericPrice,
@@ -652,6 +826,42 @@ export default function AdminProductFormPage() {
               1. Basic Information
             </h2>
 
+            {/* Product Source Selector */}
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-2">
+                Product Source <span className="text-[#E11D2E]">*</span>
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleSourceChange('own')}
+                  className={`py-2.5 px-3 text-xs font-heading font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                    !isThirdParty
+                      ? 'bg-[#E11D2E]/15 border-[#E11D2E] text-[#F5F4F2]'
+                      : 'bg-[#181818] border-[#2E2E2E] text-[#8C8C8C] hover:text-[#F5F4F2]'
+                  }`}
+                >
+                  Own Product (RK Nutrition)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSourceChange('third_party')}
+                  className={`py-2.5 px-3 text-xs font-heading font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                    isThirdParty
+                      ? 'bg-[#E11D2E]/15 border-[#E11D2E] text-[#F5F4F2]'
+                      : 'bg-[#181818] border-[#2E2E2E] text-[#8C8C8C] hover:text-[#F5F4F2]'
+                  }`}
+                >
+                  Third-Party Brand
+                </button>
+              </div>
+              {isThirdParty && (
+                <p className="text-[11px] font-mono text-[#EAB308] mt-1.5">
+                  Third-party products start as Draft, require explicit stock, and cannot be published until all required compliance fields are filled.
+                </p>
+              )}
+            </div>
+
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-2">
                 Product Name <span className="text-[#E11D2E]">*</span>
@@ -660,33 +870,99 @@ export default function AdminProductFormPage() {
                 type="text"
                 value={formData.name}
                 onChange={handleNameChange}
-                placeholder="e.g. RK Pure Whey Isolate"
+                placeholder={isThirdParty ? 'e.g. Optimum Nutrition Gold Standard Whey' : 'e.g. RK Pure Whey Isolate'}
                 required
                 className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2.5 text-sm text-[#F5F4F2]"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-2">
-                Brand Name
-              </label>
+            {/* Searchable Brand Dropdown with inline "Add new brand" */}
+            <div className="relative">
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0]">
+                  Brand {isThirdParty && <span className="text-[#E11D2E]">*</span>}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowAddBrandInline((v) => !v)}
+                  className="text-[11px] font-mono uppercase text-[#E11D2E] hover:underline cursor-pointer"
+                >
+                  {showAddBrandInline ? 'Close' : '+ Add new brand'}
+                </button>
+              </div>
+
               <input
                 type="text"
-                list="rk-brand-suggestions"
-                value={formData.brand}
-                onChange={(e) => setFormData((prev) => ({ ...prev, brand: e.target.value }))}
-                placeholder="RK Nutrition"
+                value={isBrandDropdownOpen ? brandSearch : formData.brand}
+                onFocus={() => {
+                  setBrandSearch(formData.brand || '');
+                  setIsBrandDropdownOpen(true);
+                }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setBrandSearch(val);
+                  setIsBrandDropdownOpen(true);
+                  setFormData((prev) => ({ ...prev, brand: val, brandId: '' }));
+                }}
+                onBlur={() => setTimeout(() => setIsBrandDropdownOpen(false), 160)}
+                placeholder={isThirdParty ? 'Search or select a brand...' : 'RK Nutrition'}
                 maxLength={80}
                 className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2.5 text-sm text-[#F5F4F2]"
               />
-              <datalist id="rk-brand-suggestions">
-                <option value="RK Nutrition" />
-                <option value="MyFitness" />
-                <option value="MuscleBlaze" />
-                <option value="Optimum Nutrition" />
-              </datalist>
+
+              {isBrandDropdownOpen && (
+                <div className="absolute z-30 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-[#141414] border border-[#2E2E2E] shadow-2xl">
+                  {filteredBrandOptions.length === 0 ? (
+                    <div className="px-3 py-2 text-xs font-mono text-[#737373]">
+                      No matching brand found. Use &quot;+ Add new brand&quot; above.
+                    </div>
+                  ) : (
+                    filteredBrandOptions.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setFormData((prev) => ({ ...prev, brand: b.name, brandId: b.id }));
+                          setBrandSearch(b.name);
+                          setIsBrandDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs text-[#F5F4F2] hover:bg-[#222222] flex items-center justify-between cursor-pointer"
+                      >
+                        <span>{b.name}</span>
+                        {b.isActive === false && (
+                          <span className="text-[10px] font-mono text-[#8C8C8C] uppercase">Inactive</span>
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {showAddBrandInline && (
+                <div className="mt-2 p-3 bg-[#101010] border border-[#2E2E2E] flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={newBrandName}
+                    onChange={(e) => setNewBrandName(e.target.value)}
+                    placeholder="New brand name..."
+                    className="flex-1 bg-[#181818] border border-[#2E2E2E] px-3 py-1.5 text-xs text-[#F5F4F2] focus:outline-none focus:border-[#E11D2E]"
+                  />
+                  <button
+                    type="button"
+                    disabled={isCreatingBrand}
+                    onClick={handleCreateInlineBrand}
+                    className="px-4 py-1.5 bg-[#E11D2E] hover:bg-[#c81827] text-white text-xs font-mono uppercase font-bold disabled:opacity-60 cursor-pointer"
+                  >
+                    {isCreatingBrand ? 'Adding...' : 'Create'}
+                  </button>
+                </div>
+              )}
+
               <span className="text-[10px] font-mono text-[#666666] mt-1 block">
-                Defaults to RK Nutrition if left blank.
+                {isThirdParty
+                  ? 'Mandatory. Cannot be RK Nutrition.'
+                  : 'Defaults to RK Nutrition if left blank.'}
               </span>
             </div>
 
@@ -731,7 +1007,7 @@ export default function AdminProductFormPage() {
                 <span className="text-[10px] font-mono text-[#666666] mt-1 block">
                   {isEditMode 
                     ? 'Existing product SKU is preserved and locked on edit.' 
-                    : 'Automatically generated: RK-[CATEGORY]-[SEQ]. Updates when category changes.'}
+                    : `Automatically generated: ${isThirdParty ? 'TP' : 'RK'}-[CATEGORY]-[SEQ]. Updates when category changes.`}
                 </span>
               </div>
             </div>
@@ -1043,7 +1319,7 @@ export default function AdminProductFormPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                       <div>
                         <label className="block text-[11px] font-mono uppercase text-[#8C8C8C] mb-1">
                           Variant Price (₹)
@@ -1066,6 +1342,32 @@ export default function AdminProductFormPage() {
                           value={v.salePrice ?? ''}
                           onChange={(e) => updateVariant(vIdx, 'salePrice', e.target.value === '' ? null : Number(e.target.value))}
                           placeholder="Optional"
+                          className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-mono uppercase text-[#8C8C8C] mb-1">
+                          Net Quantity {isThirdParty && <span className="text-[#E11D2E]">*</span>}
+                        </label>
+                        <input
+                          type="text"
+                          value={v.netQuantity || ''}
+                          onChange={(e) => updateVariant(vIdx, 'netQuantity', e.target.value)}
+                          placeholder="e.g. 907 g"
+                          className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-mono uppercase text-[#8C8C8C] mb-1">
+                          Stock {isThirdParty && <span className="text-[#E11D2E]">*</span>}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={v.stock ?? ''}
+                          onChange={(e) => updateVariant(vIdx, 'stock', e.target.value === '' ? '' : Number(e.target.value))}
+                          placeholder={isThirdParty ? 'Enter qty' : '20'}
                           className="w-full bg-[#141414] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
                         />
                       </div>
@@ -1271,6 +1573,194 @@ export default function AdminProductFormPage() {
               </p>
             </div>
           </div>
+
+          {/* Section 6: Third-Party Compliance & Private Procurement */}
+          {isThirdParty && (
+            <>
+              <div className="bg-[#141414] border border-[#242424] p-6 space-y-4">
+                <div className="pb-3 border-b border-[#242424]">
+                  <h2 className="font-heading text-sm uppercase font-bold text-[#F5F4F2] tracking-wider">
+                    6. Third-Party Label &amp; Compliance Details (Public)
+                  </h2>
+                  <p className="text-xs text-[#8C8C8C] font-body mt-0.5">
+                    Displayed on the product page. Drafts can be saved with missing values, but all fields are required before publishing.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      MRP (₹) <span className="text-[#E11D2E]">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={formData.mrp}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, mrp: e.target.value }))}
+                      placeholder="Maximum Retail Price"
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs font-mono text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Net Quantity (Product Level)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.netQuantity}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, netQuantity: e.target.value }))}
+                      placeholder="e.g. 1 kg (if no variants)"
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Manufacturer Name <span className="text-[#E11D2E]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.thirdPartyDetails.manufacturerName}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, manufacturerName: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Country of Origin <span className="text-[#E11D2E]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.thirdPartyDetails.countryOfOrigin}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, countryOfOrigin: e.target.value } }))}
+                      placeholder="e.g. India"
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs text-[#F5F4F2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                    Manufacturer Address <span className="text-[#E11D2E]">*</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.thirdPartyDetails.manufacturerAddress}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, manufacturerAddress: e.target.value } }))}
+                    className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none p-3 text-xs text-[#F5F4F2]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Packer / Importer <span className="text-[#E11D2E]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.thirdPartyDetails.packerOrImporter}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, packerOrImporter: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Manufacturer FSSAI Licence No. <span className="text-[#E11D2E]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.thirdPartyDetails.manufacturerFssai}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, manufacturerFssai: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs font-mono text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Batch Number <span className="text-[#E11D2E]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.thirdPartyDetails.batchNumber}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, batchNumber: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs font-mono text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Best Before / Expiry Date <span className="text-[#E11D2E]">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.thirdPartyDetails.bestBeforeOrExpiry}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, bestBeforeOrExpiry: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs font-mono text-[#F5F4F2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                    Consumer Care Contact <span className="text-[#E11D2E]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.thirdPartyDetails.consumerCareContact}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, thirdPartyDetails: { ...prev.thirdPartyDetails, consumerCareContact: e.target.value } }))}
+                    placeholder="Phone / email / address from product label"
+                    className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs text-[#F5F4F2]"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-[#121212] border border-[#2E2E2E] p-6 space-y-4">
+                <div className="pb-3 border-b border-[#242424]">
+                  <h2 className="font-heading text-sm uppercase font-bold text-[#F5F4F2] tracking-wider">
+                    7. Private Procurement Details (Admin Only)
+                  </h2>
+                  <p className="text-xs text-[#8C8C8C] font-body mt-0.5">
+                    Strictly confidential. Never exposed in any public API response or storefront page.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Supplier
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.privateProcurement.supplier}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, privateProcurement: { ...prev.privateProcurement, supplier: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Purchase Invoice Ref
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.privateProcurement.purchaseInvoiceRef}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, privateProcurement: { ...prev.privateProcurement, purchaseInvoiceRef: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs font-mono text-[#F5F4F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1.5">
+                      Purchase Cost (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={formData.privateProcurement.purchaseCost}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, privateProcurement: { ...prev.privateProcurement, purchaseCost: e.target.value } }))}
+                      className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] focus:outline-none px-3.5 py-2 text-xs font-mono text-[#F5F4F2]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Right Column (4 cols): Settings, Status, Visibility & Actions */}
@@ -1384,13 +1874,18 @@ export default function AdminProductFormPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#A0A0A0] mb-1">
-                  Stock Units
+                  Stock Units {isThirdParty && <span className="text-[#E11D2E]">*</span>}
                 </label>
                 <input
                   type="number"
                   min="0"
+                  step="1"
                   value={formData.stock}
-                  onChange={(e) => setFormData({ ...formData, stock: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                  placeholder={isThirdParty ? 'Enter stock' : '40'}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    stock: e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0)
+                  })}
                   className="w-full bg-[#181818] border border-[#2E2E2E] focus:border-[#E11D2E] px-3 py-1.5 text-xs font-mono text-[#F5F4F2]"
                 />
               </div>

@@ -10,6 +10,7 @@ import {
   validateCouponEligibility
 } from '../utils/coupons.js';
 import { formatVariantLabel } from '../utils/variantLabel.js';
+import { isProductExpired } from '../utils/thirdParty.js';
 
 const router = Router();
 
@@ -51,6 +52,12 @@ const resolveCatalogSelection = async (productId, rawVariantId) => {
 
   if (productDoc.availability === 'coming-soon') {
     const err = new Error(`"${productDoc.name}" is coming soon and cannot be added to cart yet.`);
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (productDoc.productSource === 'third_party' && isProductExpired(productDoc.thirdPartyDetails?.bestBeforeOrExpiry)) {
+    const err = new Error(`"${productDoc.name}" has expired and cannot be added to cart.`);
     err.statusCode = 400;
     throw err;
   }

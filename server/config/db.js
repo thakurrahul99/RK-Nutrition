@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 // Import all Mongoose models
 import User from '../models/User.js';
 import Product from '../models/Product.js';
+import Brand from '../models/Brand.js';
 import Category from '../models/Category.js';
 import Order from '../models/Order.js';
 import Coupon from '../models/Coupon.js';
@@ -28,6 +29,7 @@ import { redactLogMeta, logEvent } from '../utils/logger.js';
 export {
   User,
   Product,
+  Brand,
   Category,
   Order,
   Coupon,

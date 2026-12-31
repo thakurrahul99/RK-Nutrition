@@ -162,6 +162,40 @@ export default function ProductDetailPage({ product, onBackToShop }) {
     });
   }
 
+  if (product.productSource === 'third_party') {
+    const tpd = product.thirdPartyDetails || {};
+    const labelRows = [
+      brand ? { label: 'Brand', value: brand } : null,
+      { label: 'Sold By', value: 'RK Nutrition' },
+      product.netQuantity ? { label: 'Net Quantity', value: product.netQuantity } : null,
+      Number(product.mrp) > 0 ? { label: 'MRP', value: `₹${Number(product.mrp).toLocaleString('en-IN')}` } : null,
+      tpd.manufacturerName ? { label: 'Manufacturer', value: tpd.manufacturerName } : null,
+      tpd.manufacturerAddress ? { label: 'Manufacturer Address', value: tpd.manufacturerAddress } : null,
+      tpd.packerOrImporter ? { label: 'Packer / Importer', value: tpd.packerOrImporter } : null,
+      tpd.countryOfOrigin ? { label: 'Country of Origin', value: tpd.countryOfOrigin } : null,
+      tpd.bestBeforeOrExpiry ? { label: 'Best Before / Expiry', value: tpd.bestBeforeOrExpiry } : null,
+      tpd.batchNumber ? { label: 'Batch Number', value: tpd.batchNumber } : null,
+      tpd.manufacturerFssai ? { label: 'Manufacturer FSSAI Lic. No.', value: tpd.manufacturerFssai } : null,
+      tpd.consumerCareContact ? { label: 'Consumer Care', value: tpd.consumerCareContact } : null
+    ].filter(Boolean);
+
+    if (labelRows.length > 0) {
+      accordionItems.push({
+        title: 'Manufacturer & Label Details',
+        content: (
+          <dl className="space-y-1.5 text-xs sm:text-sm">
+            {labelRows.map((row) => (
+              <div key={row.label} className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-4 py-1 border-b border-white/[0.05]">
+                <dt className="text-[#8C8C8C] shrink-0">{row.label}</dt>
+                <dd className="text-[#E5E5E5] sm:text-right break-words">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      });
+    }
+  }
+
   if (additionalInfo?.faq && additionalInfo.faq.length > 0) {
     accordionItems.push({
       title: 'Frequently Asked Questions',
@@ -203,7 +237,13 @@ export default function ProductDetailPage({ product, onBackToShop }) {
           
           {/* Media Column (6 cols) */}
           <div className="lg:col-span-6 lg:sticky lg:top-28">
-            <ProductGallery images={product.images} name={product.name} productId={product.id} />
+            <ProductGallery
+              images={product.images}
+              name={product.name}
+              productId={product.id}
+              productSource={product.productSource}
+              brand={product.brand}
+            />
           </div>
 
           {/* Product Information, Accordions & Reviews Column (6 cols) */}

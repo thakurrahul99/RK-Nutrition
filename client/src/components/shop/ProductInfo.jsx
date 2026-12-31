@@ -36,7 +36,11 @@ export default function ProductInfo({ product }) {
     paymentRule = 'ALL'
   } = product;
 
-  const displayBrand = (brand && String(brand).trim()) || 'RK Nutrition';
+  const isThirdParty = product.productSource === 'third_party';
+  const displayBrand = isThirdParty
+    ? String(brand || '').trim()
+    : ((brand && String(brand).trim()) || 'RK Nutrition');
+  const isExpired = Boolean(product.isExpired);
 
   const displayDescription =
     (shortDescription && shortDescription.trim()) ||
@@ -71,7 +75,7 @@ export default function ProductInfo({ product }) {
 
   // Active stock calculation
   const availableStock = selectedVariant?.stock !== undefined ? selectedVariant.stock : (stock ?? 10);
-  const isOutOfStock = availability === 'out-of-stock' || availableStock <= 0;
+  const isOutOfStock = availability === 'out-of-stock' || availableStock <= 0 || isExpired;
   const isComingSoon = availability === 'coming-soon';
   const isLowStock = !isOutOfStock && !isComingSoon && availableStock > 0 && availableStock <= 5;
 
@@ -186,6 +190,11 @@ export default function ProductInfo({ product }) {
                 </span>
               </>
             )}
+            {Number(product.mrp) > effectivePrice && (
+              <span className="text-xs font-mono text-[#8C8C8C] uppercase">
+                MRP: <span className="line-through">{formatCurrency(Number(product.mrp))}</span> (Incl. of all taxes)
+              </span>
+            )}
           </>
         ) : (
           <span className="text-sm font-mono text-[#8C8C8C] uppercase tracking-wider">
@@ -203,12 +212,18 @@ export default function ProductInfo({ product }) {
             </p>
           )}
 
-          {(displayBrand || servingInfo) && (
+          {(displayBrand || isThirdParty || servingInfo) && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-body pt-1">
               {displayBrand && (
                 <div className="flex items-baseline gap-2">
                   <dt className="text-[#777777] shrink-0">Brand:</dt>
                   <dd className="text-[#D4D4D4]">{displayBrand}</dd>
+                </div>
+              )}
+              {isThirdParty && (
+                <div className="flex items-baseline gap-2">
+                  <dt className="text-[#777777] shrink-0">Sold by:</dt>
+                  <dd className="text-[#D4D4D4]">RK Nutrition</dd>
                 </div>
               )}
               {servingInfo && (
@@ -365,7 +380,7 @@ export default function ProductInfo({ product }) {
               ) : (
                 <>
                   <ShoppingCart className="w-4 h-4 text-[#E11D2E]" />
-                  <span>{isOutOfStock ? 'Out of Stock' : isComingSoon ? 'Coming Soon' : 'Add To Cart'}</span>
+                  <span>{isExpired ? 'Unavailable (Expired)' : isOutOfStock ? 'Out of Stock' : isComingSoon ? 'Coming Soon' : 'Add To Cart'}</span>
                 </>
               )}
             </button>

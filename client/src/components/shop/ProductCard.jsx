@@ -89,13 +89,15 @@ export default function ProductCard({ product, onSelectProduct }) {
           aria-hidden="true"
         />
 
-        {/* Technical Watermark Monogram */}
-        <span 
-          className="absolute font-heading font-black text-7xl sm:text-8xl text-white/[0.02] select-none pointer-events-none tracking-tighter"
-          aria-hidden="true"
-        >
-          RK
-        </span>
+        {/* Technical Watermark Monogram (only for own RK products) */}
+        {product.productSource !== 'third_party' && (
+          <span 
+            className="absolute font-heading font-black text-7xl sm:text-8xl text-white/[0.02] select-none pointer-events-none tracking-tighter"
+            aria-hidden="true"
+          >
+            RK
+          </span>
+        )}
 
         {mainImage && !imageError ? (
           <img

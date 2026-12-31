@@ -31,8 +31,21 @@ export default function AdminProductListPage() {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(() => searchParams.get('category') || 'all');
+  const [selectedBrand, setSelectedBrand] = useState('all');
+  const [selectedSource, setSelectedSource] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedFeatured, setSelectedFeatured] = useState('all');
+
+  const brandOptions = useMemo(() => {
+    const set = new Set();
+    products.forEach((p) => {
+      const b = p.productSource === 'third_party'
+        ? String(p.brand || '').trim()
+        : String(p.brand || 'RK Nutrition').trim();
+      if (b) set.add(b);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [products]);
 
   // Update selectedCategory if URL changes
   useEffect(() => {
@@ -62,6 +75,16 @@ export default function AdminProductListPage() {
         p.category?.toLowerCase() === selectedCategory.toLowerCase() ||
         p.categoryId === selectedCategory;
 
+      // Brand filter
+      const effectiveBrand = p.productSource === 'third_party'
+        ? String(p.brand || '').trim()
+        : String(p.brand || 'RK Nutrition').trim();
+      const matchesBrand = selectedBrand === 'all' || effectiveBrand.toLowerCase() === selectedBrand.toLowerCase();
+
+      // Source filter
+      const effectiveSource = p.productSource === 'third_party' ? 'third_party' : 'own';
+      const matchesSource = selectedSource === 'all' || effectiveSource === selectedSource;
+
       // Status filter
       const matchesStatus = selectedStatus === 'all' || p.status === selectedStatus;
 
@@ -70,9 +93,9 @@ export default function AdminProductListPage() {
         (selectedFeatured === 'featured' && p.featured) ||
         (selectedFeatured === 'standard' && !p.featured);
 
-      return matchesSearch && matchesCategory && matchesStatus && matchesFeatured;
+      return matchesSearch && matchesCategory && matchesBrand && matchesSource && matchesStatus && matchesFeatured;
     });
-  }, [products, searchQuery, selectedCategory, selectedStatus, selectedFeatured]);
+  }, [products, searchQuery, selectedCategory, selectedBrand, selectedSource, selectedStatus, selectedFeatured]);
 
   const handleDeleteConfirm = async () => {
     if (!productToDelete) return;
@@ -249,6 +272,29 @@ export default function AdminProductListPage() {
             ))}
           </select>
 
+          {/* Brand Filter */}
+          <select
+            value={selectedBrand}
+            onChange={(e) => setSelectedBrand(e.target.value)}
+            className="bg-[#181818] border border-[#2B2B2B] focus:border-[#E11D2E] focus:outline-none px-3 py-2 text-xs text-[#F5F4F2]"
+          >
+            <option value="all">All Brands</option>
+            {brandOptions.map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+
+          {/* Source Filter */}
+          <select
+            value={selectedSource}
+            onChange={(e) => setSelectedSource(e.target.value)}
+            className="bg-[#181818] border border-[#2B2B2B] focus:border-[#E11D2E] focus:outline-none px-3 py-2 text-xs text-[#F5F4F2]"
+          >
+            <option value="all">All Sources</option>
+            <option value="own">Own (RK Nutrition)</option>
+            <option value="third_party">Third-Party</option>
+          </select>
+
           {/* Status Filter */}
           <select
             value={selectedStatus}
@@ -271,12 +317,14 @@ export default function AdminProductListPage() {
             <option value="standard">Standard Only</option>
           </select>
 
-          {(searchQuery || selectedCategory !== 'all' || selectedStatus !== 'all' || selectedFeatured !== 'all') && (
+          {(searchQuery || selectedCategory !== 'all' || selectedBrand !== 'all' || selectedSource !== 'all' || selectedStatus !== 'all' || selectedFeatured !== 'all') && (
             <button
               type="button"
               onClick={() => {
                 setSearchQuery('');
                 setSelectedCategory('all');
+                setSelectedBrand('all');
+                setSelectedSource('all');
                 setSelectedStatus('all');
                 setSelectedFeatured('all');
               }}

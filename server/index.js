@@ -15,6 +15,7 @@ dotenv.config();
 
 import authRoutes from './routes/auth.routes.js';
 import productRoutes from './routes/products.routes.js';
+import brandRoutes from './routes/brands.routes.js';
 import categoryRoutes from './routes/categories.routes.js';
 import paymentRoutes from './routes/payments.routes.js';
 import discountRoutes from './routes/discounts.routes.js';
@@ -170,6 +171,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api', authRoutes); // Seamless alias for /api/register, /api/login, /api/me
 app.use('/auth', authRoutes); // Graceful alias for non-prefixed client requests
 app.use('/api/products', productRoutes);
+app.use('/api/brands', brandRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/discounts', discountRoutes);

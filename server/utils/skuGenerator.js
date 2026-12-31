@@ -33,10 +33,11 @@ export const getCategorySkuPrefix = (category = '') => {
 /**
  * Formats full SKU according to RK Nutrition standard: RK-CATEGORY-0001
  */
-export const formatSku = (category, sequenceNumber) => {
+export const formatSku = (category, sequenceNumber, productSource = 'own') => {
   const prefix = getCategorySkuPrefix(category);
   const numStr = String(sequenceNumber).padStart(4, '0');
-  return `RK-${prefix}-${numStr}`;
+  const brandPrefix = productSource === 'third_party' ? 'TP' : 'RK';
+  return `${brandPrefix}-${prefix}-${numStr}`;
 };
 
 /**
@@ -49,7 +50,7 @@ export const getMaxExistingSkuSequence = async (db) => {
   const products = (db && Array.isArray(db.products)) ? db.products : [];
   for (const p of products) {
     if (typeof p.sku === 'string') {
-      const match = p.sku.match(/^RK-[A-Z]+-(\d{4,})$/i);
+      const match = p.sku.match(/^(?:RK|TP)-[A-Z]+-(\d{4,})$/i);
       if (match && match[1]) {
         const val = parseInt(match[1], 10);
         if (!isNaN(val) && val > maxSeq) {
@@ -62,10 +63,10 @@ export const getMaxExistingSkuSequence = async (db) => {
   // 2. Check MongoDB if connected
   if (mongoose.connection.readyState === 1) {
     try {
-      const docs = await Product.find({ sku: { $regex: /^RK-[A-Z]+-\d{4,}$/i } }).select('sku').lean();
+      const docs = await Product.find({ sku: { $regex: /^(?:RK|TP)-[A-Z]+-\d{4,}$/i } }).select('sku').lean();
       for (const d of docs) {
         if (typeof d.sku === 'string') {
-          const match = d.sku.match(/^RK-[A-Z]+-(\d{4,})$/i);
+          const match = d.sku.match(/^(?:RK|TP)-[A-Z]+-(\d{4,})$/i);
           if (match && match[1]) {
             const val = parseInt(match[1], 10);
             if (!isNaN(val) && val > maxSeq) {
@@ -138,8 +139,9 @@ export const peekNextProductSequence = async (db) => {
 /**
  * Atomically allocates the next unique sequential SKU for the given category
  */
-export const allocateNextProductSku = async (category, db) => {
+export const allocateNextProductSku = async (category, db, productSource = 'own') => {
   const prefix = getCategorySkuPrefix(category);
+  const brandPrefix = productSource === 'third_party' ? 'TP' : 'RK';
   let allocatedSeq = 0;
   let candidateSku = '';
   let attempts = 0;
@@ -182,7 +184,7 @@ export const allocateNextProductSku = async (category, db) => {
       saveDb(db);
     }
 
-    candidateSku = `RK-${prefix}-${String(allocatedSeq).padStart(4, '0')}`;
+    candidateSku = `${brandPrefix}-${prefix}-${String(allocatedSeq).padStart(4, '0')}`;
 
     // Verify candidate SKU is not taken
     const taken = await isSkuTaken(candidateSku, db);
@@ -200,6 +202,6 @@ export const allocateNextProductSku = async (category, db) => {
 
   // Emergency fallback if loop limit reached
   const emergencySeq = (allocatedSeq || 1000) + 1;
-  const emergencySku = `RK-${prefix}-${String(emergencySeq).padStart(4, '0')}`;
+  const emergencySku = `${brandPrefix}-${prefix}-${String(emergencySeq).padStart(4, '0')}`;
   return { sku: emergencySku, sequence: emergencySeq };
 };

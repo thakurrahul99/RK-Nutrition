@@ -34,8 +34,16 @@ export default function DocumentMeta() {
       const slugOrId = path.replace('/product/', '');
       currentProduct = products?.find((p) => p.id === slugOrId || p.slug === slugOrId);
       if (currentProduct) {
-        pageTitle = `${currentProduct.name} | ${baseTitle}`;
-        currentOgTitle = `${currentProduct.name} | RK Nutrition`;
+        const productBrand = currentProduct.productSource === 'third_party'
+          ? String(currentProduct.brand || '').trim()
+          : (String(currentProduct.brand || '').trim() || 'RK Nutrition');
+        const seoSuffix = productBrand && currentProduct.productSource === 'third_party'
+          ? `${productBrand} | RK Nutrition`
+          : baseTitle;
+        pageTitle = `${currentProduct.name} | ${seoSuffix}`;
+        currentOgTitle = productBrand
+          ? `${currentProduct.name} — ${productBrand}`
+          : currentProduct.name;
         currentOgDesc = currentProduct.shortDescription || currentProduct.description || metaDesc;
         if (currentProduct.images && currentProduct.images.length > 0) {
           currentOgImg = currentProduct.images[0];
@@ -175,7 +183,9 @@ export default function DocumentMeta() {
         'sku': currentProduct.sku || currentProduct.id,
         'brand': {
           '@type': 'Brand',
-          'name': 'RK Nutrition'
+          'name': currentProduct.productSource === 'third_party'
+            ? String(currentProduct.brand || '').trim()
+            : (String(currentProduct.brand || '').trim() || 'RK Nutrition')
         },
         'category': currentProduct.category,
         'offers': {

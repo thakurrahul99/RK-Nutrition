@@ -8,6 +8,7 @@ import { logEvent } from './logger.js';
 import { buildOrderPolicySnapshot } from './returnPolicy.js';
 import { isCouponDateValid } from './coupons.js';
 import { formatVariantLabel } from './variantLabel.js';
+import { isProductExpired } from './thirdParty.js';
 
 const DEFAULT_RESTORATION_LEASE_MS = 60 * 1000;
 const DEFAULT_PRUNE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -147,6 +148,12 @@ export async function resolveAndAggregateOrderItems(rawItems) {
 
     if (product.availability === 'coming-soon') {
       const err = new Error(`Product "${product.name}" is coming soon and cannot be ordered yet.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (product.productSource === 'third_party' && isProductExpired(product.thirdPartyDetails?.bestBeforeOrExpiry)) {
+      const err = new Error(`Product "${product.name}" has expired and cannot be ordered.`);
       err.statusCode = 400;
       throw err;
     }
